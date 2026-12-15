@@ -1,0 +1,28 @@
+{
+  "appId": "app.opencalc.calculator",
+  "appName": "OpenCalc",
+  "webDir": "www",
+  "backgroundColor": "#0c1018",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#0c1018",
+    "zoomEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK",
+      "hidden": false
+    },
+    "SplashScreen": {
+      "launchShowDuration": 450,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 180,
+      "backgroundColor": "#0c1018",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_INSIDE",
+      "showSpinner": false
+    }
+  }
+}

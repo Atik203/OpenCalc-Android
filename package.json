@@ -1,0 +1,24 @@
+{
+  "name": "opencalc-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OpenCalc 991-EX as a native Android app (Capacitor) with system haptics",
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "sync": "npm run build:web && cap sync android",
+    "assets": "capacitor-assets generate --android --iconBackgroundColor #0c1018 --iconBackgroundColorDark #0c1018 --splashBackgroundColor #0c1018 --splashBackgroundColorDark #0c1018 --logoSplashScale 0.34",
+    "android": "npm run sync && cap open android",
+    "apk:debug": "npm run sync && cd android && gradlew.bat assembleDebug",
+    "apk:release": "npm run sync && cd android && gradlew.bat assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/splash-screen": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}

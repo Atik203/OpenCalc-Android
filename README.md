@@ -1,0 +1,168 @@
+# OpenCalc — native Android app
+
+The **OpenCalc 991-EX** scientific calculator packaged as a true offline Android app with
+[Capacitor 9](https://capacitorjs.com), plus a small native layer that makes it feel like a modern
+system app. The original single-file web app (`OpenCalc 991-EX.html`) is left untouched and still
+works on its own — original web design by
+[Azizul Haque Nafis](https://github.com/azizulhaquenafis) (see [Credits](#credits--attribution)).
+
+## Native feel
+
+- **Settings inside the wordmark** — the final “O” of **CASIO** is a solid cog (**CASI⚙**). It
+  inherits the brand colour, size and shadow of every model and colour edition (black/white,
+  pastel blue/pink, silver classic, gold-accent CW, 100MS…), so it looks like part of the
+  hardware, never draws attention, and never sits under a notch. Tapping it opens the settings
+  sheet (Android back closes the sheet).
+- **Native system haptics** — the bundled `HapticEngine` plugin
+  (`android/app/src/main/java/app/opencalc/calculator/HapticEnginePlugin.java`) plays Android
+  waveform pulses with amplitude control, scaled by the user's strength setting (1–5), and
+  Android's semantic `CONFIRM` / `REJECT` feedback on `=` results and error screens.
+  - regular keys → `click`, `ON`/`AC` → `heavy`, `SHIFT`/`ALPHA`/arrows/`MENU`/`OPTN` → `tick`
+  - `=` success → `confirm`, error screens → `reject`
+  - fires on finger-down (`pointerdown`), like a physical key
+  - **keyboard haptics**: physical / Bluetooth keyboard presses also buzz (toggle in settings)
+- **Settings sheet** (in-app, follows the dark UI):
+  - **Calculator** — all four models (CASIO fx-991EX, fx-991CW, fx-991ES PLUS, fx-100MS) with every
+    colour / edition of the selected model; the gear re-mounts synchronously and recolours itself.
+  - **Feedback** — Haptic feedback on/off, Haptic strength (Light → Gentle → Standard → Strong →
+    Max, with live preview while dragging), Keyboard haptics on/off, Sound effects on/off (mutes the
+    error beep, also wrapped at the JS level).
+  - **Storage** — Remember calculator & edition (persisted across launches, including the edition
+    last used per model), Remember history, Clear history, app-data size and two-tap Reset.
+  - **Display** — Immersive full screen (hides the status bar; calculator fills the safe area
+    without letting the notification/cutout zone cover it).
+  - **About**.
+- **Hardware / gesture back** — closes the settings sheet, shortcuts popup, reference card,
+  dropdowns and LCD dialogs first; on the home screen it minimizes the app (`@capacitor/app`).
+- **Full-screen safe-area layout** — toolbar removed; the calculator occupies the whole safe area
+  at its 188:398 hardware aspect ratio (≈352×746 CSS px on a 1260×2800 vivo X300 Pro in immersive
+  mode), respecting status-bar / camera-cutout / gesture-bar insets on every device and in
+  landscape (side layout, calculator uses the full height).
+- **Typography / “DPI” clarity**
+  - WebView renders at the phone's native density (DPR 3.5 on the X300 Pro, 1260×2800 px).
+  - `mobile/native.css` raises the small legends, SHIFT/ALPHA labels, sub-legends and
+    superscripts (~10–20 %) in container-query units (`cqw`), so every key label stays
+    proportional and crisp on phones, tablets and landscape.
+  - `MainActivity` lowers WebView's hidden 8 px minimum font size (`setMinimumFontSize(1)`,
+    `setMinimumLogicalFontSize(1)`, `setTextZoom(100)`), so small text is never clamped or
+    overlapping on compact windows; audited for zero text collisions on all 11 model × edition
+    combinations.
+- **Per-model hardware sizing** — each calculator was tuned individually in `cqw`:
+  - **fx-991CW** (smallest keys in the web app): round keys 9.1 → 9.85 cqw, utility keys
+    9.8 → 10.4 cqw, number keys 10.7 → 11.1 cqw, larger icons/type and bigger D-pad.
+  - **fx-991EX / fx-991ES PLUS**: science keys 6.75 → 7.05 cqw tall, number keys 9.55 → 9.95 cqw
+    tall with 7.12 cqw digits, larger round utility keys.
+  - **fx-100MS (both editions)**: science keys 6.1 → 6.78 cqw, number keys 9.25 → 9.95 cqw,
+    larger classic nav pills.
+  - **LCD glass** widened/enlarged on every model (e.g. fx-100MS ~ +9 % height) and LCD type
+    raised ~4 % (`#expression` 6.05 cqw, `#answer` 6.1 cqw), filling the small gaps at the top
+    and bottom of the chassis.
+- **No system keyboard** — the calculator is entirely on-screen. The activity uses
+  `windowSoftInputMode="stateAlwaysHidden|adjustNothing"` and hides the IME on start/resume/focus,
+  so the keyboard never pops up or resizes the layout.
+- **App icon & splash** — generated from `assets/logo.svg` for all densities (light/dark splash,
+  Android 12+ system splash, adaptive icon).
+- **100 % offline, no Google services** — works on China ROMs (OriginOS, HyperOS, ColorOS…) with no
+  Play Services.
+
+> Only Android is set up. iOS sideloading needs a Mac + Xcode and a free Apple ID re-signs every
+> 7 days, so it was left out per project scope. The web layer and JS bridge are portable — add
+> `@capacitor/ios` + `npx cap add ios` on a Mac if you ever want it.
+
+## Project layout
+
+```
+OpenCalc 991-EX.html        original single-file web app (untouched source of truth)
+mobile/native.css           native layout, wordmark gear, typography & settings-sheet styles
+mobile/native.js            raw Capacitor bridge: haptics, settings, persistence, back, IME-safe UI
+scripts/build-web.mjs       copies the HTML into www/ and injects native.css + native.js (hashed)
+assets/logo.svg             app icon + splash source
+capacitor.config.json       Capacitor config (app id, SystemBars, SplashScreen)
+android/                    native Android project (Gradle 9.8.2, AGP 9.4.1, SDK 37 / Android 17)
+  app/src/main/java/app/opencalc/calculator/
+    MainActivity.java       WebView font-size / IME / edge-to-edge setup
+    HapticEnginePlugin.java native haptic engine (strength-scaled waveforms + CONFIRM/REJECT)
+www/                        generated web bundle for the app (git-ignored)
+dist/                       ready-to-install APKs (git-ignored; attach to GitHub Releases)
+```
+
+The original web app still works on its own; `npm run build:web` only writes to `www/`.
+
+## Requirements
+
+- Node.js 24+
+- JDK 21 (`JAVA_HOME` must point to it when building)
+- Android SDK with `platforms/android-37.0`, `build-tools/37.0.0`, `platform-tools`
+  (Android Studio or command-line tools); set `ANDROID_HOME` or create `android/local.properties`
+  with `sdk.dir=...`
+
+## Build
+
+```powershell
+npm install
+npm run build:web        # OpenCalc 991-EX.html + mobile/* -> www/ (versioned asset URLs)
+npx cap sync android     # copies www/ and plugins into the Android project
+
+# debug APK (no signing setup needed)
+cd android
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
+.\gradlew.bat assembleDebug
+# -> android/app/build/outputs/apk/debug/app-debug.apk
+
+# signed release APK (uses android/keystore.properties, see below)
+.\gradlew.bat assembleRelease
+# -> android/app/build/outputs/apk/release/app-release.apk
+```
+
+Or `npm run apk:debug` / `npm run apk:release` from the project root. Ready builds are copied to
+`dist/` (`OpenCalc-1.0.0-debug.apk`, `OpenCalc-1.0.0-release.apk`).
+
+### Release signing
+
+`android/keystore.properties` (git-ignored) is read automatically by `android/app/build.gradle`:
+
+```properties
+storeFile=opencalc-release.jks
+storePassword=…
+keyAlias=opencalc
+keyPassword=…
+```
+
+The matching `android/opencalc-release.jks` is also git-ignored — **keep a backup**. Updates must be
+signed with the same key to install over an older build. If the file is absent, `assembleRelease`
+still produces an unsigned APK; debug builds work without any keystore.
+
+Working on the web layer: edit `OpenCalc 991-EX.html` (or `mobile/native.css` /
+`mobile/native.js`), then run `npm run sync` before building.
+
+## Install on a phone (no Play Store)
+
+1. Download/copy `OpenCalc-1.0.0-release.apk` to the phone (GitHub Releases asset, USB, etc.).
+2. Open it in the file manager and allow **Install unknown apps** for that app when prompted
+   (OriginOS: *Settings → Security & privacy → Install unknown apps*).
+3. If OriginOS shows a security scan prompt, choose to install anyway — the app runs fully offline
+   and has no Google dependencies.
+
+Because release and debug builds use different signing keys, switching between them requires
+uninstalling the previous build first (this clears the saved settings).
+
+## Tuning haptics
+
+- Which key triggers which haptic: `TICK_KEYS`, `HEAVY_KEYS` and the `haptic("…")` calls in
+  `mobile/native.js`; the user-facing strength slider is `Haptic strength` in the settings sheet.
+- What each kind does on the phone: `HapticEnginePlugin.pulse()` in
+  `android/app/src/main/java/app/opencalc/calculator/HapticEnginePlugin.java`.
+
+## Credits & attribution
+
+- **Original OpenCalc web design & single-file calculator implementation:**
+  [Azizul Haque Nafis](https://github.com/azizulhaquenafis) — the `OpenCalc 991-EX.html` web app
+  was taken from his work. All credit for the web calculator design, Casio-style rendering, math
+  engine integration and UI concept belongs to him. This repository adds the native Android shell
+  (Capacitor project, haptic engine, settings, native typography/layout tuning, build & release
+  tooling) on top of it.
+- **Bundled third‑party libraries inside the web app** (see `#third-party-notices` in
+  `OpenCalc 991-EX.html`): Math.js (Apache‑2.0), fraction.js (MIT), complex.js (MIT), decimal.js
+  (MIT), QR Code generator (MIT) and the embedded CasioClassWiz-style pixel font.
+- Android native shell: [Capacitor](https://capacitorjs.com) (MIT), AndroidX, Material-free
+  AppCompat themes.

@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+
+# generated web bundle (npm run build:web)
+www/
+
+# android build output & local machine files
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+android/app/release/
+android/capacitor-cordova-android-plugins/
+
+# signing material (never commit)
+*.jks
+*.keystore
+
+# release artifacts copied out for GitHub Releases (attach to Releases instead)
+dist/
+
+# misc
+.DS_Store
+Thumbs.db
+*.log

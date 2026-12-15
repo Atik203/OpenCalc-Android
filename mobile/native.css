@@ -1,0 +1,951 @@
+/* ==========================================================================
+   OpenCalc native shell styles (Capacitor Android app)
+   Loaded AFTER the web app's own styles. The plain web page is untouched.
+   ========================================================================== */
+
+/* ---- 1. Crisp rendering + app-like touch behaviour ---------------------- */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: #0c1018;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  text-rendering: optimizeLegibility;
+}
+
+#keypad,
+.studio-bar,
+.dd-menu,
+.shortcuts-card,
+.backside-backdrop,
+#dialog,
+#oc-sheet {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#keypad button,
+.studio-bar button,
+.dd-menu button,
+.dd-menu [role="option"],
+.shortcuts-close,
+.backside-close,
+.backside-trigger,
+#dialog button {
+  touch-action: manipulation;
+}
+
+/* ---- 2. Native app chrome ------------------------------------------------
+   The web toolbar (model/colour dropdowns + help) is hidden. Settings live in
+   the brand wordmark: the final "O" of CASIO becomes a solid cog (CASI⚙) that
+   inherits the brand colour, weight and shadow of the active model + edition,
+   so it matches every calculator finish and never sits under a notch.        */
+
+.stage > .studio-bar {
+  display: none !important;
+}
+
+.device-brand {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.device-brand .oc-settings-btn {
+  position: relative;
+  top: 0.34cqw; /* optical baseline alignment with the CASIO lettering */
+  flex: none;
+  width: 7.05cqw;
+  height: 7.05cqw;
+  margin: 0 0 0 0.02cqw;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+/* Large invisible touch target around the letter-sized cog (~40 dp on a 6.7" phone). */
+.device-brand .oc-settings-btn::before {
+  content: "";
+  position: absolute;
+  inset: -1.9cqw -1.1cqw;
+  border-radius: 50%;
+}
+
+.device-brand .oc-settings-btn svg {
+  display: block;
+  width: 7.05cqw;
+  height: 7.05cqw;
+  pointer-events: none;
+  filter: drop-shadow(0 0.18cqw 0.32cqw rgba(0, 0, 0, 0.28));
+}
+
+.device-brand .oc-settings-btn:active {
+  transform: scale(0.86) rotate(30deg);
+  filter: brightness(1.18);
+}
+
+/* fx-991ES PLUS 1st edition (classic silver): smaller brand type (5.3cqw) and no
+   text shadow on the wordmark — the cog follows both. */
+body[data-model="fx-991es-plus"][data-theme="classic"] .device-brand .oc-settings-btn {
+  top: 0.2cqw;
+  width: 5.25cqw;
+  height: 5.25cqw;
+  margin-left: 0.08cqw;
+}
+
+body[data-model="fx-991es-plus"][data-theme="classic"] .device-brand .oc-settings-btn svg {
+  width: 5.25cqw;
+  height: 5.25cqw;
+  filter: none;
+}
+
+/* ---- 3. Full-screen calculator sizing ------------------------------------
+   With no separate toolbar strip, the calculator alone occupies the stage:
+   it fills the safe area edge-to-edge while keeping its 188:398 hardware
+   aspect ratio.                                                               */
+
+.stage {
+  padding: max(1px, env(safe-area-inset-top)) max(2px, env(safe-area-inset-right)) max(1px, env(safe-area-inset-bottom))
+    max(2px, env(safe-area-inset-left));
+}
+
+.device {
+  width: min(500px, calc(100vw - 4px), calc((100svh - 2px) * 188 / 398));
+  width: min(
+    500px,
+    calc(100vw - 4px),
+    calc((100dvh - 2px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 188 / 398)
+  );
+}
+
+/* Immersive full screen (Settings -> Display): the status bar is hidden and the
+   safe-area insets shrink to the camera cutout + gesture area, so the same
+   safe-area formula above automatically gives the calculator a little more room
+   while keeping its top clear of the notification / cutout zone. */
+
+/* Larger screens (tablets, foldables, desktop-class windows): the calculator is
+   drawn with container query units (cqw), so raising the cap scales every key,
+   glyph and label proportionally. */
+@media (min-width: 700px) {
+  .device {
+    width: min(680px, calc(100vw - 8px), calc((100svh - 2px) * 188 / 398));
+    width: min(
+      680px,
+      calc(100vw - 8px),
+      calc((100dvh - 2px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 188 / 398)
+    );
+  }
+}
+
+/* Models that show the reference-card tab above the calculator on phones
+   (fx-991ES PLUS, fx-100MS): leave room for that pill so nothing gets clipped. */
+@media (max-width: 620px) {
+  .device-stage:has(.backside-trigger:not([hidden])) .device {
+    width: min(500px, calc(100vw - 8px), calc((100svh - 46px) * 188 / 398));
+    width: min(
+      500px,
+      calc(100vw - 8px),
+      calc((100dvh - 46px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 188 / 398)
+    );
+  }
+}
+
+/* ---- 4. Landscape: calculator uses the full height (phones in landscape,
+   wide tablets and desktop windows); reference-card tab sits beside it. ------ */
+
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (min-width: 900px) {
+  .stage {
+    flex-direction: row;
+    gap: 10px;
+    padding: max(2px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(2px, env(safe-area-inset-bottom))
+      max(4px, env(safe-area-inset-left));
+  }
+
+  .device-stage {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .device-wrap {
+    filter: drop-shadow(0 16px 30px rgba(0, 0, 0, 0.55));
+  }
+
+  .device {
+    width: min(680px, calc(100vw - 4px), calc((100svh - 2px) * 188 / 398));
+    width: min(
+      680px,
+      calc(100vw - 4px),
+      calc((100dvh - 2px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 188 / 398)
+    );
+  }
+
+  /* Reference-card tab sits beside the calculator instead of above it. */
+  .backside-trigger,
+  body[data-model="fx-991es-plus"][data-theme="classic"] .backside-trigger {
+    position: static;
+    flex: none;
+    flex-direction: column;
+    width: 40px;
+    margin: 0;
+    padding: 8px 4px;
+    gap: 3px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    transform: none;
+  }
+
+  .backside-trigger:hover,
+  body[data-model="fx-991es-plus"][data-theme="classic"] .backside-trigger:hover {
+    transform: none;
+  }
+
+  .backside-trigger-sub {
+    font-size: 8px;
+  }
+
+  .shortcuts-card {
+    max-height: calc(100dvh - 24px);
+  }
+}
+
+/* ==========================================================================
+   5. Typography clarity on phone screens
+   The web app was tuned for a wider desktop calculator; at phone width many
+   secondary legends render at 6-7 px CSS. These overrides enlarge the small
+   legends and sub-legends by ~10-17 % (all in cqw so they stay proportional
+   on tablets too) without changing the authentic key layout.
+   ========================================================================== */
+
+.legend {
+  font-size: 2.52cqw;
+}
+
+.legend sup {
+  font-size: 0.76em;
+}
+
+.navkeys .legend {
+  font-size: 2.46cqw;
+}
+
+.num-keys .legend {
+  font-size: 2.52cqw;
+}
+
+.sub-legend {
+  bottom: -3.1cqw;
+  font-size: 2.08cqw;
+}
+
+.sub-legend .leg-brk {
+  min-height: 1.95cqw;
+}
+
+.sci-keys .tiny {
+  font-size: 3.5cqw;
+  letter-spacing: -0.04cqw;
+}
+
+.ms-2nd-tag,
+.edition-caption {
+  font-size: 2.46cqw;
+}
+
+/* CASIO fx-991CW (dense 6-column keypad: smallest legends in the web app) */
+.cw-left-grid .legend {
+  font-size: 2.46cqw;
+}
+
+.cw-util-row .legend {
+  font-size: 2.32cqw;
+}
+
+body[data-model="fx-991cw"] .sci-keys .legend,
+body[data-model="fx-991cw"] .num-keys .legend {
+  font-size: 2.46cqw;
+}
+
+.cw-util-row .key {
+  font-size: 3.8cqw;
+}
+
+/* CASIO fx-991ES PLUS 1st edition (classic silver) */
+body[data-model="fx-991es-plus"][data-theme="classic"] .navkeys .legend {
+  font-size: 2.28cqw;
+}
+
+body[data-model="fx-991es-plus"][data-theme="classic"] :is(.sci-keys, .num-keys) .legend {
+  font-size: 2.6cqw;
+}
+
+/* CASIO fx-100MS */
+body[data-model="fx-100ms"] .sci-keys .legend {
+  font-size: 2.38cqw;
+}
+
+body[data-model="fx-100ms"] .dpad-copy-lbl {
+  font-size: 2.48cqw;
+}
+
+/* ==========================================================================
+   6. Settings sheet
+   ========================================================================== */
+
+.oc-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(4, 7, 12, 0.66);
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  backdrop-filter: blur(10px) saturate(120%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.oc-sheet-backdrop.oc-show {
+  opacity: 1;
+}
+
+.oc-sheet {
+  position: fixed;
+  z-index: 81;
+  left: 50%;
+  bottom: 0;
+  width: min(460px, 100%);
+  max-height: min(88dvh, 780px);
+  display: flex;
+  flex-direction: column;
+  color: #eef2f8;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  background: linear-gradient(180deg, #19202d 0%, #0e131c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 0;
+  border-radius: 26px 26px 0 0;
+  box-shadow: 0 -28px 70px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  padding-bottom: env(safe-area-inset-bottom);
+  transform: translate(-50%, 28px);
+  opacity: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  outline: none;
+  touch-action: pan-y;
+}
+
+.oc-sheet.oc-show {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+
+.oc-sheet[hidden],
+.oc-sheet-backdrop[hidden] {
+  display: none;
+}
+
+.oc-sheet-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 12px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.oc-sheet-head h2 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: #f6f8fc;
+}
+
+.oc-sheet-sub {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #8b9ab2;
+}
+
+.oc-icon-btn {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: #dce5f2;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.16s ease;
+}
+
+.oc-icon-btn:active {
+  transform: scale(0.92);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.oc-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 2px 14px 22px;
+  scrollbar-width: none;
+}
+
+.oc-sheet-body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.oc-sec-title {
+  margin: 16px 8px 7px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #8b9ab2;
+}
+
+.oc-group {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.oc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  min-height: 56px;
+  box-sizing: border-box;
+}
+
+.oc-row + .oc-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.oc-row-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.oc-row-label {
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: 620;
+  color: #f2f5fa;
+}
+
+.oc-row-desc {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #93a2b8;
+}
+
+.oc-row-col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.oc-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.oc-value {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #7fb0ff;
+  letter-spacing: 0.01em;
+}
+
+.oc-dim {
+  opacity: 0.45;
+}
+
+/* Toggle switch */
+.oc-switch {
+  flex: none;
+  position: relative;
+  width: 48px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.14);
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.oc-switch-thumb {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.oc-switch.oc-on {
+  background: linear-gradient(180deg, #4a8cf0 0%, #2f6fd4 100%);
+  border-color: rgba(126, 176, 255, 0.55);
+}
+
+.oc-switch.oc-on .oc-switch-thumb {
+  transform: translateX(20px);
+}
+
+/* Strength slider */
+.oc-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+
+.oc-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4a8cf0 0%, #4a8cf0 var(--fill, 50%), rgba(255, 255, 255, 0.16) var(--fill, 50%));
+}
+
+.oc-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #4a8cf0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.oc-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #7f8fa6;
+}
+
+/* Model + edition pickers */
+.oc-models {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px;
+}
+
+.oc-model {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  text-align: left;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.045);
+  color: #eef2f8;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.oc-model:active {
+  transform: scale(0.97);
+}
+
+.oc-model strong {
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.oc-model small {
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: #8fa0b7;
+}
+
+.oc-model.oc-selected {
+  border-color: rgba(122, 172, 255, 0.75);
+  background: rgba(61, 127, 224, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(122, 172, 255, 0.35);
+}
+
+.oc-editions {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 0 12px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 12px;
+}
+
+.oc-edition {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  text-align: left;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+  color: #eef2f8;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.oc-edition:active {
+  transform: scale(0.98);
+}
+
+.oc-edition.oc-selected {
+  border-color: rgba(122, 172, 255, 0.75);
+  background: rgba(61, 127, 224, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(122, 172, 255, 0.32);
+}
+
+.oc-swatch {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--sw-body, #222222) 0 56%, var(--sw-accent, #3d7fe0) 56% 100%);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.oc-edition.oc-selected .oc-swatch {
+  border-color: #b8d4ff;
+}
+
+.oc-edition-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.oc-edition-text strong {
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 650;
+}
+
+.oc-edition-text small {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: #8fa0b7;
+}
+
+/* Small action buttons */
+.oc-btn {
+  flex: none;
+  padding: 9px 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #e9eff8;
+  font-size: 12.5px;
+  font-weight: 650;
+  font-family: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.16s ease;
+}
+
+.oc-btn:active {
+  transform: scale(0.96);
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.oc-btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.oc-btn-danger {
+  color: #ffb3b3;
+  border-color: rgba(255, 118, 118, 0.35);
+  background: rgba(255, 104, 104, 0.1);
+}
+
+.oc-btn-danger.oc-armed {
+  color: #fff;
+  background: #d64545;
+  border-color: #e66262;
+}
+
+/* Tablets and wide screens: centered dialog instead of a bottom sheet. */
+@media (min-width: 700px) {
+  .oc-sheet {
+    bottom: auto;
+    top: 50%;
+    max-height: min(84dvh, 760px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 26px;
+    padding-bottom: 0;
+    transform: translate(-50%, -46%) scale(0.97);
+  }
+
+  .oc-sheet.oc-show {
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .oc-sheet-body {
+    padding-bottom: 16px;
+  }
+}
+
+/* Short landscape windows: centered dialog, compact header. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .oc-sheet {
+    bottom: auto;
+    top: 50%;
+    width: min(520px, calc(100vw - 24px));
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 22px;
+    padding-bottom: 0;
+    transform: translate(-50%, -46%) scale(0.97);
+  }
+
+  .oc-sheet.oc-show {
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .oc-sheet-head {
+    padding: 10px 14px 8px 18px;
+  }
+
+  .oc-sheet-body {
+    padding-bottom: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-sheet,
+  .oc-sheet-backdrop,
+  .oc-settings-btn,
+  .oc-switch,
+  .oc-switch-thumb,
+  .oc-btn,
+  .oc-model,
+  .oc-edition,
+  .oc-icon-btn {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   7. Per-model hardware sizing
+   Slightly larger LCD glass + LCD type, larger keys and small gaps at the
+   top / bottom of the chassis filled up. Tuned per model, all in cqw so it
+   scales identically on every screen size.
+   ========================================================================== */
+
+/* ---- LCD glass & type ---- */
+
+.screen-bezel {
+  left: 5.6%;
+  right: 5.6%;
+  height: 19%;
+}
+
+body[data-model="fx-991cw"] .screen-bezel {
+  left: 5.8%;
+  right: 5.8%;
+  height: 18.5%;
+}
+
+body[data-model="fx-100ms"] .screen-bezel {
+  left: 5.6%;
+  right: 5.6%;
+  height: 15.3%;
+}
+
+body[data-model="fx-100ms"][data-theme="classic"] .screen-bezel {
+  left: 7.5%;
+  right: 7.5%;
+  height: 15.3%;
+}
+
+body[data-model="fx-991es-plus"][data-theme="classic"] .screen-bezel {
+  height: 18%;
+}
+
+#expression {
+  font-size: 6.05cqw;
+}
+
+body[data-model="fx-100ms"] #expression {
+  font-size: 5.95cqw;
+}
+
+#answer {
+  font-size: 6.1cqw;
+}
+
+#answer.long {
+  font-size: 5.85cqw;
+}
+
+/* ---- fx-991EX / fx-991ES PLUS / fx-100MS: nav, science & number keys ---- */
+
+.navkeys .utility {
+  width: 8.05cqw;
+  height: 7.95cqw;
+}
+
+.sci-keys .key {
+  height: 7.05cqw;
+  font-size: 4.45cqw;
+}
+
+.sci-keys .key-svg {
+  height: 5.1cqw;
+}
+
+.sci-keys .key-svg-frac {
+  height: 5.3cqw;
+}
+
+.sci-keys .key-svg-int {
+  height: 5.2cqw;
+}
+
+.sci-keys .key-svg-log {
+  height: 4.9cqw;
+}
+
+.num-keys {
+  top: 68.05%;
+}
+
+.num-keys .key {
+  height: 9.95cqw;
+  font-size: 7.12cqw;
+}
+
+body[data-model="fx-100ms"] .sci-keys .key {
+  height: 6.78cqw;
+  font-size: 4.42cqw;
+}
+
+body[data-model="fx-100ms"] .num-keys {
+  top: 68.3%;
+}
+
+body[data-model="fx-100ms"] .num-keys .key {
+  height: 9.95cqw;
+  font-size: 7.12cqw;
+}
+
+body[data-model="fx-100ms"][data-theme="classic"] .num-keys {
+  top: 68.1%;
+}
+
+body[data-model="fx-100ms"][data-theme="classic"] .navkeys .utility {
+  width: 11cqw;
+  height: 6.2cqw;
+}
+
+/* ---- fx-991CW: the smallest keys of the four models, enlarged the most ---- */
+
+.cw-round-btn {
+  width: 9.9cqw;
+  height: 9.9cqw;
+}
+
+.cw-dpad {
+  width: 29cqw;
+  height: 25.4cqw;
+}
+
+.cw-dpad button {
+  width: 8.9cqw;
+  height: 8cqw;
+}
+
+body[data-model="fx-991cw"] .cw-util-row .key {
+  width: 10.4cqw;
+  height: 10.4cqw;
+  font-size: 4.05cqw;
+}
+
+body[data-model="fx-991cw"] .sci-keys .key {
+  width: 9.85cqw;
+  height: 9.85cqw;
+  font-size: 4.05cqw;
+}
+
+body[data-model="fx-991cw"] .sci-keys .key.tiny {
+  font-size: 3.55cqw;
+}
+
+body[data-model="fx-991cw"] .sci-keys .key-svg {
+  height: 4.95cqw;
+}
+
+body[data-model="fx-991cw"] .num-keys {
+  top: 68.85%;
+}
+
+body[data-model="fx-991cw"] .num-keys .key {
+  width: 11.1cqw;
+  height: 11.1cqw;
+  font-size: 6.35cqw;
+}
+
+body[data-model="fx-991cw"] .num-keys .small-key,
+body[data-model="fx-991cw"] .num-keys .command {
+  font-size: 4.65cqw;
+}
