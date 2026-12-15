@@ -41,7 +41,7 @@ works on its own — original web design by
 - **Typography / “DPI” clarity**
   - WebView renders at the phone's native density (DPR 3.5 on the X300 Pro, 1260×2800 px).
   - `mobile/native.css` raises the small legends, SHIFT/ALPHA labels, sub-legends and
-    superscripts (~10–20 %) in container-query units (`cqw`), so every key label stays
+    superscripts (~20–27 %) in container-query units (`cqw`), so every key label stays
     proportional and crisp on phones, tablets and landscape.
   - `MainActivity` lowers WebView's hidden 8 px minimum font size (`setMinimumFontSize(1)`,
     `setMinimumLogicalFontSize(1)`, `setTextZoom(100)`), so small text is never clamped or
@@ -49,7 +49,9 @@ works on its own — original web design by
     combinations.
 - **Per-model hardware sizing** — each calculator was tuned individually in `cqw`:
   - **fx-991CW** (smallest keys in the web app): round keys 9.1 → 9.85 cqw, utility keys
-    9.8 → 10.4 cqw, number keys 10.7 → 11.1 cqw, larger icons/type and bigger D-pad.
+    9.8 → 10.4 cqw, number keys 10.7 → 11.1 cqw, larger icons/type and bigger D-pad;
+    its left-aligned legends and L-hooks are shifted onto the left edge of the round keys
+    instead of the grid column (so they no longer look left-shifted).
   - **fx-991EX / fx-991ES PLUS**: science keys 6.75 → 7.05 cqw tall, number keys 9.55 → 9.95 cqw
     tall with 7.12 cqw digits, larger round utility keys.
   - **fx-100MS (both editions)**: science keys 6.1 → 6.78 cqw, number keys 9.25 → 9.95 cqw,

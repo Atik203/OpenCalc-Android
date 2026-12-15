@@ -233,7 +233,7 @@ body[data-model="fx-991es-plus"][data-theme="classic"] .device-brand .oc-setting
    ========================================================================== */
 
 .legend {
-  font-size: 2.52cqw;
+  font-size: 2.66cqw;
 }
 
 .legend sup {
@@ -241,16 +241,16 @@ body[data-model="fx-991es-plus"][data-theme="classic"] .device-brand .oc-setting
 }
 
 .navkeys .legend {
-  font-size: 2.46cqw;
+  font-size: 2.6cqw;
 }
 
 .num-keys .legend {
-  font-size: 2.52cqw;
+  font-size: 2.66cqw;
 }
 
 .sub-legend {
-  bottom: -3.1cqw;
-  font-size: 2.08cqw;
+  bottom: -3.22cqw;
+  font-size: 2.2cqw;
 }
 
 .sub-legend .leg-brk {
@@ -269,16 +269,16 @@ body[data-model="fx-991es-plus"][data-theme="classic"] .device-brand .oc-setting
 
 /* CASIO fx-991CW (dense 6-column keypad: smallest legends in the web app) */
 .cw-left-grid .legend {
-  font-size: 2.46cqw;
+  font-size: 2.6cqw;
 }
 
 .cw-util-row .legend {
-  font-size: 2.32cqw;
+  font-size: 2.46cqw;
 }
 
 body[data-model="fx-991cw"] .sci-keys .legend,
 body[data-model="fx-991cw"] .num-keys .legend {
-  font-size: 2.46cqw;
+  font-size: 2.6cqw;
 }
 
 .cw-util-row .key {
@@ -287,20 +287,20 @@ body[data-model="fx-991cw"] .num-keys .legend {
 
 /* CASIO fx-991ES PLUS 1st edition (classic silver) */
 body[data-model="fx-991es-plus"][data-theme="classic"] .navkeys .legend {
-  font-size: 2.28cqw;
+  font-size: 2.42cqw;
 }
 
 body[data-model="fx-991es-plus"][data-theme="classic"] :is(.sci-keys, .num-keys) .legend {
-  font-size: 2.6cqw;
+  font-size: 2.72cqw;
 }
 
 /* CASIO fx-100MS */
 body[data-model="fx-100ms"] .sci-keys .legend {
-  font-size: 2.38cqw;
+  font-size: 2.52cqw;
 }
 
 body[data-model="fx-100ms"] .dpad-copy-lbl {
-  font-size: 2.48cqw;
+  font-size: 2.6cqw;
 }
 
 /* ==========================================================================
@@ -948,4 +948,21 @@ body[data-model="fx-991cw"] .num-keys .key {
 body[data-model="fx-991cw"] .num-keys .small-key,
 body[data-model="fx-991cw"] .num-keys .command {
   font-size: 4.65cqw;
+}
+
+/* fx-991CW labels: round keys are narrower than their grid column and centred,
+   so the left-aligned legends are shifted right to sit exactly on the key's left
+   edge (with the little L-hook following them). */
+body[data-model="fx-991cw"] .sci-keys .legend {
+  --oc-leg-pad: 1.78cqw;
+  padding-left: var(--oc-leg-pad);
+}
+
+body[data-model="fx-991cw"] .num-keys .legend {
+  --oc-leg-pad: 2.36cqw;
+  padding-left: var(--oc-leg-pad);
+}
+
+body[data-model="fx-991cw"] .legend.cw-shift-leg::after {
+  left: calc(var(--oc-leg-pad, 0.25cqw) + 0.35cqw);
 }
