@@ -49,11 +49,12 @@ works on its own — original web design by
     combinations.
 - **Per-model hardware sizing** — each calculator was tuned individually in `cqw`:
   - **fx-991CW** (smallest keys in the web app): round keys 9.1 → 9.85 cqw, utility keys
-    9.8 → 10.4 cqw, number keys 10.7 → 11.1 cqw, larger icons/type and bigger D-pad;
+    9.8 → 10.4 cqw, number keys 10.7 → 11.1 cqw, bigger D-pad; key-face fonts stay at the
+    authentic size while the SHIFT/ALPHA legends are enlarged;
     its left-aligned legends and L-hooks are shifted onto the left edge of the round keys
     instead of the grid column (so they no longer look left-shifted).
   - **fx-991EX / fx-991ES PLUS**: science keys 6.75 → 7.05 cqw tall, number keys 9.55 → 9.95 cqw
-    tall with 7.12 cqw digits, larger round utility keys.
+    tall, larger round utility keys (key-face type unchanged; legends enlarged).
   - **fx-100MS (both editions)**: science keys 6.1 → 6.78 cqw, number keys 9.25 → 9.95 cqw,
     larger classic nav pills.
   - **LCD glass** widened/enlarged on every model (e.g. fx-100MS ~ +9 % height) and LCD type

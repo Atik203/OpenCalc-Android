@@ -257,11 +257,6 @@ body[data-model="fx-991es-plus"][data-theme="classic"] .device-brand .oc-setting
   min-height: 1.95cqw;
 }
 
-.sci-keys .tiny {
-  font-size: 3.5cqw;
-  letter-spacing: -0.04cqw;
-}
-
 .ms-2nd-tag,
 .edition-caption {
   font-size: 2.46cqw;
@@ -279,10 +274,6 @@ body[data-model="fx-991es-plus"][data-theme="classic"] .device-brand .oc-setting
 body[data-model="fx-991cw"] .sci-keys .legend,
 body[data-model="fx-991cw"] .num-keys .legend {
   font-size: 2.6cqw;
-}
-
-.cw-util-row .key {
-  font-size: 3.8cqw;
 }
 
 /* CASIO fx-991ES PLUS 1st edition (classic silver) */
@@ -847,23 +838,22 @@ body[data-model="fx-100ms"] #expression {
 
 .sci-keys .key {
   height: 7.05cqw;
-  font-size: 4.45cqw;
 }
 
 .sci-keys .key-svg {
-  height: 5.1cqw;
+  height: 5cqw;
 }
 
 .sci-keys .key-svg-frac {
-  height: 5.3cqw;
-}
-
-.sci-keys .key-svg-int {
   height: 5.2cqw;
 }
 
+.sci-keys .key-svg-int {
+  height: 5.1cqw;
+}
+
 .sci-keys .key-svg-log {
-  height: 4.9cqw;
+  height: 4.8cqw;
 }
 
 .num-keys {
@@ -872,12 +862,10 @@ body[data-model="fx-100ms"] #expression {
 
 .num-keys .key {
   height: 9.95cqw;
-  font-size: 7.12cqw;
 }
 
 body[data-model="fx-100ms"] .sci-keys .key {
   height: 6.78cqw;
-  font-size: 4.42cqw;
 }
 
 body[data-model="fx-100ms"] .num-keys {
@@ -886,7 +874,6 @@ body[data-model="fx-100ms"] .num-keys {
 
 body[data-model="fx-100ms"] .num-keys .key {
   height: 9.95cqw;
-  font-size: 7.12cqw;
 }
 
 body[data-model="fx-100ms"][data-theme="classic"] .num-keys {
@@ -918,21 +905,15 @@ body[data-model="fx-100ms"][data-theme="classic"] .navkeys .utility {
 body[data-model="fx-991cw"] .cw-util-row .key {
   width: 10.4cqw;
   height: 10.4cqw;
-  font-size: 4.05cqw;
 }
 
 body[data-model="fx-991cw"] .sci-keys .key {
   width: 9.85cqw;
   height: 9.85cqw;
-  font-size: 4.05cqw;
-}
-
-body[data-model="fx-991cw"] .sci-keys .key.tiny {
-  font-size: 3.55cqw;
 }
 
 body[data-model="fx-991cw"] .sci-keys .key-svg {
-  height: 4.95cqw;
+  height: 4.7cqw;
 }
 
 body[data-model="fx-991cw"] .num-keys {
@@ -942,13 +923,8 @@ body[data-model="fx-991cw"] .num-keys {
 body[data-model="fx-991cw"] .num-keys .key {
   width: 11.1cqw;
   height: 11.1cqw;
-  font-size: 6.35cqw;
 }
 
-body[data-model="fx-991cw"] .num-keys .small-key,
-body[data-model="fx-991cw"] .num-keys .command {
-  font-size: 4.65cqw;
-}
 
 /* fx-991CW labels: round keys are narrower than their grid column and centred,
    so the left-aligned legends are shifted right to sit exactly on the key's left
