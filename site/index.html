@@ -1,0 +1,1543 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>OpenCalc for Android — Native offline Casio-style scientific calculator</title>
+    <meta
+      name="description"
+      content="OpenCalc 991-EX as a native offline Android app: native haptic engine, in-app settings inside the CASIO wordmark, full-screen edge-to-edge layout, per-model typography and built-in GitHub updates. Free APK download; web version included."
+    />
+    <meta name="theme-color" content="#05070c" />
+    <meta property="og:title" content="OpenCalc for Android — native offline scientific calculator" />
+    <meta
+      property="og:description"
+      content="Native haptics, CASI⚙ settings, full-screen Android app with 4 Casio models and 11 editions. Download the APK or use the web version."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/png" href="assets/favicon.png" />
+    <link rel="apple-touch-icon" href="assets/icon-180.png" />
+    <style>
+      :root {
+        --bg: #05070c;
+        --bg-2: #080b12;
+        --panel: #0d121c;
+        --card: rgba(255, 255, 255, 0.042);
+        --card-strong: rgba(255, 255, 255, 0.07);
+        --border: rgba(255, 255, 255, 0.085);
+        --border-strong: rgba(255, 255, 255, 0.16);
+        --text: #eef2f8;
+        --muted: #96a3b8;
+        --dim: #6f7d93;
+        --accent: #5b9bff;
+        --accent-2: #4a8cf0;
+        --gold: #ebd073;
+        --pink: #e6608a;
+        --radius: 20px;
+        --max: 1120px;
+        --font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font);
+        color: var(--text);
+        background: var(--bg);
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        overflow-x: hidden;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -2;
+        background:
+          radial-gradient(900px 520px at 78% -6%, rgba(74, 140, 240, 0.2), transparent 60%),
+          radial-gradient(720px 480px at 4% 12%, rgba(235, 208, 115, 0.08), transparent 62%),
+          radial-gradient(900px 700px at 50% 110%, rgba(74, 140, 240, 0.1), transparent 62%),
+          linear-gradient(180deg, #05070c 0%, #060911 48%, #04060b 100%);
+      }
+
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        opacity: 0.5;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.07) 0.7px, transparent 0.8px);
+        background-size: 28px 28px;
+        mask-image: radial-gradient(900px 620px at 50% 8%, rgba(0, 0, 0, 0.9), transparent 78%);
+        -webkit-mask-image: radial-gradient(900px 620px at 50% 8%, rgba(0, 0, 0, 0.9), transparent 78%);
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      img {
+        max-width: 100%;
+        display: block;
+      }
+
+      button {
+        font: inherit;
+      }
+
+      .wrap {
+        width: min(var(--max), calc(100% - 40px));
+        margin: 0 auto;
+      }
+
+      /* ---------- Header ---------- */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        backdrop-filter: blur(18px) saturate(140%);
+        -webkit-backdrop-filter: blur(18px) saturate(140%);
+        background: rgba(5, 7, 12, 0.72);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        height: 66px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        font-size: 17px;
+        flex: none;
+      }
+
+      .brand img {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+      }
+
+      .brand-tag {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #9dc0ff;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(122, 172, 255, 0.32);
+        background: rgba(74, 140, 240, 0.14);
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-left: auto;
+      }
+
+      .nav-links a {
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #b6c2d6;
+        transition: color 0.15s ease, background 0.15s ease;
+      }
+
+      .nav-links a:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        flex: none;
+      }
+
+      .icon-link {
+        width: 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.04);
+        color: #d7e1f0;
+        transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+      }
+
+      .icon-link:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: var(--border-strong);
+      }
+
+      .icon-link:active {
+        transform: scale(0.95);
+      }
+
+      .menu-btn {
+        display: none;
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.04);
+        color: #d7e1f0;
+        cursor: pointer;
+        place-items: center;
+      }
+
+      /* ---------- Buttons ---------- */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 12px 18px;
+        border-radius: 13px;
+        border: 1px solid transparent;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.005em;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 0.12s ease, filter 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+      }
+
+      .btn:active {
+        transform: translateY(1px) scale(0.985);
+      }
+
+      .btn svg {
+        flex: none;
+      }
+
+      .btn-primary {
+        color: #fff;
+        background: linear-gradient(180deg, #5596f7 0%, #2f6fd4 100%);
+        border-color: rgba(150, 192, 255, 0.55);
+        box-shadow:
+          0 16px 34px -16px rgba(74, 140, 240, 0.95),
+          inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      }
+
+      .btn-primary:hover {
+        filter: brightness(1.07);
+      }
+
+      .btn-ghost {
+        color: #e7eef9;
+        background: rgba(255, 255, 255, 0.055);
+        border-color: var(--border);
+      }
+
+      .btn-ghost:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: var(--border-strong);
+      }
+
+      .btn-sm {
+        padding: 9px 14px;
+        border-radius: 11px;
+        font-size: 13px;
+      }
+
+      /* ---------- Shared section bits ---------- */
+      section {
+        padding: 84px 0 0;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px 6px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(122, 172, 255, 0.28);
+        background: rgba(74, 140, 240, 0.12);
+        color: #bdd5ff;
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: 0.02em;
+      }
+
+      .eyebrow .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #6fe3a1;
+        box-shadow: 0 0 0 4px rgba(111, 227, 161, 0.16);
+        margin-left: 3px;
+      }
+
+      .sec-head {
+        max-width: 660px;
+        margin-bottom: 30px;
+      }
+
+      .sec-head h2 {
+        margin: 12px 0 10px;
+        font-size: clamp(26px, 4vw, 36px);
+        line-height: 1.12;
+        letter-spacing: -0.025em;
+        font-weight: 800;
+      }
+
+      .sec-head p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15.5px;
+      }
+
+      /* ---------- Hero ---------- */
+      .hero {
+        padding: 64px 0 8px;
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+        gap: 40px;
+        align-items: center;
+      }
+
+      .hero h1 {
+        margin: 20px 0 16px;
+        font-size: clamp(34px, 5.2vw, 56px);
+        line-height: 1.04;
+        letter-spacing: -0.035em;
+        font-weight: 850;
+      }
+
+      .hero h1 .grad {
+        background: linear-gradient(92deg, #8fb8ff 0%, #5b9bff 42%, #ebd073 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .hero-lead {
+        margin: 0 0 26px;
+        color: #a9b6ca;
+        font-size: 16.5px;
+        line-height: 1.62;
+        max-width: 540px;
+      }
+
+      .hero-cta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 11px;
+        margin-bottom: 16px;
+      }
+
+      .hero-cta .btn {
+        padding: 14px 21px;
+        font-size: 14.5px;
+      }
+
+      .hero-note {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px 16px;
+        color: var(--dim);
+        font-size: 12.5px;
+        font-weight: 550;
+        margin-bottom: 26px;
+      }
+
+      .hero-note span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .hero-note svg {
+        color: #7ad3a0;
+        flex: none;
+      }
+
+      .stat-row {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 9px;
+        max-width: 540px;
+      }
+
+      .stat {
+        padding: 12px 12px 11px;
+        border-radius: 15px;
+        border: 1px solid var(--border);
+        background: var(--card);
+      }
+
+      .stat b {
+        display: block;
+        font-size: 18px;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        font-weight: 800;
+        color: #f4f8ff;
+      }
+
+      .stat span {
+        display: block;
+        margin-top: 4px;
+        font-size: 11px;
+        line-height: 1.3;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      /* Hero visual */
+      .hero-visual {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 620px;
+      }
+
+      .hero-glow {
+        position: absolute;
+        width: 440px;
+        height: 440px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(74, 140, 240, 0.34), transparent 66%);
+        filter: blur(10px);
+        pointer-events: none;
+      }
+
+      .phone {
+        position: relative;
+        width: min(330px, 100%);
+        padding: 11px;
+        border-radius: 46px;
+        background: linear-gradient(160deg, #323a4b 0%, #121722 42%, #0b0f16 100%);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow:
+          0 44px 90px -30px rgba(0, 0, 0, 0.95),
+          inset 0 1px 0 rgba(255, 255, 255, 0.22),
+          inset 0 -2px 3px rgba(0, 0, 0, 0.6);
+      }
+
+      .phone-screen {
+        position: relative;
+        border-radius: 36px;
+        overflow: hidden;
+        background: #0c1018;
+        border: 1px solid rgba(0, 0, 0, 0.7);
+      }
+
+      .phone-screen img {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 9 / 20;
+        object-fit: cover;
+      }
+
+      .hero-chip {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 13px 9px 10px;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        background: rgba(13, 18, 28, 0.86);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        box-shadow: 0 18px 38px -18px rgba(0, 0, 0, 0.9);
+        font-size: 12px;
+        font-weight: 650;
+        color: #e9eff9;
+        white-space: nowrap;
+      }
+
+      .hero-chip i {
+        width: 26px;
+        height: 26px;
+        border-radius: 9px;
+        display: grid;
+        place-items: center;
+        background: rgba(74, 140, 240, 0.18);
+        color: #9dc0ff;
+        font-style: normal;
+        flex: none;
+      }
+
+      .hero-chip small {
+        display: block;
+        font-size: 10px;
+        font-weight: 600;
+        color: #8696ad;
+        line-height: 1.2;
+      }
+
+      .chip-a {
+        top: 12%;
+        left: -4%;
+      }
+
+      .chip-b {
+        top: 43%;
+        right: -7%;
+      }
+
+      .chip-c {
+        bottom: 11%;
+        left: -7%;
+      }
+
+      /* ---------- Screenshots ---------- */
+      .shots {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .shot {
+        padding: 12px 12px 16px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+        text-align: center;
+        transition: transform 0.18s ease, border-color 0.18s ease;
+      }
+
+      .shot:hover {
+        transform: translateY(-3px);
+        border-color: rgba(122, 172, 255, 0.35);
+      }
+
+      .shot img {
+        width: 100%;
+        height: auto;
+        border-radius: 15px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: #0c1018;
+      }
+
+      .shot b {
+        display: block;
+        margin-top: 12px;
+        font-size: 14px;
+        font-weight: 750;
+        letter-spacing: -0.005em;
+      }
+
+      .shot span {
+        display: block;
+        margin-top: 3px;
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+
+      /* ---------- Features ---------- */
+      .features {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .feature {
+        padding: 20px 18px 19px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: var(--card);
+        transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+      }
+
+      .feature:hover {
+        border-color: rgba(122, 172, 255, 0.34);
+        background: rgba(255, 255, 255, 0.055);
+        transform: translateY(-2px);
+      }
+
+      .f-icon {
+        width: 40px;
+        height: 40px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        background: linear-gradient(180deg, rgba(74, 140, 240, 0.22), rgba(74, 140, 240, 0.08));
+        border: 1px solid rgba(122, 172, 255, 0.24);
+        color: #9dc0ff;
+        margin-bottom: 14px;
+      }
+
+      .feature.gold .f-icon {
+        background: linear-gradient(180deg, rgba(235, 208, 115, 0.2), rgba(235, 208, 115, 0.06));
+        border-color: rgba(235, 208, 115, 0.28);
+        color: var(--gold);
+      }
+
+      .feature h3 {
+        margin: 0 0 6px;
+        font-size: 15px;
+        font-weight: 750;
+        letter-spacing: -0.01em;
+      }
+
+      .feature p {
+        margin: 0;
+        font-size: 12.8px;
+        line-height: 1.58;
+        color: var(--muted);
+      }
+
+      /* ---------- Compare ---------- */
+      .compare {
+        border-radius: 24px;
+        border: 1px solid var(--border);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.015) 100%);
+        overflow: hidden;
+      }
+
+      .compare-head,
+      .compare-row {
+        display: grid;
+        grid-template-columns: 1.05fr 1fr 1.05fr;
+        gap: 14px;
+        padding: 13px 20px;
+        align-items: center;
+      }
+
+      .compare-head {
+        font-size: 11.5px;
+        font-weight: 750;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--dim);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .compare-head .native {
+        color: #9dc0ff;
+      }
+
+      .compare-row {
+        font-size: 13px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+      }
+
+      .compare-row:last-child {
+        border-bottom: 0;
+      }
+
+      .compare-row .label {
+        font-weight: 700;
+        color: #eef3fb;
+      }
+
+      .compare-row .web {
+        color: var(--muted);
+      }
+
+      .compare-row .app {
+        color: #dbe8fb;
+        font-weight: 600;
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+      }
+
+      .compare-row .app svg {
+        flex: none;
+        margin-top: 2px;
+        color: #6fe3a1;
+      }
+
+      /* ---------- Web app band ---------- */
+      .web-band {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) auto;
+        gap: 26px;
+        align-items: center;
+        padding: 30px 32px;
+        border-radius: 26px;
+        border: 1px solid rgba(122, 172, 255, 0.24);
+        background:
+          radial-gradient(520px 260px at 100% 0%, rgba(74, 140, 240, 0.25), transparent 65%),
+          linear-gradient(180deg, #101827 0%, #0a101b 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+
+      .web-band h2 {
+        margin: 0 0 8px;
+        font-size: clamp(22px, 3vw, 30px);
+        letter-spacing: -0.025em;
+        line-height: 1.15;
+        font-weight: 800;
+      }
+
+      .web-band p {
+        margin: 0;
+        color: #a6b5ca;
+        font-size: 14px;
+        max-width: 560px;
+      }
+
+      .web-band p a {
+        color: #a8c7ff;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .web-band .btn {
+        padding: 15px 22px;
+        font-size: 15px;
+      }
+
+      /* ---------- Install steps ---------- */
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .step {
+        position: relative;
+        padding: 22px 20px 20px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: var(--card);
+      }
+
+      .step-num {
+        width: 30px;
+        height: 30px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        font-weight: 800;
+        color: #0a1220;
+        background: linear-gradient(180deg, #a8c8ff, #5b9bff);
+        margin-bottom: 14px;
+      }
+
+      .step h3 {
+        margin: 0 0 6px;
+        font-size: 15.5px;
+        font-weight: 750;
+      }
+
+      .step p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.58;
+      }
+
+      .step code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11.5px;
+        padding: 1px 5px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #dbe8fb;
+      }
+
+      /* ---------- Credits ---------- */
+      .credits {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .credit {
+        padding: 22px 22px 20px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: var(--card);
+      }
+
+      .credit .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 10.5px;
+        font-weight: 750;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--gold);
+        margin-bottom: 10px;
+      }
+
+      .credit h3 {
+        margin: 0 0 8px;
+        font-size: 17px;
+        letter-spacing: -0.01em;
+        font-weight: 800;
+      }
+
+      .credit p {
+        margin: 0 0 12px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.62;
+      }
+
+      .credit p:last-child {
+        margin-bottom: 0;
+      }
+
+      .credit a.link {
+        color: #a8c7ff;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        text-decoration-color: rgba(168, 199, 255, 0.4);
+      }
+
+      .credit a.link:hover {
+        color: #cfe0ff;
+      }
+
+      .credit-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .pill-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 12px;
+        border-radius: 11px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.04);
+        font-size: 12.5px;
+        font-weight: 650;
+        color: #e6eefb;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+
+      .pill-link:hover {
+        background: rgba(255, 255, 255, 0.09);
+        border-color: var(--border-strong);
+      }
+
+      .fineprint {
+        margin: 14px 2px 0;
+        color: var(--dim);
+        font-size: 11.5px;
+        line-height: 1.65;
+      }
+
+      .fineprint a {
+        color: #9fb6d8;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      /* ---------- Footer ---------- */
+      .site-footer {
+        margin-top: 84px;
+        padding: 28px 0 36px;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+      }
+
+      .footer-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px 24px;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--dim);
+        font-size: 12.5px;
+      }
+
+      .footer-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+      }
+
+      .footer-links a {
+        color: #a9b9d0;
+        font-weight: 600;
+      }
+
+      .footer-links a:hover {
+        color: #fff;
+      }
+
+      /* ---------- Responsive ---------- */
+      @media (max-width: 1020px) {
+        .features {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .shots {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .hero-grid {
+          gap: 26px;
+        }
+      }
+
+      @media (max-width: 900px) {
+        .nav-links {
+          display: none;
+          position: absolute;
+          top: 66px;
+          left: 0;
+          right: 0;
+          margin: 0;
+          padding: 10px 20px 16px;
+          flex-direction: column;
+          align-items: stretch;
+          background: rgba(6, 9, 15, 0.97);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+        }
+
+        .nav-links.open {
+          display: flex;
+        }
+
+        .nav-links a {
+          padding: 12px 12px;
+          font-size: 15px;
+        }
+
+        .menu-btn {
+          display: grid;
+        }
+
+        .nav-actions .btn span.hide-sm {
+          display: none;
+        }
+
+        .hero {
+          padding-top: 40px;
+        }
+
+        .hero-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .hero-visual {
+          min-height: 0;
+          padding: 20px 0 8px;
+        }
+
+        .chip-a {
+          left: 2%;
+        }
+
+        .chip-b {
+          right: 2%;
+        }
+
+        .chip-c {
+          left: 3%;
+        }
+
+        .compare-head,
+        .compare-row {
+          grid-template-columns: 1fr;
+          gap: 4px;
+          padding: 13px 16px;
+        }
+
+        .compare-head .web {
+          display: none;
+        }
+
+        .compare-row .web::before {
+          content: "Web: ";
+          color: var(--dim);
+          font-weight: 650;
+        }
+
+        .compare-row .app::before {
+          content: "Android: ";
+          color: #9dc0ff;
+          font-weight: 750;
+          margin-right: -2px;
+        }
+
+        .compare-head .native {
+          display: none;
+        }
+
+        .web-band {
+          grid-template-columns: 1fr;
+          padding: 24px 22px;
+        }
+
+        .web-band .btn {
+          justify-self: start;
+        }
+
+        .steps,
+        .credits {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .wrap {
+          width: calc(100% - 28px);
+        }
+
+        section {
+          padding-top: 62px;
+        }
+
+        .brand-tag {
+          display: none;
+        }
+
+        .nav {
+          gap: 10px;
+        }
+
+        .stat-row {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .features {
+          grid-template-columns: 1fr;
+        }
+
+        .shots {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 10px;
+        }
+
+        .shot {
+          padding: 8px 8px 12px;
+        }
+
+        .shot b {
+          font-size: 12.5px;
+        }
+
+        .hero-chip {
+          font-size: 11px;
+          padding: 7px 10px 7px 8px;
+        }
+
+        .chip-b {
+          right: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap nav">
+        <a class="brand" href="#top" aria-label="OpenCalc for Android home">
+          <img src="assets/icon.png" alt="" width="34" height="34" />
+          <span>OpenCalc</span>
+          <span class="brand-tag">for Android</span>
+        </a>
+        <nav class="nav-links" id="nav-links" aria-label="Primary">
+          <a href="#screens">Screenshots</a>
+          <a href="#features">Features</a>
+          <a href="#improved">Why native</a>
+          <a href="#web">Web app</a>
+          <a href="#install">Install</a>
+          <a href="#credits">Credits</a>
+        </nav>
+        <div class="nav-actions">
+          <a
+            class="icon-link"
+            href="https://github.com/Atik203/OpenCalc-Android"
+            target="_blank"
+            rel="noopener"
+            aria-label="GitHub repository"
+            title="GitHub repository"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z" />
+            </svg>
+          </a>
+          <a class="btn btn-primary btn-sm" href="https://github.com/Atik203/OpenCalc-Android/releases/latest" data-download-apk>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 20h16" />
+            </svg>
+            <span>Download <span class="hide-sm">APK</span></span>
+          </a>
+          <button class="menu-btn" id="menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- HERO -->
+      <section class="hero" style="padding-top: 46px">
+        <div class="wrap hero-grid">
+          <div>
+            <span class="eyebrow"><span class="dot"></span> Native Android app · <span data-latest-version>v1.1.0</span></span>
+            <h1>
+              Your Casio scientific calculator, rebuilt as a <span class="grad">modern Android app.</span>
+            </h1>
+            <p class="hero-lead">
+              OpenCalc 991-EX brings four Casio models and eleven colour editions to your phone as a real,
+              offline native app — with a custom haptic engine, settings tucked inside the
+              <strong>CASI⚙</strong> wordmark, edge-to-edge full-screen fit and typography tuned per model.
+            </p>
+            <div class="hero-cta">
+              <a class="btn btn-primary" href="https://github.com/Atik203/OpenCalc-Android/releases/latest" data-download-apk>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 20h16" />
+                </svg>
+                Download APK <span data-apk-size>· 1.97 MB</span>
+              </a>
+              <a class="btn btn-ghost" href="web/index.html" target="_blank" rel="noopener">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9S14.6 18.3 12 21c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3Z" />
+                </svg>
+                Open web app
+              </a>
+              <a class="btn btn-ghost" href="https://github.com/Atik203/OpenCalc-Android" target="_blank" rel="noopener">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z" />
+                </svg>
+                Source on GitHub
+              </a>
+            </div>
+            <div class="hero-note">
+              <span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                Android 8+ · Android 17 ready
+              </span>
+              <span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                No ads, accounts or trackers
+              </span>
+              <span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                100% offline · no Google services
+              </span>
+            </div>
+            <div class="stat-row">
+              <div class="stat"><b>4</b><span>Casio models</span></div>
+              <div class="stat"><b>11</b><span>Colour editions</span></div>
+              <div class="stat"><b>≈2 MB</b><span>Release APK</span></div>
+              <div class="stat"><b>0</b><span>Network calls to calculate</span></div>
+            </div>
+          </div>
+
+          <div class="hero-visual" aria-hidden="true">
+            <div class="hero-glow"></div>
+            <div class="phone">
+              <div class="phone-screen">
+                <img src="assets/shot-ex.webp" width="520" height="1156" alt="" />
+              </div>
+            </div>
+            <div class="hero-chip chip-a">
+              <i>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.1 2.1m10 10 2.1 2.1m0-14.2-2.1 2.1m-10 10-2.1 2.1"/></svg>
+              </i>
+              <span>Native haptic engine<small>5 strength levels · CONFIRM / REJECT</small></span>
+            </div>
+            <div class="hero-chip chip-b">
+              <i>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+              </i>
+              <span>Settings in CASI⚙<small>matches every model &amp; colour</small></span>
+            </div>
+            <div class="hero-chip chip-c">
+              <i>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14"/></svg>
+              </i>
+              <span>Built-in GitHub updates<small>new release? install inside the app</small></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREENSHOTS -->
+      <section id="screens">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2>Four calculators. Eleven finishes. One app.</h2>
+            <p>Every model is drawn in container-query units and tuned individually — keys, LCD glass, SHIFT / ALPHA labels and the CASI⚙ wordmark all scale and match the chosen finish.</p>
+          </div>
+          <div class="shots">
+            <figure class="shot" style="margin: 0">
+              <img src="assets/shot-ex.webp" width="520" height="1156" loading="lazy" alt="CASIO fx-991EX Black & White in OpenCalc for Android" />
+              <b>CASIO fx-991EX</b>
+              <span>Classic Black &amp; White · ClassWiz</span>
+            </figure>
+            <figure class="shot" style="margin: 0">
+              <img src="assets/shot-cw.webp" width="520" height="1156" loading="lazy" alt="CASIO fx-991CW Pastel Sakura Pink in OpenCalc for Android" />
+              <b>CASIO fx-991CW</b>
+              <span>Pink · Obsidian &amp; Gold keys</span>
+            </figure>
+            <figure class="shot" style="margin: 0">
+              <img src="assets/shot-es.webp" width="520" height="1156" loading="lazy" alt="CASIO fx-991ES PLUS 1st edition Classic Silver in OpenCalc for Android" />
+              <b>CASIO fx-991ES PLUS</b>
+              <span>1st Ed · Classic Silver · Natural-V.P.A.M.</span>
+            </figure>
+            <figure class="shot" style="margin: 0">
+              <img src="assets/shot-ms.webp" width="520" height="1156" loading="lazy" alt="CASIO fx-100MS 2nd edition in OpenCalc for Android" />
+              <b>CASIO fx-100MS</b>
+              <span>2nd Ed · S-V.P.A.M.</span>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEATURES -->
+      <section id="features">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2>Built to feel like a real system app — not a web page in a box.</h2>
+            <p>The full math engine still runs 100 % offline on the original single-file calculator. Everything around it is native Android polish.</p>
+          </div>
+          <div class="features">
+            <article class="feature">
+              <div class="f-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 7h2M11 11h2M11 15h2"/></svg>
+              </div>
+              <h3>Native haptic engine</h3>
+              <p>Custom Android plugin with amplitude-scaled waveform pulses. Keys use click / heavy / tick, = confirms, errors reject. Strength slider 1–5, full off switch and keyboard haptics for physical keyboards.</p>
+            </article>
+            <article class="feature gold">
+              <div class="f-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+              </div>
+              <h3>Settings inside CASI⚙</h3>
+              <p>The final “O” of CASIO is the settings gear. It inherits each model’s brand colour, size and shadow, sits exactly on the wordmark baseline and opens the full settings sheet with one tap.</p>
+            </article>
+            <article class="feature">
+              <div class="f-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M9 6.5h6M9 18h6"/></svg>
+              </div>
+              <h3>Full-screen &amp; edge-to-edge</h3>
+              <p>No web toolbar. The calculator fills the safe area (≈352×746 CSS px on a 6.78″ 1260×2800 display), respects punch-hole and gesture insets so notifications never cover it, and switches to a side layout in landscape and scales up on tablets.</p>
+            </article>
+            <article class="feature">
+              <div class="f-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10m5.5 10V4M15 20v-7m5 7V7"/></svg>
+              </div>
+              <h3>Typed tuned for every model</h3>
+              <p>WebView’s hidden 8 px font clamp is removed natively. SHIFT / ALPHA legends are enlarged ~20–27 % while key-face type stays authentic; 991CW keys, labels and L-hooks are repositioned and the LCD glass &amp; digits enlarged on all four models. Zero label collisions across all 11 combinations.</p>
+            </article>
+            <article class="feature">
+              <div class="f-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4.5 16.5V19a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-2.5"/></svg>
+              </div>
+              <h3>Built-in GitHub updater</h3>
+              <p>Settings → Updates shows the installed version, checks the latest GitHub release and — when a newer build exists — downloads the signed APK and opens Android’s installer. No Play Store needed.</p>
+            </article>
+            <article class="feature">
+              <div class="f-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg>
+              </div>
+              <h3>No system keyboard, ever</h3>
+              <p>Every key is on-screen. The soft keyboard is blocked from popping up or resizing the calculator on launch, tap or resume, so the layout never jumps half-way up the display.</p>
+            </article>
+            <article class="feature">
+              <div class="f-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 7.6 7.5 9.5 4.4-1.9 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>
+              </div>
+              <h3>100 % offline. Zero Google.</h3>
+              <p>The calculator, fonts, math engine and QR support are bundled in a single local bundle. No accounts, no ads, no analytics, no Play Services — works on China ROMs such as OriginOS, HyperOS and ColorOS.</p>
+            </article>
+            <article class="feature">
+              <div class="f-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M5 12l5-5M5 12l5 5"/><path d="M19 5v14"/></svg>
+              </div>
+              <h3>Modern Android details</h3>
+              <p>Back gesture closes Settings, pop-ups and LCD dialogs step by step then minimizes the app. Adaptive icon, dark splash screen, immersive mode toggle, local persistence for model, edition, settings and history — and a two-tap data reset.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- IMPROVED OVER WEB -->
+      <section id="improved">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2>What the native app adds over the original web calculator</h2>
+            <p>The browser version by Azizul Haque Nafis already works beautifully — this Android build keeps its math engine and authentic rendering, and wraps it in a real app experience.</p>
+          </div>
+          <div class="compare" role="table" aria-label="Comparison of the original web app and this native Android app">
+            <div class="compare-head" role="row">
+              <span role="columnheader">Area</span>
+              <span class="web" role="columnheader">Original web app</span>
+              <span class="native" role="columnheader">OpenCalc for Android</span>
+            </div>
+            <div class="compare-row" role="row">
+              <span class="label" role="cell">Feedback</span>
+              <span class="web" role="cell">Visual press only</span>
+              <span class="app" role="cell"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Custom native haptic engine with 5 strength levels, result confirm / reject, keyboard haptics</span>
+            </div>
+            <div class="compare-row" role="row">
+              <span class="label" role="cell">Chrome</span>
+              <span class="web" role="cell">Top dropdown toolbar for model, colour &amp; help</span>
+              <span class="app" role="cell"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Clean full-screen calculator with the gear hidden in the CASI⚙ wordmark</span>
+            </div>
+            <div class="compare-row" role="row">
+              <span class="label" role="cell">Layout</span>
+              <span class="web" role="cell">Fits inside browser UI &amp; address bar</span>
+              <span class="app" role="cell"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>True full-screen safe-area fit + immersive status-bar toggle, landscape &amp; tablet scaling</span>
+            </div>
+            <div class="compare-row" role="row">
+              <span class="label" role="cell">Typography</span>
+              <span class="web" role="cell">Desktop-tuned sizes; WebView clamps small text</span>
+              <span class="app" role="cell"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>8 px clamp removed natively, larger SHIFT/ALPHA legends, per-model key &amp; LCD sizing, CW labels on-key</span>
+            </div>
+            <div class="compare-row" role="row">
+              <span class="label" role="cell">Model &amp; history persistence</span>
+              <span class="web" role="cell">Starts on fx-991EX each visit</span>
+              <span class="app" role="cell"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Remembers chosen model and last edition per model, history policy, in-app data reset</span>
+            </div>
+            <div class="compare-row" role="row">
+              <span class="label" role="cell">Updates</span>
+              <span class="web" role="cell">Reload the page / revisit the site</span>
+              <span class="app" role="cell"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>In-app GitHub release check, APK download and system installer — independent of any app store</span>
+            </div>
+            <div class="compare-row" role="row">
+              <span class="label" role="cell">Keyboard</span>
+              <span class="web" role="cell">Browser may show soft keyboard on focus</span>
+              <span class="app" role="cell"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>System keyboard blocked; hardware / Bluetooth keyboards still supported with haptics</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WEB APP -->
+      <section id="web">
+        <div class="wrap">
+          <div class="web-band">
+            <div>
+              <h2>Try it right now — no install needed.</h2>
+              <p>
+                The complete original OpenCalc web calculator runs right here in your browser, offline-capable as a
+                single HTML file. Prefer it as an app? Grab the Android APK above for haptics, settings and the
+                full-screen native experience. Original web design &amp; implementation by
+                <a href="https://nafis.is-a.dev/projects/opencalc/" target="_blank" rel="noopener">Azizul Haque Nafis</a>.
+              </p>
+            </div>
+            <a class="btn btn-primary" href="web/index.html" target="_blank" rel="noopener">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 13.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5.5" /></svg>
+              Open web calculator
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- INSTALL -->
+      <section id="install">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2>Install in under a minute — no app store involved.</h2>
+            <p>OpenCalc is distributed straight from GitHub Releases as a signed APK. Everything works offline after install.</p>
+          </div>
+          <div class="steps">
+            <div class="step">
+              <div class="step-num">1</div>
+              <h3>Download the APK</h3>
+              <p>
+                Tap <strong>Download APK</strong> on this page to get the latest signed release
+                (<span data-apk-size>≈ 2 MB</span>) directly from the
+                <a class="link" style="color: #a8c7ff; text-decoration: underline" href="https://github.com/Atik203/OpenCalc-Android/releases/latest" target="_blank" rel="noopener">GitHub release</a>.
+              </p>
+            </div>
+            <div class="step">
+              <div class="step-num">2</div>
+              <h3>Allow install from this source</h3>
+              <p>
+                Open the file and allow <strong>Install unknown apps</strong> for your browser or file manager. On
+                OriginOS: <code>Settings → Security &amp; privacy → Install unknown apps</code>. If a security scan
+                appears, continue anyway.
+              </p>
+            </div>
+            <div class="step">
+              <div class="step-num">3</div>
+              <h3>Install, open &amp; personalise</h3>
+              <p>
+                Tap the <strong>CASI⚙</strong> wordmark to pick a calculator, colour edition, haptic strength,
+                sound and full-screen mode. Future versions arrive via <strong>Settings → Updates</strong>.
+              </p>
+            </div>
+          </div>
+          <p class="fineprint">
+            Requires Android 8.0 or newer (built for Android 17 / SDK 37, tested on a vivo X300 Pro running
+            OriginOS 7). No Google Play Services required. Release and debug builds use different signing keys, so
+            switching between them requires uninstalling the other build first.
+          </p>
+        </div>
+      </section>
+
+      <!-- CREDITS -->
+      <section id="credits">
+        <div class="wrap">
+          <div class="sec-head">
+            <h2>Credits &amp; attribution</h2>
+            <p>OpenCalc for Android stands on the work of others. Full credit and thanks to:</p>
+          </div>
+          <div class="credits">
+            <article class="credit">
+              <div class="tag">Original web app</div>
+              <h3>Azizul Haque Nafis</h3>
+              <p>
+                Original OpenCalc web design and single-file calculator implementation. The
+                <code>OpenCalc 991-EX.html</code> web app — Casio-style rendering, math engine integration and UI
+                concept — comes from his work. This Android project wraps it in a native shell, haptics, settings,
+                typography tuning and update tooling.
+              </p>
+              <div class="credit-links">
+                <a class="pill-link" href="https://nafis.is-a.dev/projects/opencalc/" target="_blank" rel="noopener">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9S14.6 18.3 12 21c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3Z"/></svg>
+                  nafis.is-a.dev/projects/opencalc
+                </a>
+                <a class="pill-link" href="https://github.com/azizulhaquenafis" target="_blank" rel="noopener">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg>
+                  github.com/azizulhaquenafis
+                </a>
+              </div>
+            </article>
+            <article class="credit">
+              <div class="tag">Product design &amp; reference</div>
+              <h3>CASIO — ClassWiz Emulator &amp; calculators</h3>
+              <p>
+                The official
+                <a class="link" href="https://edu.casio.com/intl/software/emulators/classwiz-cpnet/" target="_blank" rel="noopener">CASIO ClassWiz Emulator (ClassPad.net)</a>
+                and the CASIO fx-991EX, fx-991CW, fx-991ES PLUS and fx-100MS calculators were used as the visual
+                and behavioural reference for this app. <strong>CASIO</strong>, <strong>ClassWiz</strong>,
+                <strong>Natural-V.P.A.M.</strong>, <strong>S-V.P.A.M.</strong> and the model names are trademarks or
+                registered trademarks of CASIO Computer Co., Ltd.
+              </p>
+              <div class="credit-links">
+                <a class="pill-link" href="https://edu.casio.com/intl/software/emulators/classwiz-cpnet/" target="_blank" rel="noopener">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 13.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5.5"/></svg>
+                  CASIO ClassWiz Emulator
+                </a>
+              </div>
+            </article>
+          </div>
+          <p class="fineprint">
+            <strong>Disclaimer:</strong> This is an unofficial, non-commercial personal project — not affiliated
+            with, sponsored, endorsed by or licensed by CASIO Computer Co., Ltd. Product names, key layouts, trade
+            dress and UI designs remain the property of their respective owners and appear here only for study,
+            interoperability and personal offline use. Bundled libraries inside the web app: Math.js (Apache-2.0),
+            fraction.js (MIT), complex.js (MIT), decimal.js (MIT), QR generator (MIT). Native shell built with
+            <a href="https://capacitorjs.com" target="_blank" rel="noopener">Capacitor 9</a>. If you are a rights
+            holder and want something changed or removed, please
+            <a href="https://github.com/Atik203/OpenCalc-Android/issues" target="_blank" rel="noopener">open an issue</a>.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-row">
+        <div>© <span id="year">2026</span> OpenCalc for Android · unofficial personal project · not affiliated with CASIO.</div>
+        <div class="footer-links">
+          <a href="https://github.com/Atik203/OpenCalc-Android" target="_blank" rel="noopener">GitHub repository</a>
+          <a href="https://github.com/Atik203/OpenCalc-Android/releases" target="_blank" rel="noopener">All releases</a>
+          <a href="https://github.com/Atik203/OpenCalc-Android/issues" target="_blank" rel="noopener">Report an issue</a>
+          <a href="https://nafis.is-a.dev/projects/opencalc/" target="_blank" rel="noopener">Original web app</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        "use strict";
+        var REPO = "Atik203/OpenCalc-Android";
+        var FALLBACK_APK = "https://github.com/" + REPO + "/releases/latest";
+        var yearEl = document.getElementById("year");
+        if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+        // Mobile nav
+        var menuBtn = document.getElementById("menu-btn");
+        var navLinks = document.getElementById("nav-links");
+        if (menuBtn && navLinks) {
+          menuBtn.addEventListener("click", function () {
+            var open = navLinks.classList.toggle("open");
+            menuBtn.setAttribute("aria-expanded", String(open));
+          });
+          navLinks.addEventListener("click", function (e) {
+            if (e.target && e.target.tagName === "A") {
+              navLinks.classList.remove("open");
+              menuBtn.setAttribute("aria-expanded", "false");
+            }
+          });
+        }
+
+        // Latest GitHub release → version label, APK download link and size
+        fetch("https://api.github.com/repos/" + REPO + "/releases/latest", {
+          headers: { Accept: "application/vnd.github+json" },
+          cache: "no-store",
+        })
+          .then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+          })
+          .then(function (release) {
+            var tag = String(release.tag_name || "").trim();
+            if (!tag) return;
+            document.querySelectorAll("[data-latest-version]").forEach(function (el) {
+              el.textContent = tag;
+            });
+            var assets = Array.isArray(release.assets) ? release.assets : [];
+            var apk =
+              assets.find(function (a) {
+                return /release.*\.apk$/i.test(a.name || "");
+              }) ||
+              assets.find(function (a) {
+                return /\.apk$/i.test(a.name || "") && !/debug/i.test(a.name || "");
+              });
+            if (!apk) return;
+            document.querySelectorAll("[data-download-apk]").forEach(function (el) {
+              el.setAttribute("href", apk.browser_download_url);
+            });
+            if (apk.size) {
+              var mb = (apk.size / (1024 * 1024)).toFixed(2) + " MB";
+              document.querySelectorAll("[data-apk-size]").forEach(function (el) {
+                el.textContent = "· " + mb;
+              });
+            }
+          })
+          .catch(function () {
+            document.querySelectorAll("[data-download-apk]").forEach(function (el) {
+              el.setAttribute("href", FALLBACK_APK);
+            });
+          });
+      })();
+    </script>
+  </body>
+</html>

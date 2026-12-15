@@ -1,0 +1,80 @@
+name: 🐞 Bug report
+description: Something in the calculator, settings, haptics or updater is not working correctly.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please fill in the details below — screenshots or a screen recording help a lot.
+        For **security** problems use [private vulnerability reporting](https://github.com/Atik203/OpenCalc-Android/security/advisories/new) instead.
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: "Settings → Updates → Installed version (or the APK file name)."
+      placeholder: "e.g. v1.1.0 (build 2)"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device & Android version
+      placeholder: "e.g. vivo X300 Pro (V2502A), Android 17, OriginOS 7"
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: Calculator model & edition
+      options:
+        - CASIO fx-991EX (Black / Blue / Pink)
+        - CASIO fx-991CW (Black / Pink)
+        - CASIO fx-991ES PLUS (2nd Ed Black / Blue / Pink)
+        - CASIO fx-991ES PLUS (1st Ed Classic Silver)
+        - CASIO fx-100MS (2nd Ed / 1st Ed)
+        - Not model-specific
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Calculator keys / math result
+        - Display / LCD
+        - Haptics or sound
+        - Settings sheet
+        - CASI⚙ gear / wordmark
+        - Updates / updater
+        - Layout / full-screen / landscape
+        - Back button / navigation
+        - Website (opencalc-android.vercel.app)
+        - Web browser version
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Settings (tap the CASI⚙ wordmark)
+        2. Select ...
+        3. Tap ...
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots / screen recording / logs
+      description: Drag & drop images or paste links here. `adb logcat` lines are welcome for crashes.
+    validations:
+      required: false

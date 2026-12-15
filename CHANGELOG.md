@@ -1,0 +1,77 @@
+# Changelog
+
+All notable changes to OpenCalc for Android are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project uses
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+_Nothing yet — tell us what you'd like to see._
+
+## [1.1.0] — 2026-12-16
+
+### Added
+
+- **In-app GitHub updater** (`AppUpdater` native plugin + Settings → Updates):
+  - shows the installed version and build number read from Android's `PackageManager`
+  - checks the latest GitHub Release of `Atik203/OpenCalc-Android` (auto-check on opening Settings,
+    plus manual **Check**, works offline-safe with a clear offline message)
+  - when a newer signed release exists: release notes excerpt, APK size, **Install update** button
+  - downloads the APK over HTTPS (restricted to the project's GitHub release URLs, redirects limited
+    to GitHub hosts) with live progress, then opens Android's package installer through the app's
+    `FileProvider`; guides the user to enable *Install unknown apps* when needed
+  - `REQUEST_INSTALL_PACKAGES` permission added (user confirms every install in the system dialog)
+- **Landing website** — <https://opencalc-android.vercel.app> (`site/`): download button wired to
+  the latest GitHub release, screenshot gallery, feature list, web-vs-native comparison, install
+  guide, credits & CASIO disclaimer, and the original web calculator hosted at `/web/`.
+- **Open-source repository files**: MIT `LICENSE`, `NOTICE.md`, `CONTRIBUTING.md`, `SECURITY.md`,
+  `CODE_OF_CONDUCT.md`, this `CHANGELOG.md`, GitHub issue/PR templates and Android CI workflow.
+- `package.json` metadata (license, repository, homepage, bugs).
+
+### Changed
+
+- Key-face font sizes restored to the authentic web-app values; only the **SHIFT / ALPHA legends,
+  sub-legends and superscripts** are enlarged (~20–27 %).
+- Larger keys and LCD glass per model (fx-991CW round keys 9.85 cqw, utility 10.4 cqw, number
+  11.1 cqw; fx-991EX/ES PLUS science keys 7.05 cqw and number keys 9.95 cqw tall; fx-100MS 6.78/9.95
+  cqw) and ~4 % larger LCD type; the small top/bottom gaps inside the chassis are filled.
+- CASI⚙ gear enlarged and nudged down for optical baseline alignment.
+- Immersive mode now keeps the calculator below the camera-cutout/notification zone instead of
+  drawing to `y = 0`; safe-area sizing tightened to 2 px margins.
+- Version bumped to **1.1.0** (versionCode 2).
+
+### Fixed
+
+- **fx-991CW label placement**: left-aligned SHIFT/ALPHA legends and their L-hooks are shifted to
+  the left edge of the round keys (they were aligned to the wider grid column and looked
+  left-shifted after enlarging fonts).
+- **Soft keyboard** no longer pops up on launch or resizes the calculator:
+  `windowSoftInputMode="stateAlwaysHidden|adjustNothing"` + IME hidden on create/resume/focus.
+- WebView's hidden 8 px minimum font size is disabled (`setMinimumFontSize(1)`,
+  `setMinimumLogicalFontSize(1)`, `setTextZoom(100)`), preventing clamped/overlapping text.
+- Credits: added CASIO ClassWiz Emulator & calculator designs acknowledgement with trademark and
+  non-affiliation notice; original web design credit to Azizul Haque Nafis
+  (<https://nafis.is-a.dev/projects/opencalc/>).
+
+## [1.0.0] — 2026-12-16
+
+### Added
+
+- First native Android release of OpenCalc 991-EX using Capacitor 9 (Android SDK 37 / Android 17,
+  minSdk 26, Gradle 9.8.2 + AGP 9.4.1 + JDK 21).
+- Custom `HapticEngine` plugin: amplitude-scaled pulses for `tick` / `click` / `heavy` with
+  strength 1–5, Android `CONFIRM` / `REJECT` semantic feedback, keyboard haptics, sound-effects
+  toggle.
+- **CASI⚙ settings**: the final “O” of the CASIO wordmark is a solid cog inheriting each model &
+  edition brand colour/size/shadow; opens the settings sheet.
+- Settings sheet: calculator model & edition picker (4 models, 11 editions), haptics on/off &
+  strength slider, keyboard haptics, sound on/off, remember calculator/edition, remember history,
+  clear history, storage usage, two-tap reset, immersive full screen toggle, About.
+- Full-screen safe-area layout (toolbar removed), landscape side layout, tablet scaling.
+- Per-model typography: enlarged SHIFT/ALPHA legends, sub-legends and superscripts; larger keys &
+  LCD glass; WebView minimum-font-size override; zero-collision audit across all 11 model × edition
+  combinations.
+- Modern back navigation (settings → overlays → menus → LCD dialogs → minimize), long-press context
+  menu suppression, adaptive icon and dark splash screens from `assets/logo.svg`.
+- GitHub repository, MIT licensed native shell, attribution to Azizul Haque Nafis and CASIO, signed
+  release APK + debug APK attached to the GitHub Release.

@@ -1,0 +1,55 @@
+name: 💡 Feature request
+description: Suggest a new feature or an improvement for OpenCalc for Android.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Please keep in mind this is an unofficial personal project and
+        the web calculator core lives in [azizulhaquenafis's OpenCalc](https://github.com/azizulhaquenafis).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Haptics / sound
+        - Settings sheet
+        - Calculator models / editions
+        - Display / layout / full-screen
+        - Updates / distribution
+        - Typography & key sizing
+        - Website
+        - Developer experience / build / docs
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the frustration or missing capability — not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How would you like it to work? Mockups or examples from other apps are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues / releases and this has not been requested yet.
+          required: true
+        - label: I understand this is an unofficial project not affiliated with CASIO.
+          required: true

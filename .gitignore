@@ -20,6 +20,9 @@ android/capacitor-cordova-android-plugins/
 # release artifacts copied out for GitHub Releases (attach to Releases instead)
 dist/
 
+# vercel local link
+site/.vercel/
+
 # misc
 .DS_Store
 Thumbs.db

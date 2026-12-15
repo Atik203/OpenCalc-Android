@@ -39,6 +39,19 @@
     }
   }
 
+  // Promise-returning wrapper for calls whose result we need in JS.
+  function nativeCall(plugin, method, options) {
+    return new Promise(function (resolve, reject) {
+      try {
+        const result = Cap.nativePromise(plugin, method, options || {});
+        if (result && typeof result.then === "function") result.then(resolve, reject);
+        else resolve(result);
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
   /* ================================================================== *
    * Settings store (persisted in WebView localStorage)
    * ================================================================== */
@@ -498,6 +511,8 @@
         sheet.focus({ preventScroll: true });
       } catch (_) {}
     });
+    // Quietly look for a newer GitHub release (max once every 10 minutes).
+    if (Date.now() - lastUpdateCheckAt > 10 * 60 * 1000 && !updateBusy()) checkForUpdates(false);
   }
 
   function closeSettings() {
@@ -516,6 +531,165 @@
       gearBtn.focus({ preventScroll: true });
     } catch (_) {}
   }
+
+  /* ================================================================== *
+   * App version & GitHub release updater
+   * ================================================================== */
+
+  const UPDATE_REPO = (typeof window.__OC_UPDATE_REPO__ === "string" && window.__OC_UPDATE_REPO__) || "Atik203/OpenCalc-Android";
+  const appInfo = {
+    versionName: (typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__) || "1.1.0",
+    versionCode: 0,
+  };
+  const updateState = {
+    status: "idle", // idle | checking | uptodate | available | error | downloading | installer
+    latest: null, // { tag, version, notes, apkUrl, apkName, apkSize, publishedAt }
+    message: "",
+    progress: 0,
+    needPermission: false,
+  };
+  let lastUpdateCheckAt = 0;
+
+  function updateBusy() {
+    return updateState.status === "checking" || updateState.status === "downloading";
+  }
+
+  function parseVersion(value) {
+    const clean = String(value || "")
+      .trim()
+      .replace(/^v/i, "")
+      .split(/[-+]/)[0];
+    const parts = clean.split(".").map(function (p) {
+      const n = parseInt(p, 10);
+      return isFinite(n) ? n : 0;
+    });
+    while (parts.length < 3) parts.push(0);
+    return parts;
+  }
+
+  function compareVersions(a, b) {
+    const pa = parseVersion(a);
+    const pb = parseVersion(b);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const x = pa[i] || 0;
+      const y = pb[i] || 0;
+      if (x !== y) return x > y ? 1 : -1;
+    }
+    return 0;
+  }
+
+  function formatMB(bytes) {
+    if (!bytes) return "";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function releaseNotesExcerpt(body) {
+    const text = String(body || "")
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/[#*_>`|-]/g, " ")
+      .replace(/\r/g, "")
+      .replace(/\n+/g, " · ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s·]+|[\s·]+$/g, "");
+    return text.length > 190 ? text.slice(0, 187).trim() + "…" : text;
+  }
+
+  function checkForUpdates(manual) {
+    if (updateBusy()) return;
+    updateState.status = "checking";
+    updateState.needPermission = false;
+    if (settingsOpen) renderSettings();
+    lastUpdateCheckAt = Date.now();
+
+    fetch("https://api.github.com/repos/" + UPDATE_REPO + "/releases/latest", {
+      headers: { Accept: "application/vnd.github+json" },
+      cache: "no-store",
+    })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (release) {
+        const tag = String((release && release.tag_name) || "");
+        if (!tag) throw new Error("No release tag");
+        const assets = Array.isArray(release.assets) ? release.assets : [];
+        const apk =
+          assets.find(function (a) {
+            return /release.*\.apk$/i.test(a.name || "");
+          }) ||
+          assets.find(function (a) {
+            return /\.apk$/i.test(a.name || "") && !/debug/i.test(a.name || "");
+          });
+        if (compareVersions(tag, appInfo.versionName) > 0 && apk) {
+          updateState.status = "available";
+          updateState.latest = {
+            tag: tag,
+            version: tag.replace(/^v/i, ""),
+            notes: releaseNotesExcerpt(release.body),
+            apkUrl: apk.browser_download_url,
+            apkName: apk.name,
+            apkSize: formatMB(apk.size),
+            publishedAt: release.published_at || "",
+          };
+        } else {
+          updateState.status = "uptodate";
+          updateState.latest = null;
+        }
+        if (manual) lastHapticAt = -1e9;
+        if (settingsOpen) renderSettings();
+      })
+      .catch(function (err) {
+        updateState.status = "error";
+        updateState.message = String((err && err.message) || err || "");
+        if (settingsOpen) renderSettings();
+      });
+  }
+
+  function installUpdate() {
+    const latest = updateState.latest;
+    if (!latest || !latest.apkUrl || updateBusy()) return;
+    nativeCall("AppUpdater", "canInstall", {})
+      .then(function (res) {
+        if (!res || !res.allowed) {
+          updateState.needPermission = true;
+          if (settingsOpen) renderSettings();
+          callNative("AppUpdater", "openInstallSettings", {});
+          return;
+        }
+        updateState.needPermission = false;
+        updateState.status = "downloading";
+        updateState.progress = 0;
+        updateState.message = "";
+        if (settingsOpen) renderSettings();
+        return nativeCall("AppUpdater", "downloadAndInstall", { url: latest.apkUrl }).then(function () {
+          updateState.status = "installer";
+          lastHapticAt = -1e9;
+          haptic("confirm");
+          if (settingsOpen) renderSettings();
+        });
+      })
+      .catch(function (err) {
+        updateState.status = "error";
+        updateState.message = String((err && err.message) || err || "Download failed");
+        if (settingsOpen) renderSettings();
+      });
+  }
+
+  // Download progress events from the native updater plugin.
+  try {
+    if (typeof Cap.addListener === "function") {
+      Cap.addListener("AppUpdater", "downloadProgress", function (data) {
+        const percent = Math.max(0, Math.min(100, Math.round((data && data.percent) || 0)));
+        updateState.progress = percent;
+        if (settingsOpen && updateState.status === "downloading") {
+          const btn = sheet.querySelector('[data-oc-action="install-update"]');
+          if (btn) btn.textContent = "Downloading… " + percent + "%";
+          const bar = sheet.querySelector(".oc-update-bar > span");
+          if (bar) bar.style.width = percent + "%";
+        }
+      });
+    }
+  } catch (_) {}
 
   /* ---------------- Settings rendering ---------------- */
 
@@ -556,6 +730,74 @@
     scale.append(el("span", "", "Light"), el("span", "", "Max"));
     row.append(head, slider, scale);
     return row;
+  }
+
+  function buildUpdateCard() {
+    const latest = updateState.latest;
+    const card = el("div", "oc-update-card");
+    const status = updateState.status;
+    const head = el("div", "oc-update-head");
+    head.append(
+      el(
+        "strong",
+        "",
+        status === "installer" ? "Installer opened" : "Update available · " + latest.tag
+      )
+    );
+    const metaBits = [];
+    if (latest.apkSize) metaBits.push(latest.apkSize);
+    if (latest.version && status !== "installer") metaBits.push("you have v" + appInfo.versionName);
+    if (metaBits.length) head.append(el("span", "oc-update-meta", metaBits.join(" · ")));
+    card.append(head);
+
+    if (status === "installer") {
+      card.append(
+        el(
+          "p",
+          "oc-update-notes",
+          "Confirm the installation in the Android dialog that just opened. Your settings and history stay intact — reopen OpenCalc after it finishes."
+        )
+      );
+      return card;
+    }
+
+    if (latest.notes) card.append(el("p", "oc-update-notes", latest.notes));
+
+    if (updateState.needPermission) {
+      card.append(
+        el(
+          "p",
+          "oc-update-hint",
+          "Allow “Install unknown apps” for OpenCalc on the screen that just opened, come back here and tap Install update again."
+        )
+      );
+    }
+
+    const bar = el("div", "oc-update-bar");
+    const fill = el("span");
+    fill.style.width = (updateState.progress || (status === "downloading" ? 2 : 0)) + "%";
+    bar.append(fill);
+    if (status === "downloading") bar.classList.add("oc-active");
+    card.append(bar);
+
+    const btn = el(
+      "button",
+      "oc-btn oc-btn-primary oc-update-btn",
+      status === "downloading"
+        ? "Downloading… " + Math.round(updateState.progress || 0) + "%"
+        : status === "error" && updateState.message
+          ? "Install update (retry)"
+          : "Install update"
+    );
+    btn.type = "button";
+    btn.dataset.ocAction = "install-update";
+    btn.dataset.ocHaptic = "click";
+    btn.disabled = status === "downloading";
+    card.append(btn);
+    card.append(
+      el("p", "oc-update-foot", "Downloads the signed APK from GitHub Releases, then Android asks you to confirm the install.")
+    );
+    return card;
   }
 
   function renderSettings() {
@@ -695,17 +937,85 @@
     );
     frag.append(dGroup);
 
+    /* ---- Updates ---- */
+    frag.append(el("h3", "oc-sec-title", "Updates"));
+    const uGroup = el("div", "oc-group");
+    const busy = updateBusy();
+    const versionText =
+      "v" + appInfo.versionName + (appInfo.versionCode ? " (build " + appInfo.versionCode + ")" : "");
+
+    const uRow = el("div", "oc-row");
+    const uText = el("div", "oc-row-text");
+    uText.append(
+      el("span", "oc-row-label", "Installed version"),
+      el("span", "oc-row-desc", versionText + " · checks GitHub Releases for a newer build")
+    );
+    const checkBtn = el(
+      "button",
+      "oc-btn",
+      updateState.status === "checking" ? "Checking…" : updateState.status === "available" ? "Recheck" : "Check"
+    );
+    checkBtn.type = "button";
+    checkBtn.dataset.ocAction = "check-updates";
+    checkBtn.dataset.ocHaptic = "click";
+    checkBtn.disabled = busy || updateState.status === "downloading";
+    uRow.append(uText, checkBtn);
+    uGroup.append(uRow);
+
+    if (updateState.status === "uptodate" || updateState.status === "checking") {
+      const row = el("div", "oc-row");
+      const t = el("div", "oc-row-text");
+      t.append(
+        el(
+          "span",
+          "oc-row-label",
+          updateState.status === "checking" ? "Checking for updates…" : "You're up to date"
+        ),
+        el(
+          "span",
+          "oc-row-desc",
+          updateState.status === "checking"
+            ? "Looking for the latest release on GitHub."
+            : "v" + appInfo.versionName + " is the newest release."
+        )
+      );
+      row.append(t);
+      uGroup.append(row);
+    } else if (updateState.status === "error" && updateState.latest) {
+      const row = el("div", "oc-row");
+      const t = el("div", "oc-row-text");
+      t.append(
+        el("span", "oc-row-label", "Update download failed"),
+        el("span", "oc-row-desc", (updateState.message || "Check your connection and try again.") + " Tap “Install update” to retry.")
+      );
+      row.append(t);
+      uGroup.append(row);
+      uGroup.append(buildUpdateCard());
+    } else if (updateState.status === "error") {
+      const row = el("div", "oc-row");
+      const t = el("div", "oc-row-text");
+      t.append(
+        el("span", "oc-row-label", "Couldn't check for updates"),
+        el("span", "oc-row-desc", "You may be offline. Tap Check to try again.")
+      );
+      row.append(t);
+      uGroup.append(row);
+    } else if (updateState.status === "available" || updateState.status === "downloading" || updateState.status === "installer") {
+      uGroup.append(buildUpdateCard());
+    }
+    frag.append(uGroup);
+
     /* ---- About ---- */
     frag.append(el("h3", "oc-sec-title", "About"));
     const aGroup = el("div", "oc-group");
     const aRow = el("div", "oc-row");
     const aText = el("div", "oc-row-text");
     aText.append(
-      el("span", "oc-row-label", "OpenCalc 991-EX · 1.0.0"),
+      el("span", "oc-row-label", "OpenCalc 991-EX · v" + appInfo.versionName),
       el(
         "span",
         "oc-row-desc",
-        "Four Casio models, native haptics, fully offline. No network, accounts or ads."
+        "Four Casio models, native haptics, GitHub updates, fully offline. No ads or accounts. Original web design: Azizul Haque Nafis."
       )
     );
     aRow.append(aText);
@@ -822,6 +1132,12 @@
         break;
       case "reset-data":
         handleResetClick();
+        break;
+      case "check-updates":
+        checkForUpdates(true);
+        break;
+      case "install-update":
+        installUpdate();
         break;
       default:
         break;
@@ -1010,6 +1326,17 @@
    * ================================================================== */
 
   function boot() {
+    // Real installed version/build straight from Android's PackageManager.
+    nativeCall("AppUpdater", "getAppVersion", {})
+      .then(function (info) {
+        if (info && info.versionName) {
+          appInfo.versionName = String(info.versionName);
+          appInfo.versionCode = info.versionCode || 0;
+          if (settingsOpen) renderSettings();
+        }
+      })
+      .catch(function () {});
+
     if (settings.rememberCalc) {
       const st = getState();
       if (st) {

@@ -6,6 +6,11 @@ system app. The original single-file web app (`OpenCalc 991-EX.html`) is left un
 works on its own — original web design by
 [Azizul Haque Nafis](https://github.com/azizulhaquenafis) (see [Credits](#credits--attribution)).
 
+> **Website & downloads:** <https://opencalc-android.vercel.app> · **Latest APK:**
+> [GitHub Releases](https://github.com/Atik203/OpenCalc-Android/releases/latest) ·
+> **Changelog:** [CHANGELOG.md](CHANGELOG.md) · **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md) ·
+> **Security:** [SECURITY.md](SECURITY.md) · **License:** [MIT](LICENSE) (see [NOTICE.md](NOTICE.md))
+
 ## Native feel
 
 - **Settings inside the wordmark** — the final “O” of **CASIO** is a solid cog (**CASI⚙**). It
@@ -32,7 +37,7 @@ works on its own — original web design by
   - **Display** — Immersive full screen (hides the status bar; calculator fills the safe area
     without letting the notification/cutout zone cover it).
   - **About**.
-- **Hardware / gesture back** — closes the settings sheet, shortcuts popup, reference card,
+- **In-app GitHub updater** — Settings → **Updates** shows the installed version & build (read natively from PackageManager) and checks the latest [GitHub Release](https://github.com/Atik203/OpenCalc-Android/releases) when Settings opens (or on tapping *Check*; offline-safe). If a newer signed release exists it shows the release notes + size and an **Install update** button: the AppUpdater plugin downloads the APK over HTTPS (only URLs under https://github.com/Atik203/OpenCalc-Android/releases/download/, redirects restricted to GitHub hosts) with live progress, then opens Android's package installer via the app's FileProvider (with an *Install unknown apps* hint if the permission is missing). No Play Store needed.\n- **Hardware / gesture back** — closes the settings sheet, shortcuts popup, reference card,
   dropdowns and LCD dialogs first; on the home screen it minimizes the app (`@capacitor/app`).
 - **Full-screen safe-area layout** — toolbar removed; the calculator occupies the whole safe area
   at its 188:398 hardware aspect ratio (≈352×746 CSS px on a 1260×2800 vivo X300 Pro in immersive
@@ -118,7 +123,8 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
 ```
 
 Or `npm run apk:debug` / `npm run apk:release` from the project root. Ready builds are copied to
-`dist/` (`OpenCalc-1.0.0-debug.apk`, `OpenCalc-1.0.0-release.apk`).
+`dist/` (`OpenCalc-<version>-debug.apk`, `OpenCalc-<version>-release.apk`) and attached to the
+matching GitHub Release.
 
 ### Release signing
 
@@ -156,6 +162,29 @@ uninstalling the previous build first (this clears the saved settings).
 - What each kind does on the phone: `HapticEnginePlugin.pulse()` in
   `android/app/src/main/java/app/opencalc/calculator/HapticEnginePlugin.java`.
 
+
+## Website
+
+The public download page lives in `site/` and is deployed on Vercel: **https://opencalc-android.vercel.app**
+
+- Hero, screenshot gallery, feature grid, web-vs-native comparison, install steps, credits and CASIO
+  disclaimer — single static `site/index.html` with no external assets.
+- Download buttons call the GitHub Releases API at runtime and always point to the newest
+  `*-release.apk` (falling back to `/releases/latest`).
+- `site/web/index.html` hosts the original single-file web calculator so visitors can use it right in
+  the browser.
+- Regenerate optimized screenshots/icons with `npm run site:assets` (source screenshots are placed in
+  `OC_SHOTS_DIR` or the default temp folder).
+- Redeploy: `cd site && vercel deploy --prod --yes --scope atikurrahaman0304gmailcoms-projects`.
+
+## Repository docs
+
+- [CHANGELOG.md](CHANGELOG.md) — release history
+- [CONTRIBUTING.md](CONTRIBUTING.md) — setup, guidelines and the 11-model test checklist
+- [SECURITY.md](SECURITY.md) — security model, updater hardening, how to verify a release APK
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Contributor Covenant 2.1
+- [NOTICE.md](NOTICE.md) — attribution & third-party licenses
+- [LICENSE](LICENSE) — MIT (native shell, plugins, scripts, website, docs)
 ## Credits & attribution
 
 - **Original OpenCalc web design & single-file calculator implementation:**

@@ -5,8 +5,9 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
-# Keep OpenCalc's local Capacitor plugin (instantiated from MainActivity, invoked from JS).
+# Keep OpenCalc's local Capacitor plugins (instantiated from MainActivity, invoked from JS).
 -keep class app.opencalc.calculator.** { *; }
+-keep class androidx.core.content.FileProvider { *; }
 
 # Uncomment this to preserve the line number information for
 # debugging stack traces.

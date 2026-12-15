@@ -1,15 +1,16 @@
 {
   "name": "opencalc-mobile",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "OpenCalc 991-EX as a native Android app (Capacitor) with system haptics",
+  "description": "OpenCalc 991-EX as a native offline Android app (Capacitor 9) with native haptics, in-app settings, GitHub updater and per-model typography",
   "scripts": {
     "build:web": "node scripts/build-web.mjs",
     "sync": "npm run build:web && cap sync android",
     "assets": "capacitor-assets generate --android --iconBackgroundColor #0c1018 --iconBackgroundColorDark #0c1018 --splashBackgroundColor #0c1018 --splashBackgroundColorDark #0c1018 --logoSplashScale 0.34",
     "android": "npm run sync && cap open android",
     "apk:debug": "npm run sync && cd android && gradlew.bat assembleDebug",
-    "apk:release": "npm run sync && cd android && gradlew.bat assembleRelease"
+    "apk:release": "npm run sync && cd android && gradlew.bat assembleRelease",
+    "site:assets": "node scripts/site-assets.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
@@ -20,5 +21,28 @@
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.2.0"
-  }
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Atikur Rahaman",
+    "url": "https://github.com/Atik203"
+  },
+  "homepage": "https://opencalc-android.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Atik203/OpenCalc-Android.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Atik203/OpenCalc-Android/issues"
+  },
+  "keywords": [
+    "opencalc",
+    "casio",
+    "calculator",
+    "android",
+    "capacitor",
+    "haptics",
+    "offline",
+    "classwiz"
+  ]
 }

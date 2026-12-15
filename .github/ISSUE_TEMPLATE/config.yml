@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔐 Report a security vulnerability
+    url: https://github.com/Atik203/OpenCalc-Android/security/advisories/new
+    about: Please report security problems privately, not as public issues.
+  - name: 📦 Latest release & APK downloads
+    url: https://github.com/Atik203/OpenCalc-Android/releases/latest
+    about: Download the newest signed APK or check release notes.
+  - name: 🌐 Landing page
+    url: https://opencalc-android.vercel.app
+    about: Download page, screenshots and the browser version of OpenCalc.
+  - name: 🎨 Original OpenCalc web app
+    url: https://nafis.is-a.dev/projects/opencalc/
+    about: The original web calculator by Azizul Haque Nafis.

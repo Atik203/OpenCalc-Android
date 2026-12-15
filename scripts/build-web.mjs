@@ -19,6 +19,10 @@ const shortHash = (buf) => createHash("sha1").update(buf).digest("hex").slice(0,
 const cssVersion = shortHash(css);
 const jsVersion = shortHash(js);
 
+const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
+const GLOBALS_INJECT =
+  `<script>window.__OC_APP_VERSION__=${JSON.stringify(pkg.version)};window.__OC_UPDATE_REPO__="Atik203/OpenCalc-Android";</script>`;
+
 let html = readFileSync(sourceFile, "utf8");
 
 // Versioned URLs bust the WebView's cache when the app updates its native layer.
@@ -33,7 +37,7 @@ if (html.includes("native.css") || html.includes("native.js")) {
 }
 
 html = html.replace("</head>", `    ${HEAD_INJECT}\n  </head>`);
-html = html.replace("</body>", `    ${BODY_INJECT}\n  </body>`);
+html = html.replace("</body>", `    ${GLOBALS_INJECT}\n    ${BODY_INJECT}\n  </body>`);
 
 writeFileSync(resolve(outDir, "index.html"), html);
 writeFileSync(resolve(outDir, "native.css"), css);
