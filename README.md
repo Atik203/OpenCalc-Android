@@ -164,6 +164,16 @@ uninstalling the previous build first (this clears the saved settings).
   engine integration and UI concept belongs to him. This repository adds the native Android shell
   (Capacitor project, haptic engine, settings, native typography/layout tuning, build & release
   tooling) on top of it.
+- **CASIO — product design & official emulator reference:**
+  The [CASIO ClassWiz Emulator (ClassPad.net)](https://edu.casio.com/intl/software/emulators/classwiz-cpnet/)
+  and the official CASIO fx-991EX / fx-991CW / fx-991ES PLUS / fx-100MS calculators were used as
+  the visual and behavioural reference for this app. **CASIO**, **ClassWiz**, **Natural-V.P.A.M.**,
+  **S-V.P.A.M.** and the calculator model names shown in the UI are trademarks or registered
+  trademarks of CASIO Computer Co., Ltd. This is an unofficial, non-commercial personal project —
+  **not affiliated with, sponsored, endorsed by or licensed by CASIO**. All product names, key
+  layouts, trade dress and UI designs remain the property of their respective owners and appear here
+  only for study, interoperability and personal offline use. If you are a rights holder and want
+  something changed or removed, please open an issue.
 - **Bundled third‑party libraries inside the web app** (see `#third-party-notices` in
   `OpenCalc 991-EX.html`): Math.js (Apache‑2.0), fraction.js (MIT), complex.js (MIT), decimal.js
   (MIT), QR Code generator (MIT) and the embedded CasioClassWiz-style pixel font.
