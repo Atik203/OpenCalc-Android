@@ -922,6 +922,20 @@ test.describe("web shell (/web/index.html)", () => {
     expect(liteStyles.sheetTransition.split(",").every((v) => v.trim() === "0s")).toBe(true);
     expect(liteStyles.keyTransition.split(",").every((v) => v.trim() === "0s")).toBe(true);
 
+    // Ultra-Lite (v2.5.0): static pre-rendered chassis bitmap loads for the
+    // current model/theme instead of painting Gradients/shadows in the DOM.
+    const liteChassis = await page.locator(".device").evaluate(async (el) => {
+      const raw = getComputedStyle(el).backgroundImage;
+      const url = /url\("([^"]+)"\)/.exec(raw)?.[1] || "";
+      if (!url) return { url, width: 0 };
+      const img = new Image();
+      img.src = url;
+      await img.decode().catch(() => {});
+      return { url, width: img.naturalWidth };
+    });
+    expect(liteChassis.url).toContain("/web/lite/");
+    expect(liteChassis.width).toBe(900);
+
     // Keys still work with no WAAPI bounce in Lite mode.
     await closeSettings(page);
     const key7 = page.locator('#keypad button[data-key="7"]');

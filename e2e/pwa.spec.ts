@@ -84,6 +84,7 @@ test.describe("hosted web edition PWA (/web/)", () => {
         "/web/manifest.webmanifest",
         "/web/icons/icon-192.png",
         "/web/icons/icon-512.png",
+        "/web/lite/fx-991cw-black-white.webp",
       ])
     );
 

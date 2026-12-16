@@ -4,7 +4,7 @@
 // calculator keeps working offline after the first load.
 // Bump CACHE_NAME whenever the precache list or cached asset contents change.
 const CACHE_PREFIX = "opencalc-web-";
-const CACHE_NAME = CACHE_PREFIX + "v3";
+const CACHE_NAME = CACHE_PREFIX + "v4";
 const INDEX_URL = "/web/index.html";
 const PRECACHE_URLS = [
   "/web/index.html",
@@ -13,6 +13,17 @@ const PRECACHE_URLS = [
   "/web/icons/icon-512.png",
   "/web/icons/icon-maskable-512.png",
   "/web/icons/apple-touch-icon.png",
+  "/web/lite/fx-991ex-black-white.webp",
+  "/web/lite/fx-991ex-blue.webp",
+  "/web/lite/fx-991ex-pink.webp",
+  "/web/lite/fx-991cw-black-white.webp",
+  "/web/lite/fx-991cw-pink.webp",
+  "/web/lite/fx-991es-plus-black-white.webp",
+  "/web/lite/fx-991es-plus-blue.webp",
+  "/web/lite/fx-991es-plus-pink.webp",
+  "/web/lite/fx-991es-plus-classic.webp",
+  "/web/lite/fx-100ms-black-white.webp",
+  "/web/lite/fx-100ms-classic.webp",
 ];
 
 self.addEventListener("install", (event) => {

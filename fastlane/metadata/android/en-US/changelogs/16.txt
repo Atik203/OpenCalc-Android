@@ -1,0 +1,7 @@
+OpenCalc 2.5.0 (versionCode 16)
+
+- Ultra-Lite mode: on budget/4 GB phones the calculator chassis, key faces, legends, brand and solar panel are now painted as ONE pre-rendered bitmap texture instead of hundreds of DOM paint operations and layers. Only the live LCD, transparent hit buttons and settings gear stay active - much less GPU work for weak WebView devices.
+- Lite keeps real interaction: buttons, settings gear, long-press LCD/gear, model/theme switching and accessibility labels all work; Full mode keeps the glossy live-rendered calculator.
+- Smaller startup: the generated inline CSS/JS is minified at build time (original OpenCalc 991-EX.html untouched), reducing the HTML payload and parse/memory cost on low-RAM phones.
+- Lite trims all remaining animations/transitions/shadows and disables key press transforms; 11 model/theme chassis textures ship in the APK and offline PWA cache (opencalc-web-v4).
+- Version 2.5.0 (versionCode 16).

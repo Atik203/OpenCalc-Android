@@ -313,3 +313,184 @@ html[data-oc-perf="lite"] .oc-primary-btn {
   background-image: none !important;
   background-color: #3a7ade !important;
 }
+
+/* ---- Ultra-Lite static chassis bitmap (v2.5.0) ---------------------------
+   Paint the full calculator hardware (case, keys, legends, brand, solar) as
+   ONE pre-rendered WebP texture generated from Full mode, leaving only the
+   live LCD, transparent hit buttons and the invisible settings gear in the
+   DOM. This collapses hundreds of paint operations/layers into one image on
+   weak WebView GPUs while keeping labels + accessibility in the DOM.
+   Asset URLs are filled in by build-web.mjs: relative "lite/..." in the
+   Android bundle and "/web/lite/..." in the hosted web edition. */
+
+html[data-oc-perf="lite"] body[data-model="fx-991ex"][data-theme="black-white"] {
+  --oc-lite-chassis: url("__OC_LITE_BASE__/fx-991ex-black-white.webp");
+}
+html[data-oc-perf="lite"] body[data-model="fx-991ex"][data-theme="blue"] {
+  --oc-lite-chassis: url("__OC_LITE_BASE__/fx-991ex-blue.webp");
+}
+html[data-oc-perf="lite"] body[data-model="fx-991ex"][data-theme="pink"] {
+  --oc-lite-chassis: url("__OC_LITE_BASE__/fx-991ex-pink.webp");
+}
+html[data-oc-perf="lite"] body[data-model="fx-991cw"][data-theme="black-white"] {
+  --oc-lite-chassis: url("__OC_LITE_BASE__/fx-991cw-black-white.webp");
+}
+html[data-oc-perf="lite"] body[data-model="fx-991cw"][data-theme="pink"] {
+  --oc-lite-chassis: url("__OC_LITE_BASE__/fx-991cw-pink.webp");
+}
+html[data-oc-perf="lite"] body[data-model="fx-991es-plus"][data-theme="black-white"] {
+  --oc-lite-chassis: url("__OC_LITE_BASE__/fx-991es-plus-black-white.webp");
+}
+html[data-oc-perf="lite"] body[data-model="fx-991es-plus"][data-theme="blue"] {
+  --oc-lite-chassis: url("__OC_LITE_BASE__/fx-991es-plus-blue.webp");
+}
+html[data-oc-perf="lite"] body[data-model="fx-991es-plus"][data-theme="pink"] {
+  --oc-lite-chassis: url("__OC_LITE_BASE__/fx-991es-plus-pink.webp");
+}
+html[data-oc-perf="lite"] body[data-model="fx-991es-plus"][data-theme="classic"] {
+  --oc-lite-chassis: url("__OC_LITE_BASE__/fx-991es-plus-classic.webp");
+}
+html[data-oc-perf="lite"] body[data-model="fx-100ms"][data-theme="black-white"] {
+  --oc-lite-chassis: url("__OC_LITE_BASE__/fx-100ms-black-white.webp");
+}
+html[data-oc-perf="lite"] body[data-model="fx-100ms"][data-theme="classic"] {
+  --oc-lite-chassis: url("__OC_LITE_BASE__/fx-100ms-classic.webp");
+}
+
+html[data-oc-perf="lite"] .device {
+  background-color: transparent !important;
+  background-image: var(--oc-lite-chassis) !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  background-size: 100% 100% !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Hide the original hardware visuals (all present in the bitmap). Keep the
+   nameplate hit areas (gear/solar) clickable via opacity 0. */
+html[data-oc-perf="lite"] .device-face,
+html[data-oc-perf="lite"] .under-lcd-series,
+html[data-oc-perf="lite"] .ms-center-series,
+html[data-oc-perf="lite"] .device > svg {
+  display: none !important;
+}
+
+html[data-oc-perf="lite"] .nameplate {
+  opacity: 0 !important;
+}
+
+html[data-oc-perf="lite"] .nameplate * {
+  filter: none !important;
+  text-shadow: none !important;
+}
+
+html[data-oc-perf="lite"] .device-brand .oc-settings-btn {
+  transform: none !important;
+  filter: none !important;
+  transition: none !important;
+}
+
+html[data-oc-perf="lite"] .screen-bezel {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Keep the LCD fully live; only its paper/border paints over the bitmap. */
+html[data-oc-perf="lite"] .lcd {
+  background: var(--lcd-paper, #d0ddd0) !important;
+  box-shadow: none !important;
+}
+
+/* Transparent key hit targets; labels live in the bitmap but stay in the DOM
+   (opacity 0) so accessibility names and titles are preserved. */
+html[data-oc-perf="lite"] #keypad button,
+html[data-oc-perf="lite"] #keypad .key {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: transparent !important;
+  text-shadow: none !important;
+  filter: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+html[data-oc-perf="lite"] #keypad button::before,
+html[data-oc-perf="lite"] #keypad button::after {
+  display: none !important;
+}
+
+html[data-oc-perf="lite"] #keypad button > *,
+html[data-oc-perf="lite"] #keypad svg,
+html[data-oc-perf="lite"] #keypad kbd,
+html[data-oc-perf="lite"] #keypad .legend,
+html[data-oc-perf="lite"] #keypad .sub-legend {
+  opacity: 0 !important;
+  filter: none !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+
+html[data-oc-perf="lite"] .cw-pager,
+html[data-oc-perf="lite"] .dpad-disc {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-oc-perf="lite"] .dpad-disc::before,
+html[data-oc-perf="lite"] .dpad-disc::after {
+  display: none !important;
+}
+
+html[data-oc-perf="lite"] #keypad button:active {
+  background-color: rgba(128, 128, 128, 0.28) !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+html[data-oc-perf="lite"] #keypad button:focus-visible {
+  outline: 2px solid #5b9bff !important;
+  outline-offset: 2px;
+}
+
+html[data-oc-perf="lite"] #keypad button.latched {
+  outline: 2px solid var(--legend-shift, #ebd073) !important;
+  outline-offset: 2px;
+}
+
+/* Global paint/motion trim for Lite: no animations or transitions anywhere. */
+html[data-oc-perf="lite"] *,
+html[data-oc-perf="lite"] *::before,
+html[data-oc-perf="lite"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-oc-perf="lite"] body {
+  text-rendering: optimizeSpeed;
+}
+
+/* Remove residual small shadows/gradients still visible in Lite sheets. */
+html[data-oc-perf="lite"] kbd,
+html[data-oc-perf="lite"] .oc-btn,
+html[data-oc-perf="lite"] .oc-icon-btn,
+html[data-oc-perf="lite"] .oc-switch,
+html[data-oc-perf="lite"] .oc-switch-thumb,
+html[data-oc-perf="lite"] .oc-btn-primary,
+html[data-oc-perf="lite"] .oc-quick-done,
+html[data-oc-perf="lite"] .oc-tips-got-it,
+html[data-oc-perf="lite"] .oc-result-action,
+html[data-oc-perf="lite"] .oc-sheet .oc-model,
+html[data-oc-perf="lite"] .oc-sheet .oc-edition,
+html[data-oc-perf="lite"] .oc-sheet .oc-theme-opt,
+html[data-oc-perf="lite"] .oc-sheet .oc-perf-opt,
+html[data-oc-perf="lite"] .oc-sheet .oc-switch-thumb {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}

@@ -7,7 +7,7 @@ NATIVE HAPTICS
 A universal Android haptic engine adapts to the device instead of the brand or ROM (global and Chinese ROMs use the same capability checks): flagship linear motors get scaled composition/one-shot haptics, budget motors get clear full-strength pulses, and semantic CONFIRM/REJECT feedback covers results and errors. Regular keys click, ON/AC feel heavier, SHIFT/ALPHA and arrows tick. Choose from five strength levels, turn haptics off, or keep keyboard haptics for physical and Bluetooth keyboards.
 
 PERFORMANCE MODE
-Auto detects low-RAM, low-core, older-Android/WebView or budget-chip phones and switches to Lite mode (no heavy blur, shadow filters or bounce animations) for responsive taps. Choose Auto, Lite or Full in Settings > Display.
+Auto detects low-RAM, low-core, older-Android/WebView or budget-chip phones and switches to Lite mode for responsive taps: the calculator hardware is drawn as one pre-rendered bitmap texture with no heavy blur, gradient, shadow or bounce animations, and the startup page is lighter. Choose Auto, Lite or Full in Settings > Display.
 
 SETTINGS INSIDE THE WORDMARK
 The final "O" of the CASIO wordmark is a solid settings cog that inherits each model's brand colour and finish. Tap it for themes (Midnight, OLED Black, Light), keep screen awake, immersive mode, haptics, sound, per-model memory, JSON backup/restore and data reset. Long-press it for a quick model/edition switcher. Includes a one-time Tips & gestures card, larger shell text, TalkBack labels and springy key animations.

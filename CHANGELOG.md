@@ -6,6 +6,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-17
+
+### Changed
+
+- **Ultra-Lite static chassis bitmap (Lite mode):** the calculator hardware (case, face, bezel, brand,
+  solar panel, key faces and legends) is now painted as **one pre-rendered WebP background texture**
+  per model/theme instead of live DOM gradients/shadows/text. Only the live LCD, transparent hit
+  buttons and invisible settings gear stay paintable; legends/buttons remain in the DOM with
+  `opacity: 0`/`color: transparent` so hit areas, `aria-label`/`title` and accessibility names are
+  preserved. New `scripts/lite-assets.mjs` generates the 11 `site/public/web/lite/*.webp` textures
+  from Full mode (build-web copies them into `www/lite` and resolves the CSS URL base for Android
+  vs `/web/lite/` for the hosted PWA). Lite also gets flat sheets, global no-animation/no-transition,
+  no key `:active` transforms, visible focus/latched outlines and a neutral press tint.
+- **Smaller generated startup payload:** `build-web.mjs` now minifies the generated copy of the
+  inline CSS/JS (esbuild CSS minify; JS `minifyWhitespace` + `minifySyntax` only, no identifier
+  renaming) before injecting the shell. `OpenCalc 991-EX.html` remains untouched; generated
+  `www/index.html` dropped to ~1.04 MB and the hosted web edition to ~1.26 MB (~20–25% smaller).
+- PWA service worker cache bumped to `opencalc-web-v4` and precaches all 11 Ultra-Lite chassis
+  textures so Lite model/theme switching works offline. E2E checks Lite bitmap loading and PWA
+  cache contents.
+- Docs/version: release notes/changelog/ROADMAP/Fastlane `16.txt`, version bump **2.5.0**
+  (versionCode 16). Tests: 69 Vitest, 75 JUnit, 34 Playwright E2E.
+
 ## [2.4.1] - 2026-12-16
 
 ### Fixed / Changed
