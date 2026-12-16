@@ -8,12 +8,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Planned - see [ROADMAP.md](ROADMAP.md)
 
-- **v1.5.0** — Long-press CASI⚙ quick model switcher
 - **v1.6.0** — Settings backup / restore + per-model memory
 - **v1.7.0** — Monochrome themed icon + home-screen calculator widget
 - **v1.8.0** — Distribution & update polish (Fastlane/Obtainium metadata, SHA-256 verified updates, update badge, auto-check option)
 
 > Localization / haptic pattern presets were intentionally left out of this cycle.
+
+## [1.5.0] - 2026-12-16
+
+### Added
+
+- **Quick model switcher** — long-press the CASI⚙ gear (~500 ms, `heavy` haptic) to open a compact
+  **Quick switch** mini-sheet without opening full Settings:
+  - 2×2 model chips (name + subtitle) with the active model highlighted and `aria-pressed`.
+  - Edition colour-dot row for the active model with labels, selected ring and `aria-pressed`.
+  - Tapping a model switches the calculator immediately (`switchModel`), restores that model's
+    last-used edition when still valid, records the resulting edition, highlights the active chip,
+    and plays `confirm` haptic. Tapping an edition applies it immediately (`setTheme`) and persists.
+  - Stays open for rapid A/B switching until **Done**, backdrop tap, Android back or **Esc**;
+    footer hint "Tap ⚙ for all settings".
+  - Accessible dialog semantics, focus moves to the active chip and returns to the gear on close,
+    Tab/Shift+Tab trapped inside the mini-sheet; calculator shortcuts and `?` popup are blocked
+    while it is open.
+  - Fully theme-aware (Midnight, OLED Black, Light) through the v1.4 `--oc-*` tokens.
+- **Quick model switch** toggle in **Settings → Feedback** (`quickSwitch`, default on).
+
+### Changed
+
+- Normal tap (and keyboard Enter/Space) on the gear still opens full Settings; the long-press
+  gesture cancels on movement > 10 px, pointer cancel/leave, scroll or blur, and never opens while
+  Settings, the result action bar or a calculator dialog is open. The release click that follows a
+  long-press is suppressed so it cannot open Settings or dismiss the mini-sheet via the backdrop.
+- Version bumped to 1.5.0 (versionCode 6).
 
 ## [1.4.0] - 2026-12-16
 

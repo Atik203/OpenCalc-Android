@@ -90,6 +90,7 @@
       hapticStrength: isFinite(num) ? Math.max(1, Math.min(5, num)) : 3,
       hapticKeyboard: bool(src.hapticKeyboard, true),
       sound: bool(src.sound, true),
+      quickSwitch: bool(src.quickSwitch, true),
       immersive: bool(src.immersive, false),
       chromeTheme: CHROME_THEMES.indexOf(src.chromeTheme) !== -1 ? src.chromeTheme : "midnight",
       keepAwake: bool(src.keepAwake, false),
@@ -612,6 +613,16 @@
 
   gearBtn.addEventListener("click", function (event) {
     event.stopPropagation();
+    // A pointer click synthesised by the long-press gesture must not also open
+    // Settings. Keyboard activation (Enter/Space) reports detail === 0 and is
+    // never suppressed.
+    if (suppressGearClick && event.detail !== 0) {
+      suppressGearClick = false;
+      event.preventDefault();
+      return;
+    }
+    suppressGearClick = false;
+    if (quickSheetOpen) return;
     openSettings();
   });
 
@@ -629,6 +640,7 @@
   function openSettings() {
     if (settingsOpen) return;
     closeResultBar(false);
+    if (quickSheetOpen) closeQuickSheet(false);
     settingsOpen = true;
     historyView = false;
     historyQuery = "";
@@ -693,7 +705,7 @@
 
   const UPDATE_REPO = (typeof window.__OC_UPDATE_REPO__ === "string" && window.__OC_UPDATE_REPO__) || "Atik203/OpenCalc-Android";
   const appInfo = {
-    versionName: (typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__) || "1.4.0",
+    versionName: (typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__) || "1.5.0",
     versionCode: 0,
   };
   const updateState = {
@@ -1657,7 +1669,7 @@
   }
 
   function lcdLongPressAllowed() {
-    if (settingsOpen || resultBarOpen) return false;
+    if (settingsOpen || resultBarOpen || quickSheetOpen) return false;
     const lcd = document.getElementById("lcd");
     if (!lcd || lcd.classList.contains("off")) return false;
     const dlg = document.getElementById("dialog");
@@ -1847,6 +1859,14 @@
     );
     fbGroup.append(
       buildSwitchRow("sound", "Sound effects", "Error beep when a calculation cannot be evaluated", "tick")
+    );
+    fbGroup.append(
+      buildSwitchRow(
+        "quickSwitch",
+        "Quick model switch",
+        "Long-press the gear to switch model or edition",
+        "tick"
+      )
     );
     frag.append(fbGroup);
 
@@ -2261,6 +2281,456 @@
   });
 
   /* ================================================================== *
+   * Quick model switcher (v1.5.0): long-press the CASI⚙ gear
+   * ================================================================== */
+
+  const GEAR_LONG_PRESS_MS = 500;
+  const GEAR_PRESS_SLOP = 10;
+
+  const quickBackdrop = el("div", "oc-quick-backdrop");
+  quickBackdrop.id = "oc-quick-backdrop";
+  quickBackdrop.hidden = true;
+
+  const quickSheet = el("section", "oc-quick-sheet");
+  quickSheet.id = "oc-quick-sheet";
+  quickSheet.hidden = true;
+  quickSheet.tabIndex = -1;
+  quickSheet.setAttribute("role", "dialog");
+  quickSheet.setAttribute("aria-modal", "true");
+  quickSheet.setAttribute("aria-labelledby", "oc-quick-title");
+  quickSheet.innerHTML =
+    '<div class="oc-quick-head">' +
+    '<div class="oc-quick-head-text">' +
+    '<h2 id="oc-quick-title">Quick switch</h2>' +
+    '<p class="oc-quick-sub" id="oc-quick-sub"></p>' +
+    "</div>" +
+    '<button type="button" class="oc-quick-done" id="oc-quick-done" data-oc-haptic="tick">Done</button>' +
+    "</div>" +
+    '<div class="oc-quick-body">' +
+    '<div class="oc-quick-models" id="oc-quick-models" role="group" aria-label="Calculator model"></div>' +
+    '<div class="oc-quick-ed-row">' +
+    '<div class="oc-quick-ed-head">' +
+    '<span class="oc-quick-label">Edition</span>' +
+    '<span class="oc-quick-ed-name" id="oc-quick-ed-name"></span>' +
+    "</div>" +
+    '<div class="oc-quick-editions" id="oc-quick-editions" role="group" aria-label="Colour edition"></div>' +
+    "</div>" +
+    "</div>" +
+    '<p class="oc-quick-hint">Tap ⚙ for all settings</p>';
+
+  document.body.append(quickBackdrop, quickSheet);
+  [quickBackdrop, quickSheet].forEach(function (node) {
+    node.addEventListener("contextmenu", function (event) {
+      event.preventDefault();
+    });
+  });
+
+  const quickModelsEl = quickSheet.querySelector("#oc-quick-models");
+  const quickEditionsEl = quickSheet.querySelector("#oc-quick-editions");
+  const quickEdNameEl = quickSheet.querySelector("#oc-quick-ed-name");
+  const quickSubEl = quickSheet.querySelector("#oc-quick-sub");
+  const quickDoneBtn = quickSheet.querySelector("#oc-quick-done");
+
+  let quickSheetOpen = false;
+  let quickCloseTimer = 0;
+  let suppressGearClick = false;
+  let suppressQuickOpenClick = false;
+  let gearPress = null;
+
+  function isOtherModalOpen() {
+    if (resultBarOpen) return true;
+    if (dialog && dialog.open) return true;
+    if (isShown(document.getElementById("shortcuts-modal"))) return true;
+    if (isShown(document.getElementById("backside-modal"))) return true;
+    if (document.querySelector(".dd-menu:not([hidden])")) return true;
+    return false;
+  }
+
+  function canOpenQuickSheet() {
+    if (!settings.quickSwitch) return false;
+    if (settingsOpen || quickSheetOpen) return false;
+    if (!sheet.hidden) return false; // full Settings sheet is still closing
+    if (isOtherModalOpen()) return false;
+    return true;
+  }
+
+  function quickActiveState() {
+    const st = getState();
+    const models = getModels();
+    let modelId = st && st.model ? st.model : settings.model;
+    let spec =
+      models.find(function (m) {
+        return m.id === modelId;
+      }) || null;
+    if (!spec) {
+      spec = models[0] || null;
+      if (spec) modelId = spec.id;
+    }
+    const colors = spec && Array.isArray(spec.colors) ? spec.colors : [];
+    let themeId = st && st.model === modelId ? st.theme : settings.themes[modelId];
+    if (
+      !colors.some(function (c) {
+        return c.id === themeId;
+      })
+    ) {
+      themeId = colors.length ? colors[0].id : themeId || "";
+    }
+    return { modelId: modelId, themeId: themeId, spec: spec, colors: colors };
+  }
+
+  function buildQuickModels() {
+    const frag = document.createDocumentFragment();
+    getModels().forEach(function (m) {
+      const b = el("button", "oc-quick-model");
+      b.type = "button";
+      b.dataset.quickAction = "model";
+      b.dataset.id = m.id;
+      b.setAttribute("aria-pressed", "false");
+      b.append(el("strong", "", m.name), el("small", "", m.subtitle || ""));
+      frag.append(b);
+    });
+    quickModelsEl.replaceChildren(frag);
+  }
+
+  function renderQuickEditions(active) {
+    const state = active || quickActiveState();
+    const frag = document.createDocumentFragment();
+    state.colors.forEach(function (c) {
+      const selected = c.id === state.themeId;
+      const b = el("button", "oc-quick-edition" + (selected ? " oc-selected" : ""));
+      b.type = "button";
+      b.dataset.quickAction = "edition";
+      b.dataset.id = c.id;
+      b.setAttribute("aria-pressed", String(selected));
+      const name = c.short || c.label || c.id;
+      b.setAttribute("aria-label", name);
+      b.title = c.caption || c.label || name;
+      const dot = el("span", "oc-quick-dot");
+      dot.style.setProperty("--sw-body", c.body || "#222222");
+      dot.style.setProperty("--sw-accent", c.accent || "#3d7fe0");
+      b.append(dot);
+      frag.append(b);
+    });
+    quickEditionsEl.replaceChildren(frag);
+  }
+
+  function syncQuickModels(active) {
+    const state = active || quickActiveState();
+    Array.prototype.forEach.call(quickModelsEl.children, function (b) {
+      const selected = b.dataset.id === state.modelId;
+      b.classList.toggle("oc-selected", selected);
+      b.setAttribute("aria-pressed", String(selected));
+    });
+  }
+
+  function syncQuickEditions(active) {
+    const state = active || quickActiveState();
+    Array.prototype.forEach.call(quickEditionsEl.children, function (b) {
+      const selected = b.dataset.id === state.themeId;
+      b.classList.toggle("oc-selected", selected);
+      b.setAttribute("aria-pressed", String(selected));
+    });
+  }
+
+  function syncQuickLabels(active) {
+    const state = active || quickActiveState();
+    const color = state.colors.find(function (c) {
+      return c.id === state.themeId;
+    });
+    if (quickSubEl) {
+      quickSubEl.textContent = state.spec
+        ? state.spec.name + (color ? " · " + (color.caption || color.label || color.id) : "")
+        : "";
+    }
+    if (quickEdNameEl) {
+      quickEdNameEl.textContent = color ? color.short || color.label || color.id : "";
+    }
+  }
+
+  function selectedQuickModelButton() {
+    const active = quickActiveState();
+    const chips = quickModelsEl.children;
+    for (let i = 0; i < chips.length; i++) {
+      if (chips[i].dataset.id === active.modelId) return chips[i];
+    }
+    return chips[0] || null;
+  }
+
+  function refreshQuickSheet(rebuildEditions) {
+    if (quickModelsEl.childElementCount === 0) buildQuickModels();
+    const active = quickActiveState();
+    syncQuickModels(active);
+    if (rebuildEditions) renderQuickEditions(active);
+    else syncQuickEditions(active);
+    syncQuickLabels(active);
+  }
+
+  function openQuickSheet() {
+    if (quickSheetOpen) return;
+    if (settingsOpen || !sheet.hidden) return;
+    if (isOtherModalOpen()) return;
+    quickSheetOpen = true;
+    clearTimeout(quickCloseTimer);
+    refreshQuickSheet(true);
+    quickBackdrop.hidden = false;
+    quickSheet.hidden = false;
+    requestAnimationFrame(function () {
+      if (!quickSheetOpen) return;
+      quickBackdrop.classList.add("oc-show");
+      quickSheet.classList.add("oc-show");
+      const target = selectedQuickModelButton() || quickDoneBtn || quickSheet;
+      try {
+        target.focus({ preventScroll: true });
+      } catch (_) {}
+    });
+  }
+
+  function closeQuickSheet(restoreFocus) {
+    if (!quickSheetOpen) return;
+    quickSheetOpen = false;
+    quickBackdrop.classList.remove("oc-show");
+    quickSheet.classList.remove("oc-show");
+    clearTimeout(quickCloseTimer);
+    quickCloseTimer = setTimeout(function () {
+      if (quickSheetOpen) return;
+      quickBackdrop.hidden = true;
+      quickSheet.hidden = true;
+    }, 200);
+    if (restoreFocus !== false) {
+      try {
+        gearBtn.focus({ preventScroll: true });
+      } catch (_) {}
+    }
+  }
+
+  function quickSelectModel(id) {
+    const st = getState();
+    const models = getModels();
+    const spec = models.find(function (m) {
+      return m.id === id;
+    });
+    if (!spec) return;
+    if (!st || st.model !== id) {
+      if (!switchModelSafe(id)) return;
+      // Restore the edition last used with this model when it still exists.
+      const savedTheme = settings.themes[id];
+      const validSaved =
+        typeof savedTheme === "string" &&
+        Array.isArray(spec.colors) &&
+        spec.colors.some(function (c) {
+          return c.id === savedTheme;
+        });
+      if (validSaved) {
+        const now = getState();
+        if (!now || now.theme !== savedTheme) setThemeSafe(savedTheme);
+      }
+      const after = getState();
+      settings.model = id;
+      if (after && after.theme) settings.themes[id] = after.theme;
+      else if (validSaved) settings.themes[id] = savedTheme;
+      else if (Array.isArray(spec.colors) && spec.colors.length) settings.themes[id] = spec.colors[0].id;
+      saveSettings();
+      lastHapticAt = -1e9;
+      haptic("confirm");
+    } else {
+      settings.model = id;
+      if (st && st.theme) settings.themes[id] = st.theme;
+    }
+    const active = quickActiveState();
+    syncQuickModels(active);
+    renderQuickEditions(active);
+    syncQuickLabels(active);
+    if (!quickSheet.contains(document.activeElement)) {
+      const fallback = selectedQuickModelButton() || quickDoneBtn || quickSheet;
+      try {
+        fallback.focus({ preventScroll: true });
+      } catch (_) {}
+    }
+  }
+
+  function quickSelectEdition(id) {
+    const active = quickActiveState();
+    if (!active.spec) return;
+    const valid = active.colors.some(function (c) {
+      return c.id === id;
+    });
+    if (!valid) return;
+    if (active.themeId === id) {
+      syncQuickEditions(active);
+      return;
+    }
+    if (!setThemeSafe(id)) return;
+    const cur = getState();
+    if (cur) {
+      settings.themes[cur.model] = cur.theme;
+      settings.model = cur.model;
+    } else {
+      settings.themes[active.modelId] = id;
+      settings.model = active.modelId;
+    }
+    saveSettings();
+    lastHapticAt = -1e9;
+    haptic("click");
+    const next = quickActiveState();
+    syncQuickEditions(next);
+    syncQuickLabels(next);
+  }
+
+  quickBackdrop.addEventListener("click", function (event) {
+    // The click synthesised when the long-press finger lifts can land on the
+    // backdrop that just appeared above the gear; never dismiss on that one.
+    if (suppressQuickOpenClick && event.detail !== 0) {
+      suppressQuickOpenClick = false;
+      return;
+    }
+    closeQuickSheet();
+  });
+
+  quickSheet.addEventListener(
+    "pointerdown",
+    function (event) {
+      if (event.button !== undefined && event.button !== 0) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const control = target.closest("[data-oc-haptic]");
+      if (!control || control.disabled) return;
+      lastHapticAt = -1e9;
+      haptic(control.dataset.ocHaptic || "tick");
+    },
+    true
+  );
+
+  quickSheet.addEventListener("click", function (event) {
+    if (suppressQuickOpenClick && event.detail !== 0) {
+      suppressQuickOpenClick = false;
+      event.preventDefault();
+      return;
+    }
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const actionEl = target.closest("[data-quick-action]");
+    if (actionEl) {
+      const action = actionEl.dataset.quickAction;
+      if (action === "model") quickSelectModel(actionEl.dataset.id);
+      else if (action === "edition") quickSelectEdition(actionEl.dataset.id);
+      return;
+    }
+    if (target.closest("#oc-quick-done")) {
+      if (event.detail === 0) {
+        lastHapticAt = -1e9;
+        haptic("tick");
+      }
+      closeQuickSheet();
+    }
+  });
+
+  // A fresh pointer gesture always ends any suppression left over from the
+  // previous long-press release.
+  document.addEventListener(
+    "pointerdown",
+    function () {
+      suppressQuickOpenClick = false;
+    },
+    true
+  );
+
+  function gearPointerStart(event) {
+    if (event.button !== undefined && event.button !== 0) return;
+    if (event.isPrimary === false) return;
+    suppressGearClick = false;
+    cancelGearPress();
+    if (!canOpenQuickSheet()) return;
+    const press = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      timer: 0,
+    };
+    press.timer = setTimeout(function () {
+      if (gearPress !== press) return;
+      gearPress = null;
+      press.timer = 0;
+      if (!canOpenQuickSheet()) return;
+      suppressGearClick = true;
+      suppressQuickOpenClick = true;
+      lastHapticAt = -1e9;
+      haptic("heavy");
+      openQuickSheet();
+    }, GEAR_LONG_PRESS_MS);
+    gearPress = press;
+  }
+
+  function cancelGearPress() {
+    if (!gearPress) return;
+    clearTimeout(gearPress.timer);
+    gearPress = null;
+  }
+
+  gearBtn.addEventListener("pointerdown", gearPointerStart);
+  gearBtn.addEventListener("pointerup", function (event) {
+    if (gearPress && gearPress.pointerId === event.pointerId) cancelGearPress();
+  });
+  gearBtn.addEventListener("pointercancel", function (event) {
+    if (gearPress && gearPress.pointerId === event.pointerId) cancelGearPress();
+  });
+  gearBtn.addEventListener("pointerleave", function (event) {
+    if (gearPress && gearPress.pointerId === event.pointerId) cancelGearPress();
+  });
+  gearBtn.addEventListener("pointermove", function (event) {
+    if (!gearPress || gearPress.pointerId !== event.pointerId) return;
+    const dx = event.clientX - gearPress.startX;
+    const dy = event.clientY - gearPress.startY;
+    if (dx * dx + dy * dy > GEAR_PRESS_SLOP * GEAR_PRESS_SLOP) cancelGearPress();
+  });
+  window.addEventListener("scroll", cancelGearPress, true);
+  window.addEventListener("blur", cancelGearPress);
+
+  function focusableInQuickSheet() {
+    return Array.prototype.slice
+      .call(quickSheet.querySelectorAll('button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(function (node) {
+        return node.offsetParent !== null;
+      });
+  }
+
+  window.addEventListener(
+    "keydown",
+    function (event) {
+      if (!quickSheetOpen) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+        closeQuickSheet();
+        return;
+      }
+      if (event.key === "Tab") {
+        const items = focusableInQuickSheet();
+        if (items.length) {
+          const first = items[0];
+          const last = items[items.length - 1];
+          const active = document.activeElement;
+          const inside = active && quickSheet.contains(active);
+          if (event.shiftKey && (active === first || active === quickSheet || !inside)) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && (active === last || !inside)) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+        event.stopPropagation();
+        if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+        return;
+      }
+      // Stop the calculator's document-level shortcuts from firing underneath.
+      event.stopPropagation();
+      if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+    },
+    true
+  );
+
+  /* ================================================================== *
    * Back button handling (Android gesture / hardware button)
    * ================================================================== */
 
@@ -2271,6 +2741,10 @@
   function handleBack() {
     if (resultBarOpen) {
       closeResultBar(true);
+      return true;
+    }
+    if (quickSheetOpen) {
+      closeQuickSheet();
       return true;
     }
     if (settingsOpen) {

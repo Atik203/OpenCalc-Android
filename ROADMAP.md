@@ -13,7 +13,7 @@ v1.1.0) and the landing page, with no Play Store involved.
 | **v1.2.0** ✅ | 3 | History Browser - search, tap to reuse, delete entries | Native JS + sheet UI | M |
 | **v1.3.0** ✅ | 4 | Share / copy result — native share sheet + long-press LCD | Native plugin + JS | S |
 | **v1.4.0** ✅ | 5 | App themes (OLED Black, Light) + Keep screen awake | CSS tokens + native flag | M |
-| **v1.5.0** | 6 | Long-press CASI⚙ quick model switcher | Native JS + mini sheet | S |
+| **v1.5.0** ✅ | 6 | Long-press CASI⚙ quick model switcher | Native JS + mini sheet | S |
 | **v1.6.0** | 7 | Settings backup / restore + per-model memory | Native plugin + JS | M–L |
 | **v1.7.0** | 8 | Monochrome themed icon + home-screen calculator widget | Android resources + Java | L |
 | **v1.8.0** | 9 | Distribution & update polish (Fastlane/Obtainium metadata, SHA-256 verified updates, update badge, auto-check option) | Metadata + scripts + native | M |
@@ -145,7 +145,12 @@ authentic calculator hardware colours.
 
 ---
 
-## v1.5.0 — Long-press CASI⚙ Quick Model Switcher
+## v1.5.0 — Long-press CASI⚙ Quick Model Switcher — ✅ Shipped (versionCode 6)
+
+> **Delivered:** long-press CASI⚙ opens the theme-aware 2×2 model-chip + edition-swatch mini-sheet
+> (Done/backdrop/Esc/back dismissal, focus + Tab trap, heavy/confirm haptics, click suppression),
+> `quickSwitch` toggle in Feedback, persisted model/edition updates, verified alongside v1.3
+> result bar and v1.4 themes.
 
 **Goal:** switch calculator model/edition without opening the full Settings sheet.
 

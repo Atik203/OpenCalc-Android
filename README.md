@@ -31,7 +31,10 @@ works on its own — original web design by
     colour / edition of the selected model; the gear re-mounts synchronously and recolours itself.
   - **Feedback** — Haptic feedback on/off, Haptic strength (Light → Gentle → Standard → Strong →
     Max, with live preview while dragging), Keyboard haptics on/off, Sound effects on/off (mutes the
-    error beep, also wrapped at the JS level).
+    error beep, also wrapped at the JS level), and **Quick model switch** (long-press CASI⚙).
+  - **Quick switch (v1.5.0)** — long-press the CASI⚙ gear for a compact mini-sheet with 2×2 model
+    chips and edition colour swatches; switches model/edition instantly and stays open until Done,
+    backdrop tap, Esc or back. Normal tap still opens full Settings.
   - **Storage** — Remember calculator & edition (persisted across launches, including the edition
     last used per model), Remember history, Clear history, app-data size and two-tap Reset.
   - **Display** — **Appearance** (Midnight, OLED Black, Light live preview swatches; only app
