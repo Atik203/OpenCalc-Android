@@ -1,0 +1,193 @@
+/* ==========================================================================
+   9. Share / Copy Result (v1.3.0)
+   ========================================================================== */
+
+/* The LCD remains visually untouched; only the long-press gesture is enabled
+   on the bezel that receives pointer events (the LCD itself is pointer-events:none). */
+.screen-bezel {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.lcd,
+.lcd * {
+  -webkit-touch-callout: none !important;
+}
+
+.oc-result-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 86;
+  background: rgba(4, 7, 12, 0.58);
+  -webkit-backdrop-filter: blur(8px) saturate(118%);
+  backdrop-filter: blur(8px) saturate(118%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.oc-result-backdrop.oc-show {
+  opacity: 1;
+}
+
+.oc-result-bar {
+  position: fixed;
+  z-index: 87;
+  left: 50%;
+  bottom: 0;
+  width: min(460px, 100%);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 14px calc(14px + env(safe-area-inset-bottom));
+  color: #eef2f8;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  background: linear-gradient(180deg, #19202d 0%, #0e131c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -24px 64px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transform: translate(-50%, 30px);
+  opacity: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  outline: none;
+}
+
+.oc-result-bar.oc-show {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+
+.oc-result-bar[hidden],
+.oc-result-backdrop[hidden] {
+  display: none;
+}
+
+.oc-result-grip {
+  width: 36px;
+  height: 4px;
+  margin: 0 auto 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.oc-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 0 7px 2px;
+}
+
+.oc-result-title {
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #8b9ab2;
+}
+
+.oc-result-close {
+  width: 32px;
+  height: 32px;
+}
+
+.oc-result-preview {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 650;
+  color: #f2f5fa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.oc-result-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.oc-result-action {
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 6px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.065);
+  color: #e9eff8;
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1.25;
+  font-weight: 650;
+  text-align: center;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.16s ease;
+}
+
+.oc-result-action svg {
+  display: block;
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+
+.oc-result-action:active {
+  transform: scale(0.97);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.oc-result-action:disabled {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.oc-result-action-primary {
+  border-color: rgba(126, 176, 255, 0.55);
+  background: linear-gradient(180deg, rgba(74, 140, 240, 0.95) 0%, rgba(47, 111, 212, 0.95) 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px -12px rgba(74, 140, 240, 0.9);
+}
+
+.oc-result-action-primary:active {
+  background: linear-gradient(180deg, #5b98f5 0%, #3a7ade 100%);
+}
+
+.oc-hist-share {
+  color: #b8d4ff;
+  border-color: rgba(122, 172, 255, 0.24);
+  background: rgba(74, 140, 240, 0.08);
+}
+
+@media (min-width: 700px) {
+  .oc-result-bar {
+    bottom: 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 22px;
+    padding-bottom: 14px;
+  }
+
+  .oc-result-bar.oc-show {
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-result-bar,
+  .oc-result-backdrop {
+    transition: none;
+  }
+}
+

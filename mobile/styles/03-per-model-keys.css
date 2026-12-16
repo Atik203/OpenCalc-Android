@@ -1,0 +1,167 @@
+/* ==========================================================================
+   7. Per-model hardware sizing
+   Slightly larger LCD glass + LCD type, larger keys and small gaps at the
+   top / bottom of the chassis filled up. Tuned per model, all in cqw so it
+   scales identically on every screen size.
+   ========================================================================== */
+
+/* ---- LCD glass & type ---- */
+
+.screen-bezel {
+  left: 5.6%;
+  right: 5.6%;
+  height: 19%;
+}
+
+body[data-model="fx-991cw"] .screen-bezel {
+  left: 5.8%;
+  right: 5.8%;
+  height: 18.5%;
+}
+
+body[data-model="fx-100ms"] .screen-bezel {
+  left: 5.6%;
+  right: 5.6%;
+  height: 15.3%;
+}
+
+body[data-model="fx-100ms"][data-theme="classic"] .screen-bezel {
+  left: 7.5%;
+  right: 7.5%;
+  height: 15.3%;
+}
+
+body[data-model="fx-991es-plus"][data-theme="classic"] .screen-bezel {
+  height: 18%;
+}
+
+#expression {
+  font-size: 6.05cqw;
+}
+
+body[data-model="fx-100ms"] #expression {
+  font-size: 5.95cqw;
+}
+
+#answer {
+  font-size: 6.1cqw;
+}
+
+#answer.long {
+  font-size: 5.85cqw;
+}
+
+/* ---- fx-991EX / fx-991ES PLUS / fx-100MS: nav, science & number keys ---- */
+
+.navkeys .utility {
+  width: 8.05cqw;
+  height: 7.95cqw;
+}
+
+.sci-keys .key {
+  height: 7.05cqw;
+}
+
+.sci-keys .key-svg {
+  height: 5cqw;
+}
+
+.sci-keys .key-svg-frac {
+  height: 5.2cqw;
+}
+
+.sci-keys .key-svg-int {
+  height: 5.1cqw;
+}
+
+.sci-keys .key-svg-log {
+  height: 4.8cqw;
+}
+
+.num-keys {
+  top: 68.05%;
+}
+
+.num-keys .key {
+  height: 9.95cqw;
+}
+
+body[data-model="fx-100ms"] .sci-keys .key {
+  height: 6.78cqw;
+}
+
+body[data-model="fx-100ms"] .num-keys {
+  top: 68.3%;
+}
+
+body[data-model="fx-100ms"] .num-keys .key {
+  height: 9.95cqw;
+}
+
+body[data-model="fx-100ms"][data-theme="classic"] .num-keys {
+  top: 68.1%;
+}
+
+body[data-model="fx-100ms"][data-theme="classic"] .navkeys .utility {
+  width: 11cqw;
+  height: 6.2cqw;
+}
+
+/* ---- fx-991CW: the smallest keys of the four models, enlarged the most ---- */
+
+.cw-round-btn {
+  width: 9.9cqw;
+  height: 9.9cqw;
+}
+
+.cw-dpad {
+  width: 29cqw;
+  height: 25.4cqw;
+}
+
+.cw-dpad button {
+  width: 8.9cqw;
+  height: 8cqw;
+}
+
+body[data-model="fx-991cw"] .cw-util-row .key {
+  width: 10.4cqw;
+  height: 10.4cqw;
+}
+
+body[data-model="fx-991cw"] .sci-keys .key {
+  width: 9.85cqw;
+  height: 9.85cqw;
+}
+
+body[data-model="fx-991cw"] .sci-keys .key-svg {
+  height: 4.7cqw;
+}
+
+body[data-model="fx-991cw"] .num-keys {
+  top: 68.85%;
+}
+
+body[data-model="fx-991cw"] .num-keys .key {
+  width: 11.1cqw;
+  height: 11.1cqw;
+}
+
+
+/* fx-991CW labels: round keys are narrower than their grid column and centred,
+   so the left-aligned legends are shifted right to sit exactly on the key's left
+   edge (with the little L-hook following them). */
+body[data-model="fx-991cw"] .sci-keys .legend {
+  --oc-leg-pad: 1.78cqw;
+  padding-left: var(--oc-leg-pad);
+}
+
+body[data-model="fx-991cw"] .num-keys .legend {
+  --oc-leg-pad: 2.36cqw;
+  padding-left: var(--oc-leg-pad);
+}
+
+body[data-model="fx-991cw"] .legend.cw-shift-leg::after {
+  left: calc(var(--oc-leg-pad, 0.25cqw) + 0.35cqw);
+}
+

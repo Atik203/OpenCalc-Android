@@ -1,0 +1,831 @@
+/* ==========================================================================
+   10. App themes (v1.4.0) — Midnight / OLED Black / Light
+   Only app chrome (page backdrop, settings sheet, controls, history, toasts)
+   is themed. Calculator hardware colours (body/keypad per model + edition,
+   CASI⚙ gear) are never selected or overridden in this section.
+   ========================================================================== */
+
+/* ---- Semantic chrome tokens: default = Midnight (current palette) -------- */
+
+html {
+  color-scheme: dark;
+  --oc-page-bg: #0c1018;
+  --oc-backdrop-bg: rgba(4, 7, 12, 0.66);
+  --oc-sheet-bg: linear-gradient(180deg, #19202d 0%, #0e131c 100%);
+  --oc-sheet-text: #eef2f8;
+  --oc-sheet-border: rgba(255, 255, 255, 0.12);
+  --oc-sheet-shadow: 0 -28px 70px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --oc-head-border: rgba(255, 255, 255, 0.07);
+  --oc-title: #f6f8fc;
+  --oc-sub: #8b9ab2;
+  --oc-icon-bg: rgba(255, 255, 255, 0.07);
+  --oc-icon-border: rgba(255, 255, 255, 0.14);
+  --oc-icon-color: #dce5f2;
+  --oc-icon-active-bg: rgba(255, 255, 255, 0.16);
+  --oc-section-title: #8b9ab2;
+  --oc-group-bg: rgba(255, 255, 255, 0.045);
+  --oc-group-border: rgba(255, 255, 255, 0.075);
+  --oc-row-sep: rgba(255, 255, 255, 0.06);
+  --oc-label: #f2f5fa;
+  --oc-desc: #93a2b8;
+  --oc-value: #7fb0ff;
+  --oc-soft: #7f8fa6;
+  --oc-switch-off-bg: rgba(255, 255, 255, 0.14);
+  --oc-switch-off-border: rgba(255, 255, 255, 0.1);
+  --oc-switch-on-bg: linear-gradient(180deg, #4a8cf0 0%, #2f6fd4 100%);
+  --oc-switch-on-border: rgba(126, 176, 255, 0.55);
+  --oc-thumb-bg: #ffffff;
+  --oc-thumb-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  --oc-slider-accent: #4a8cf0;
+  --oc-slider-track: rgba(255, 255, 255, 0.16);
+  --oc-slider-thumb-border: #4a8cf0;
+  --oc-slider-thumb-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --oc-option-bg: rgba(255, 255, 255, 0.045);
+  --oc-option-border: rgba(255, 255, 255, 0.09);
+  --oc-option-text: #eef2f8;
+  --oc-option-sub: #8fa0b7;
+  --oc-select-bg: rgba(61, 127, 224, 0.22);
+  --oc-select-border: rgba(122, 172, 255, 0.75);
+  --oc-select-ring: rgba(122, 172, 255, 0.35);
+  --oc-edition-bg: rgba(255, 255, 255, 0.035);
+  --oc-edition-border: rgba(255, 255, 255, 0.08);
+  --oc-select-bg-soft: rgba(61, 127, 224, 0.2);
+  --oc-select-ring-soft: rgba(122, 172, 255, 0.32);
+  --oc-swatch-border: rgba(255, 255, 255, 0.28);
+  --oc-swatch-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --oc-swatch-selected-border: #b8d4ff;
+  --oc-btn-bg: rgba(255, 255, 255, 0.08);
+  --oc-btn-border: rgba(255, 255, 255, 0.14);
+  --oc-btn-text: #e9eff8;
+  --oc-btn-active-bg: rgba(255, 255, 255, 0.15);
+  --oc-danger-text: #ffb3b3;
+  --oc-danger-border: rgba(255, 118, 118, 0.35);
+  --oc-danger-bg: rgba(255, 104, 104, 0.1);
+  --oc-danger-armed-bg: #d64545;
+  --oc-danger-armed-border: #e66262;
+  --oc-danger-armed-text: #ffffff;
+  --oc-update-card-bg: linear-gradient(180deg, rgba(74, 140, 240, 0.12) 0%, rgba(74, 140, 240, 0.03) 100%);
+  --oc-update-card-border: rgba(255, 255, 255, 0.06);
+  --oc-update-title: #f4f8ff;
+  --oc-update-meta: #8ab4ff;
+  --oc-update-notes: #a9b8ce;
+  --oc-warn-border: rgba(235, 208, 115, 0.35);
+  --oc-warn-bg: rgba(235, 208, 115, 0.1);
+  --oc-warn-text: #f0dfa4;
+  --oc-warn-chip-border: rgba(235, 208, 115, 0.3);
+  --oc-warn-chip-bg: rgba(235, 208, 115, 0.1);
+  --oc-warn-chip-text: #f0dfa4;
+  --oc-progress-track: rgba(255, 255, 255, 0.12);
+  --oc-progress-fill: linear-gradient(90deg, #4a8cf0, #7fb0ff);
+  --oc-primary-bg: linear-gradient(180deg, #4a8cf0 0%, #2f6fd4 100%);
+  --oc-primary-border: rgba(126, 176, 255, 0.6);
+  --oc-primary-text: #ffffff;
+  --oc-primary-shadow: 0 8px 20px -10px rgba(74, 140, 240, 0.9);
+  --oc-primary-active-bg: linear-gradient(180deg, #5b98f5 0%, #3a7ade 100%);
+  --oc-input-bg: rgba(255, 255, 255, 0.055);
+  --oc-input-border: rgba(255, 255, 255, 0.11);
+  --oc-input-text: #f2f5fa;
+  --oc-placeholder: #7f8fa6;
+  --oc-input-focus-border: rgba(122, 172, 255, 0.7);
+  --oc-input-focus-bg: rgba(74, 140, 240, 0.1);
+  --oc-input-focus-ring: rgba(74, 140, 240, 0.18);
+  --oc-search-icon: #8b9ab2;
+  --oc-search-clear-bg: rgba(255, 255, 255, 0.1);
+  --oc-search-clear-text: #cfd9e8;
+  --oc-history-meta: #8b9ab2;
+  --oc-hist-row-bg: rgba(255, 255, 255, 0.045);
+  --oc-hist-row-border: rgba(255, 255, 255, 0.075);
+  --oc-hist-active-bg: rgba(255, 255, 255, 0.075);
+  --oc-hist-expr: #9fb0c8;
+  --oc-hist-result: #f5f8fd;
+  --oc-chip-bg: rgba(74, 140, 240, 0.12);
+  --oc-chip-border: rgba(122, 172, 255, 0.28);
+  --oc-chip-text: #a9c9ff;
+  --oc-hist-act-bg: rgba(255, 255, 255, 0.055);
+  --oc-hist-act-border: rgba(255, 255, 255, 0.1);
+  --oc-hist-act-text: #d7e1f0;
+  --oc-hist-act-active-bg: rgba(255, 255, 255, 0.15);
+  --oc-hist-del-text: #ffb0b0;
+  --oc-hist-del-border: rgba(255, 118, 118, 0.26);
+  --oc-hist-del-bg: rgba(255, 104, 104, 0.08);
+  --oc-empty-bg: rgba(255, 255, 255, 0.025);
+  --oc-empty-border: rgba(255, 255, 255, 0.13);
+  --oc-empty-icon-bg: rgba(74, 140, 240, 0.12);
+  --oc-empty-icon-border: rgba(122, 172, 255, 0.22);
+  --oc-empty-icon-text: #9dc0ff;
+  --oc-empty-title: #f2f5fa;
+  --oc-empty-text: #93a2b8;
+  --oc-toast-bg: rgba(17, 23, 35, 0.97);
+  --oc-toast-border: rgba(255, 255, 255, 0.14);
+  --oc-toast-text: #f1f5fa;
+  --oc-toast-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.85);
+}
+
+/* ---- OLED Black: pure #000 surfaces, neutral hairlines, no gradients ----- */
+
+html[data-oc-theme="oled"] {
+  color-scheme: dark;
+  --oc-page-bg: #000000;
+  --oc-backdrop-bg: rgba(0, 0, 0, 0.88);
+  --oc-sheet-bg: #000000;
+  --oc-sheet-border: rgba(255, 255, 255, 0.14);
+  --oc-sheet-shadow: 0 -24px 60px -20px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --oc-head-border: rgba(255, 255, 255, 0.1);
+  --oc-icon-bg: rgba(255, 255, 255, 0.05);
+  --oc-icon-border: rgba(255, 255, 255, 0.14);
+  --oc-icon-color: #e2e8f0;
+  --oc-icon-active-bg: rgba(255, 255, 255, 0.14);
+  --oc-group-bg: #000000;
+  --oc-group-border: rgba(255, 255, 255, 0.12);
+  --oc-row-sep: rgba(255, 255, 255, 0.08);
+  --oc-switch-off-bg: rgba(255, 255, 255, 0.12);
+  --oc-switch-off-border: rgba(255, 255, 255, 0.16);
+  --oc-switch-on-bg: #2f6fd4;
+  --oc-switch-on-border: rgba(126, 176, 255, 0.55);
+  --oc-option-bg: #000000;
+  --oc-option-border: rgba(255, 255, 255, 0.12);
+  --oc-option-sub: #93a2b8;
+  --oc-edition-bg: #000000;
+  --oc-edition-border: rgba(255, 255, 255, 0.1);
+  --oc-btn-bg: rgba(255, 255, 255, 0.06);
+  --oc-btn-border: rgba(255, 255, 255, 0.16);
+  --oc-update-card-bg: #000000;
+  --oc-update-card-border: rgba(255, 255, 255, 0.1);
+  --oc-progress-fill: #4a8cf0;
+  --oc-primary-bg: #2f6fd4;
+  --oc-primary-active-bg: #2563eb;
+  --oc-primary-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.9);
+  --oc-input-bg: #000000;
+  --oc-input-border: rgba(255, 255, 255, 0.18);
+  --oc-placeholder: #8b9ab2;
+  --oc-input-focus-bg: #000000;
+  --oc-soft: #8b9ab2;
+  --oc-hist-row-bg: #000000;
+  --oc-hist-row-border: rgba(255, 255, 255, 0.1);
+  --oc-hist-active-bg: rgba(255, 255, 255, 0.07);
+  --oc-hist-act-bg: #000000;
+  --oc-hist-act-border: rgba(255, 255, 255, 0.14);
+  --oc-empty-bg: #000000;
+  --oc-empty-border: rgba(255, 255, 255, 0.16);
+  --oc-toast-bg: #000000;
+  --oc-toast-border: rgba(255, 255, 255, 0.18);
+  --oc-toast-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.9);
+}
+
+/* ---- Light: soft neutral daylight chrome with dark text ------------------ */
+
+html[data-oc-theme="light"] {
+  color-scheme: light;
+  --oc-page-bg: #eef1f7;
+  --oc-backdrop-bg: rgba(148, 163, 184, 0.36);
+  --oc-sheet-bg: linear-gradient(180deg, #ffffff 0%, #f4f7fc 100%);
+  --oc-sheet-text: #1e293b;
+  --oc-sheet-border: rgba(15, 23, 42, 0.1);
+  --oc-sheet-shadow: 0 -24px 60px -20px rgba(15, 23, 42, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --oc-head-border: rgba(15, 23, 42, 0.08);
+  --oc-title: #0f172a;
+  --oc-sub: #475569;
+  --oc-icon-bg: rgba(15, 23, 42, 0.04);
+  --oc-icon-border: rgba(15, 23, 42, 0.18);
+  --oc-icon-color: #1e293b;
+  --oc-icon-active-bg: rgba(15, 23, 42, 0.1);
+  --oc-section-title: #475569;
+  --oc-group-bg: rgba(255, 255, 255, 0.78);
+  --oc-group-border: rgba(15, 23, 42, 0.12);
+  --oc-row-sep: rgba(15, 23, 42, 0.1);
+  --oc-label: #0f172a;
+  --oc-desc: #475569;
+  --oc-value: #1d4ed8;
+  --oc-soft: #526176;
+  --oc-switch-off-bg: #64748b;
+  --oc-switch-off-border: rgba(15, 23, 42, 0.2);
+  --oc-switch-on-bg: linear-gradient(180deg, #2f6fd4 0%, #1d4ed8 100%);
+  --oc-switch-on-border: rgba(29, 78, 216, 0.55);
+  --oc-thumb-shadow: 0 2px 5px rgba(15, 23, 42, 0.32);
+  --oc-slider-accent: #2563eb;
+  --oc-slider-track: #64748b;
+  --oc-slider-thumb-border: #2563eb;
+  --oc-slider-thumb-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+  --oc-option-bg: #ffffff;
+  --oc-option-border: rgba(15, 23, 42, 0.18);
+  --oc-option-text: #0f172a;
+  --oc-option-sub: #475569;
+  --oc-select-bg: rgba(37, 99, 235, 0.1);
+  --oc-select-border: #2563eb;
+  --oc-select-ring: rgba(37, 99, 235, 0.35);
+  --oc-edition-bg: #ffffff;
+  --oc-edition-border: rgba(15, 23, 42, 0.14);
+  --oc-select-bg-soft: rgba(37, 99, 235, 0.09);
+  --oc-select-ring-soft: rgba(37, 99, 235, 0.3);
+  --oc-swatch-border: rgba(15, 23, 42, 0.18);
+  --oc-swatch-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45), 0 2px 6px rgba(15, 23, 42, 0.18);
+  --oc-swatch-selected-border: #2563eb;
+  --oc-btn-bg: #ffffff;
+  --oc-btn-border: rgba(15, 23, 42, 0.24);
+  --oc-btn-text: #1e293b;
+  --oc-btn-active-bg: rgba(15, 23, 42, 0.08);
+  --oc-danger-text: #b91c1c;
+  --oc-danger-border: rgba(185, 28, 28, 0.3);
+  --oc-danger-bg: rgba(220, 38, 38, 0.07);
+  --oc-danger-armed-bg: #b91c1c;
+  --oc-danger-armed-border: #991b1b;
+  --oc-update-card-bg: linear-gradient(180deg, rgba(37, 99, 235, 0.08) 0%, rgba(37, 99, 235, 0.02) 100%);
+  --oc-update-card-border: rgba(15, 23, 42, 0.08);
+  --oc-update-title: #0f172a;
+  --oc-update-meta: #1d4ed8;
+  --oc-update-notes: #334155;
+  --oc-warn-border: rgba(161, 98, 7, 0.3);
+  --oc-warn-bg: rgba(234, 179, 8, 0.16);
+  --oc-warn-text: #7c4a03;
+  --oc-warn-chip-border: rgba(161, 98, 7, 0.3);
+  --oc-warn-chip-bg: rgba(234, 179, 8, 0.16);
+  --oc-warn-chip-text: #7c4a03;
+  --oc-progress-track: rgba(15, 23, 42, 0.12);
+  --oc-progress-fill: linear-gradient(90deg, #2563eb, #1d4ed8);
+  --oc-primary-bg: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  --oc-primary-border: rgba(29, 78, 216, 0.6);
+  --oc-primary-shadow: 0 8px 20px -10px rgba(37, 99, 235, 0.55);
+  --oc-primary-active-bg: linear-gradient(180deg, #1d4ed8 0%, #1e40af 100%);
+  --oc-input-bg: #ffffff;
+  --oc-input-border: #7a8aa1;
+  --oc-input-text: #0f172a;
+  --oc-placeholder: #5a687c;
+  --oc-input-focus-border: #2563eb;
+  --oc-input-focus-bg: #ffffff;
+  --oc-input-focus-ring: rgba(37, 99, 235, 0.18);
+  --oc-search-icon: #475569;
+  --oc-search-clear-bg: rgba(15, 23, 42, 0.07);
+  --oc-search-clear-text: #334155;
+  --oc-history-meta: #475569;
+  --oc-hist-row-bg: #ffffff;
+  --oc-hist-row-border: rgba(15, 23, 42, 0.12);
+  --oc-hist-active-bg: rgba(15, 23, 42, 0.05);
+  --oc-hist-expr: #475569;
+  --oc-hist-result: #0f172a;
+  --oc-chip-bg: rgba(37, 99, 235, 0.1);
+  --oc-chip-border: rgba(37, 99, 235, 0.28);
+  --oc-chip-text: #1d4ed8;
+  --oc-hist-act-bg: rgba(15, 23, 42, 0.04);
+  --oc-hist-act-border: rgba(15, 23, 42, 0.16);
+  --oc-hist-act-text: #1e293b;
+  --oc-hist-act-active-bg: rgba(15, 23, 42, 0.1);
+  --oc-hist-del-text: #b91c1c;
+  --oc-hist-del-border: rgba(185, 28, 28, 0.26);
+  --oc-hist-del-bg: rgba(220, 38, 38, 0.07);
+  --oc-empty-bg: rgba(255, 255, 255, 0.6);
+  --oc-empty-border: rgba(15, 23, 42, 0.18);
+  --oc-empty-icon-bg: rgba(37, 99, 235, 0.1);
+  --oc-empty-icon-border: rgba(37, 99, 235, 0.22);
+  --oc-empty-icon-text: #1d4ed8;
+  --oc-empty-title: #0f172a;
+  --oc-empty-text: #475569;
+  --oc-toast-bg: rgba(255, 255, 255, 0.98);
+  --oc-toast-border: rgba(15, 23, 42, 0.12);
+  --oc-toast-text: #0f172a;
+  --oc-toast-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.32);
+}
+
+/* ---- Page backdrop (never touches the calculator itself) ---------------- */
+
+html[data-oc-theme] {
+  background: var(--oc-page-bg);
+}
+
+html[data-oc-theme="oled"] .studio-bg {
+  background: #000000;
+  transition: none;
+}
+
+html[data-oc-theme="oled"] .studio-orbs,
+html[data-oc-theme="oled"] .studio-vignette,
+html[data-oc-theme="oled"] .studio-blueprint {
+  display: none;
+}
+
+html[data-oc-theme="light"] .studio-bg {
+  background: radial-gradient(115% 95% at 50% 18%, #f8fafd 0%, #eef1f7 56%, #e3e8f1 100%);
+}
+
+html[data-oc-theme="light"] .studio-orbs {
+  background:
+    radial-gradient(circle 540px at 50% 48%, rgba(147, 184, 235, 0.3), transparent 68%),
+    radial-gradient(circle 360px at 50% 54%, rgba(255, 255, 255, 0.7), transparent 64%),
+    radial-gradient(circle 420px at 18% 80%, rgba(196, 208, 228, 0.28), transparent 72%);
+}
+
+html[data-oc-theme="light"] .studio-vignette {
+  background: radial-gradient(88% 82% at 50% 50%, transparent 48%, rgba(137, 155, 181, 0.18) 100%);
+}
+
+html[data-oc-theme="light"] .studio-blueprint {
+  color: #6d86ab;
+  opacity: 0.42;
+}
+
+/* ---- Settings sheet chrome (tokenised; Midnight values match section 6) - */
+
+html[data-oc-theme] .oc-sheet-backdrop {
+  background: var(--oc-backdrop-bg);
+}
+
+html[data-oc-theme] .oc-sheet {
+  color: var(--oc-sheet-text);
+  background: var(--oc-sheet-bg);
+  border-color: var(--oc-sheet-border);
+  box-shadow: var(--oc-sheet-shadow);
+}
+
+html[data-oc-theme] .oc-sheet-head {
+  border-bottom-color: var(--oc-head-border);
+}
+
+html[data-oc-theme] .oc-sheet-head h2 {
+  color: var(--oc-title);
+}
+
+html[data-oc-theme] .oc-sheet-sub {
+  color: var(--oc-sub);
+}
+
+html[data-oc-theme] .oc-icon-btn {
+  border-color: var(--oc-icon-border);
+  background: var(--oc-icon-bg);
+  color: var(--oc-icon-color);
+}
+
+html[data-oc-theme] .oc-icon-btn:active {
+  background: var(--oc-icon-active-bg);
+}
+
+html[data-oc-theme] .oc-sec-title {
+  color: var(--oc-section-title);
+}
+
+html[data-oc-theme] .oc-group {
+  background: var(--oc-group-bg);
+  border-color: var(--oc-group-border);
+}
+
+html[data-oc-theme] .oc-row + .oc-row {
+  border-top-color: var(--oc-row-sep);
+}
+
+html[data-oc-theme] .oc-row-label {
+  color: var(--oc-label);
+}
+
+html[data-oc-theme] .oc-row-desc {
+  color: var(--oc-desc);
+}
+
+html[data-oc-theme] .oc-value {
+  color: var(--oc-value);
+}
+
+html[data-oc-theme] .oc-switch {
+  border-color: var(--oc-switch-off-border);
+  background: var(--oc-switch-off-bg);
+}
+
+html[data-oc-theme] .oc-switch-thumb {
+  background: var(--oc-thumb-bg);
+  box-shadow: var(--oc-thumb-shadow);
+}
+
+html[data-oc-theme] .oc-switch.oc-on {
+  background: var(--oc-switch-on-bg);
+  border-color: var(--oc-switch-on-border);
+}
+
+html[data-oc-theme] .oc-slider::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    90deg,
+    var(--oc-slider-accent) 0%,
+    var(--oc-slider-accent) var(--fill, 50%),
+    var(--oc-slider-track) var(--fill, 50%)
+  );
+}
+
+html[data-oc-theme] .oc-slider::-webkit-slider-thumb {
+  background: var(--oc-thumb-bg);
+  border-color: var(--oc-slider-thumb-border);
+  box-shadow: var(--oc-slider-thumb-shadow);
+}
+
+html[data-oc-theme] .oc-scale,
+html[data-oc-theme] .oc-update-foot,
+html[data-oc-theme] .oc-history-hint {
+  color: var(--oc-soft);
+}
+
+html[data-oc-theme] .oc-model {
+  border-color: var(--oc-option-border);
+  background: var(--oc-option-bg);
+  color: var(--oc-option-text);
+}
+
+html[data-oc-theme] .oc-model small {
+  color: var(--oc-option-sub);
+}
+
+html[data-oc-theme] .oc-model.oc-selected {
+  border-color: var(--oc-select-border);
+  background: var(--oc-select-bg);
+  box-shadow: inset 0 0 0 1px var(--oc-select-ring);
+}
+
+html[data-oc-theme] .oc-editions {
+  border-top-color: var(--oc-row-sep);
+}
+
+html[data-oc-theme] .oc-edition {
+  border-color: var(--oc-edition-border);
+  background: var(--oc-edition-bg);
+  color: var(--oc-option-text);
+}
+
+html[data-oc-theme] .oc-edition.oc-selected {
+  border-color: var(--oc-select-border);
+  background: var(--oc-select-bg-soft);
+  box-shadow: inset 0 0 0 1px var(--oc-select-ring-soft);
+}
+
+html[data-oc-theme] .oc-edition-text small {
+  color: var(--oc-option-sub);
+}
+
+html[data-oc-theme] .oc-swatch {
+  border-color: var(--oc-swatch-border);
+  box-shadow: var(--oc-swatch-shadow);
+}
+
+html[data-oc-theme] .oc-edition.oc-selected .oc-swatch {
+  border-color: var(--oc-swatch-selected-border);
+}
+
+html[data-oc-theme] .oc-btn {
+  border-color: var(--oc-btn-border);
+  background: var(--oc-btn-bg);
+  color: var(--oc-btn-text);
+}
+
+html[data-oc-theme] .oc-btn:active {
+  background: var(--oc-btn-active-bg);
+}
+
+html[data-oc-theme] .oc-btn-danger {
+  color: var(--oc-danger-text);
+  border-color: var(--oc-danger-border);
+  background: var(--oc-danger-bg);
+}
+
+html[data-oc-theme] .oc-btn-danger.oc-armed {
+  color: var(--oc-danger-armed-text);
+  background: var(--oc-danger-armed-bg);
+  border-color: var(--oc-danger-armed-border);
+}
+
+html[data-oc-theme] .oc-update-card {
+  border-top-color: var(--oc-update-card-border);
+  background: var(--oc-update-card-bg);
+}
+
+html[data-oc-theme] .oc-update-head strong {
+  color: var(--oc-update-title);
+}
+
+html[data-oc-theme] .oc-update-meta {
+  color: var(--oc-update-meta);
+}
+
+html[data-oc-theme] .oc-update-notes {
+  color: var(--oc-update-notes);
+}
+
+html[data-oc-theme] .oc-update-hint {
+  border-color: var(--oc-warn-border);
+  background: var(--oc-warn-bg);
+  color: var(--oc-warn-text);
+}
+
+html[data-oc-theme] .oc-update-bar {
+  background: var(--oc-progress-track);
+}
+
+html[data-oc-theme] .oc-update-bar > span {
+  background: var(--oc-progress-fill);
+}
+
+html[data-oc-theme] .oc-btn-primary {
+  border-color: var(--oc-primary-border);
+  background: var(--oc-primary-bg);
+  color: var(--oc-primary-text);
+  box-shadow: var(--oc-primary-shadow);
+}
+
+html[data-oc-theme] .oc-btn-primary:active {
+  background: var(--oc-primary-active-bg);
+}
+
+/* ---- History browser chrome --------------------------------------------- */
+
+html[data-oc-theme] .oc-history-search-icon {
+  color: var(--oc-search-icon);
+}
+
+html[data-oc-theme] .oc-history-input {
+  border-color: var(--oc-input-border);
+  background: var(--oc-input-bg);
+  color: var(--oc-input-text);
+}
+
+html[data-oc-theme] .oc-history-input::placeholder {
+  color: var(--oc-placeholder);
+}
+
+html[data-oc-theme="oled"] .oc-history-input::placeholder,
+html[data-oc-theme="light"] .oc-history-input::placeholder {
+  opacity: 1;
+}
+
+html[data-oc-theme] .oc-history-input:focus {
+  border-color: var(--oc-input-focus-border);
+  background: var(--oc-input-focus-bg);
+  box-shadow: 0 0 0 3px var(--oc-input-focus-ring);
+}
+
+html[data-oc-theme] .oc-history-search-clear {
+  background: var(--oc-search-clear-bg);
+  color: var(--oc-search-clear-text);
+}
+
+html[data-oc-theme] .oc-history-meta {
+  color: var(--oc-history-meta);
+}
+
+html[data-oc-theme] .oc-hist-row {
+  border-color: var(--oc-hist-row-border);
+  background: var(--oc-hist-row-bg);
+}
+
+html[data-oc-theme] .oc-hist-main:active {
+  background: var(--oc-hist-active-bg);
+}
+
+html[data-oc-theme] .oc-hist-expr {
+  color: var(--oc-hist-expr);
+}
+
+html[data-oc-theme] .oc-hist-result {
+  color: var(--oc-hist-result);
+}
+
+html[data-oc-theme] .oc-chip {
+  border-color: var(--oc-chip-border);
+  background: var(--oc-chip-bg);
+  color: var(--oc-chip-text);
+}
+
+html[data-oc-theme] .oc-chip-warn {
+  border-color: var(--oc-warn-chip-border);
+  background: var(--oc-warn-chip-bg);
+  color: var(--oc-warn-chip-text);
+}
+
+html[data-oc-theme] .oc-hist-act {
+  border-color: var(--oc-hist-act-border);
+  background: var(--oc-hist-act-bg);
+  color: var(--oc-hist-act-text);
+}
+
+html[data-oc-theme] .oc-hist-act:active {
+  background: var(--oc-hist-act-active-bg);
+}
+
+html[data-oc-theme] .oc-hist-del {
+  color: var(--oc-hist-del-text);
+  border-color: var(--oc-hist-del-border);
+  background: var(--oc-hist-del-bg);
+}
+
+html[data-oc-theme] .oc-hist-empty {
+  border-color: var(--oc-empty-border);
+  background: var(--oc-empty-bg);
+}
+
+html[data-oc-theme] .oc-hist-empty-icon {
+  background: var(--oc-empty-icon-bg);
+  border-color: var(--oc-empty-icon-border);
+  color: var(--oc-empty-icon-text);
+}
+
+html[data-oc-theme] .oc-hist-empty strong {
+  color: var(--oc-empty-title);
+}
+
+html[data-oc-theme] .oc-hist-empty span {
+  color: var(--oc-empty-text);
+}
+
+html[data-oc-theme] .oc-toast {
+  background: var(--oc-toast-bg);
+  border-color: var(--oc-toast-border);
+  box-shadow: var(--oc-toast-shadow);
+  color: var(--oc-toast-text);
+}
+
+/* ---- Settings → Display → Appearance picker ----------------------------- */
+
+.oc-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.oc-theme-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 13px;
+  border: 1px solid var(--oc-option-border);
+  background: var(--oc-option-bg);
+  color: var(--oc-option-text);
+  font-family: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.oc-theme-opt:active {
+  transform: scale(0.97);
+}
+
+.oc-theme-opt.oc-selected {
+  border-color: var(--oc-select-border);
+  background: var(--oc-select-bg);
+  box-shadow: inset 0 0 0 1px var(--oc-select-ring);
+}
+
+.oc-theme-preview {
+  position: relative;
+  display: block;
+  height: 58px;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid var(--preview-outline, rgba(0, 0, 0, 0.16));
+  background: var(--preview-bg);
+}
+
+.oc-theme-preview[data-theme="midnight"] {
+  --preview-bg: radial-gradient(115% 95% at 50% 18%, #1b2740 0%, #0c1018 58%, #07090e 100%);
+  --preview-outline: rgba(255, 255, 255, 0.14);
+  --preview-card: #141b28;
+  --preview-border: rgba(255, 255, 255, 0.16);
+  --preview-line: rgba(226, 235, 250, 0.34);
+  --preview-accent: #5aa2ff;
+}
+
+.oc-theme-preview[data-theme="oled"] {
+  --preview-bg: #000000;
+  --preview-outline: rgba(255, 255, 255, 0.24);
+  --preview-card: #000000;
+  --preview-border: rgba(255, 255, 255, 0.3);
+  --preview-line: rgba(255, 255, 255, 0.42);
+  --preview-accent: #5aa2ff;
+}
+
+.oc-theme-preview[data-theme="light"] {
+  --preview-bg: linear-gradient(180deg, #f8fafd 0%, #e4e9f2 100%);
+  --preview-outline: rgba(15, 23, 42, 0.12);
+  --preview-card: #ffffff;
+  --preview-border: rgba(15, 23, 42, 0.14);
+  --preview-line: rgba(15, 23, 42, 0.3);
+  --preview-accent: #2563eb;
+}
+
+.oc-theme-preview-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--preview-bg);
+}
+
+.oc-theme-preview-card {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  bottom: 0;
+  height: 60%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 5px;
+  border-radius: 6px 6px 0 0;
+  border: 1px solid var(--preview-border);
+  border-bottom: 0;
+  background: var(--preview-card);
+}
+
+.oc-theme-preview-row {
+  display: block;
+  width: 72%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--preview-line);
+}
+
+.oc-theme-preview-dot {
+  display: block;
+  width: 17px;
+  height: 7px;
+  margin-top: auto;
+  border-radius: 999px;
+  background: var(--preview-accent);
+}
+
+.oc-theme-opt.oc-selected .oc-theme-preview::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--preview-accent);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+.oc-theme-opt-label {
+  font-size: 11.5px;
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  text-align: center;
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-theme-opt {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   11. Theme integration for v1.3.0 surfaces (result bar, history share)
+   ========================================================================== */
+
+html[data-oc-theme] .oc-result-backdrop {
+  background: var(--oc-backdrop-bg);
+}
+
+html[data-oc-theme] .oc-result-bar {
+  background: var(--oc-sheet-bg);
+  color: var(--oc-sheet-text);
+  border-color: var(--oc-sheet-border);
+  box-shadow: var(--oc-sheet-shadow);
+}
+
+html[data-oc-theme] .oc-result-grip {
+  background: var(--oc-switch-off-bg);
+}
+
+html[data-oc-theme] .oc-result-title {
+  color: var(--oc-section-title);
+}
+
+html[data-oc-theme] .oc-result-preview {
+  background: var(--oc-input-bg);
+  border-color: var(--oc-group-border);
+  color: var(--oc-label);
+}
+
+html[data-oc-theme] .oc-result-action {
+  border-color: var(--oc-btn-border);
+  background: var(--oc-btn-bg);
+  color: var(--oc-btn-text);
+}
+
+html[data-oc-theme] .oc-result-action:active {
+  background: var(--oc-btn-active-bg);
+}
+
+html[data-oc-theme] .oc-result-action-primary {
+  border-color: var(--oc-primary-border);
+  background: var(--oc-primary-bg);
+  color: var(--oc-primary-text);
+  box-shadow: var(--oc-primary-shadow);
+}
+
+html[data-oc-theme] .oc-result-action-primary:active {
+  background: var(--oc-primary-active-bg);
+}
+
+@media (min-width: 700px) {
+  html[data-oc-theme] .oc-result-bar {
+    border-bottom-color: var(--oc-sheet-border);
+  }
+}
+
