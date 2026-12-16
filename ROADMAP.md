@@ -15,7 +15,7 @@ v1.1.0) and the landing page, with no Play Store involved.
 | **v1.4.0** ✅ | 5 | App themes (OLED Black, Light) + Keep screen awake | CSS tokens + native flag | M |
 | **v1.5.0** ✅ | 6 | Long-press CASI⚙ quick model switcher | Native JS + mini sheet | S |
 | **v1.6.0** ✅ | 7 | Settings backup / restore + per-model memory | Native plugin + JS | M–L |
-| **v1.7.0** | 8 | Monochrome themed icon + home-screen calculator widget | Android resources + Java | L |
+| **v1.7.0** ✅ | 8 | Monochrome themed icon + home-screen calculator widget | Android resources + Java | L |
 | **v1.8.0** | 9 | Distribution & update polish (Fastlane/Obtainium metadata, SHA-256 verified updates, update badge, auto-check option) | Metadata + scripts + native | M |
 
 **Release rules (every version):**
@@ -230,7 +230,12 @@ authentic calculator hardware colours.
 
 ---
 
-## v1.7.0 — Themed Monochrome Icon + Home-screen Calculator Widget
+## v1.7.0 — Themed Monochrome Icon + Home-screen Calculator Widget — ✅ Shipped (versionCode 8)
+
+> **Delivered:** monochrome adaptive-icon layer (both launcher XMLs), `OpenCalcWidgetProvider` 4×2
+> widget (resizable to 3×2) with 5×4 keypad, per-widget persisted state, pure-Java `WidgetCalc`
+> engine (43 passing JUnit tests), theme palettes synced through `OpenCalcWidgetPlugin` / `setTheme`,
+> JS `syncWidgetTheme` + `oc-theme-changed` hook, verified manifest/provider info with aapt2.
 
 **Goal:** look native on Android 13+ themed home screens and be useful without opening the app.
 

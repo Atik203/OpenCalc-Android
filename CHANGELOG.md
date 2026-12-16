@@ -8,10 +8,45 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Planned - see [ROADMAP.md](ROADMAP.md)
 
-- **v1.7.0** — Monochrome themed icon + home-screen calculator widget
 - **v1.8.0** — Distribution & update polish (Fastlane/Obtainium metadata, SHA-256 verified updates, update badge, auto-check option)
 
 > Localization / haptic pattern presets were intentionally left out of this cycle.
+
+## [1.7.0] - 2026-12-16
+
+### Added
+
+- **Monochrome (Material You) launcher icon**: new `ic_launcher_monochrome.xml` vector (calculator
+  body + LCD + key dots cut out, derived from the app logo) referenced from both adaptive-icon XMLs
+  so Android 13+ themed home screens tint OpenCalc automatically.
+- **Home-screen calculator widget** (`OpenCalcWidgetProvider`):
+  - 4×2 widget (resizable down to 3×2, min 250×110 dp, target cell 4×2) with an app-styled surface,
+    right-aligned expression + result display and a 5×4 keypad:
+    `AC ⌫ % ÷`, `7 8 9 ×`, `4 5 6 −`, `1 2 3 +`, `± 0 . =`.
+  - Tap the display to open OpenCalc; key taps send explicit immutable broadcast PendingIntents
+    (unique request codes per widget/key) without opening the app.
+  - Pure-Java `WidgetCalc` engine (BigDecimal, 12 significant digits): chained `+ − × ÷`,
+    calculator percent (`200 + 10 %` → 220, standalone `50 %` → 0.5), `±`, decimal, backspace, AC,
+    repeated `=`, 12-digit input cap, divide-by-zero → `Error` with clean recovery, trailing-zero
+    stripping and `E±nn` formatting.
+  - Per-widget state persisted in `SharedPreferences("opencalc_widget")` after every key — survives
+    rotation, app restart and process death; removed on widget deletion.
+  - Follows the app chrome theme (`midnight`, `oled`, `light`) through drawables and colors, synced
+    from JS via the new native `OpenCalcWidget` plugin (`setTheme` / `getTheme`) on boot,
+    `saveSettings()` changes, `oc-theme-changed` events and `window.syncWidgetTheme`.
+  - `appwidget-provider` XML with preview layout, description, `updatePeriodMillis=0`, resize mode
+    horizontal|vertical; receiver registered in the manifest (`exported="false"` per current Android
+    widget docs — system widget updates and explicit in-app broadcasts still deliver).
+- `WidgetCalcTest` unit tests (43 tests) covering chained arithmetic, percent, sign, decimal,
+  backspace, AC, divide by zero, repeated equals, formatting and 20+ chained operations.
+- New native **`OpenCalcWidgetPlugin`**, `WidgetTheme`, `OpenCalcWidgetProvider`, `WidgetCalc` and
+  widget resources (layout, info XML, 18 theme drawables, colors, strings).
+
+### Changed
+
+- `normalizeSettings` keeps `chromeTheme` normalized (midnight default) alongside the shared
+  settings keys and widget sync hook.
+- Version bumped to 1.7.0 (versionCode 8).
 
 ## [1.6.0] - 2026-12-16
 

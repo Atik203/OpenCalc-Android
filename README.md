@@ -63,6 +63,12 @@ works on its own — original web design by
   `navigator.clipboard` / `execCommand`. Copy shows a toast pill + confirm haptic; history rows now
   include a **Share** button and reuse the same Copy/Share actions. Dismiss by tapping outside,
   Esc or Android back (calculator shortcuts are blocked while the bar is open).
+- **Home-screen widget & themed icon (v1.7.0)** — 4×2 resizable calculator widget (down to
+  3×2) with expression/result display and a 20-key keypad (`AC ⌫ % ÷`, digits, operators, `± . =`);
+  chained arithmetic, percent, sign, repeated equals, divide-by-zero recovery; state persists per
+  widget across rotation/restart/process death; tap the display to open OpenCalc. The widget follows
+  the Midnight / OLED Black / Light chrome theme. Android 13+ themed (monochrome) launcher icon is
+  supported.
 - **Hardware / gesture back** — closes the settings sheet, shortcuts popup, reference card,
   dropdowns and LCD dialogs first; on the home screen it minimizes the app (`@capacitor/app`).
 - **Full-screen safe-area layout** — toolbar removed; the calculator occupies the whole safe area
