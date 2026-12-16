@@ -55,6 +55,12 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Typecheck app shell
+        run: npm run typecheck:shell
+
+      - name: Run app shell unit tests
+        run: npm run test:shell
+
       - name: Build web bundle & sync Capacitor
         run: |
           npm run build:web
