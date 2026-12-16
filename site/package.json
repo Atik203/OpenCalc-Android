@@ -2,11 +2,11 @@
   "name": "opencalc-site",
   "version": "2.0.0",
   "private": true,
-  "description": "OpenCalc for Android landing page — Next.js static export",
+  "description": "OpenCalc for Android landing page \u2014 Next.js static export",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "serve out",
+    "dev": "node init && next dev",
+    "build": "node init && next build",
+    "start": "node init && serve out",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },
