@@ -1366,3 +1366,118 @@ body[data-model="fx-991cw"] .legend.cw-shift-leg::after {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* ==========================================================================
+   9. Settings backup / restore + per-model memory (v1.6.0)
+   ========================================================================== */
+
+.oc-pref-group {
+  margin-top: 8px;
+}
+
+.oc-backup-row .oc-row-actions {
+  flex: none;
+  justify-content: flex-start;
+}
+
+.oc-backup-actions {
+  flex-wrap: wrap;
+}
+
+.oc-restore-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, rgba(74, 140, 240, 0.1) 0%, rgba(74, 140, 240, 0.025) 100%);
+}
+
+.oc-restore-card + .oc-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.oc-restore-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.oc-restore-head strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f4f8ff;
+  letter-spacing: 0.005em;
+}
+
+.oc-restore-meta {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  color: #8ab4ff;
+}
+
+.oc-restore-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.oc-restore-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #93a2b8;
+}
+
+.oc-restore-row strong {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: #f2f5fa;
+  text-align: right;
+}
+
+.oc-restore-explain {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #93a2b8;
+}
+
+.oc-restore-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.oc-restore-actions .oc-btn {
+  min-height: 36px;
+  padding: 8px 14px;
+}
+
+.oc-restore-actions .oc-btn-primary {
+  align-self: auto;
+  min-height: 36px;
+  padding: 8px 16px;
+  font-size: 12.5px;
+}
+
+@media (max-width: 360px) {
+  .oc-restore-actions .oc-btn {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+}
