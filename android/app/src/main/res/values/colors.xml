@@ -2,4 +2,53 @@
 <resources>
     <color name="app_background">#0C1018</color>
     <color name="splash_background">#0C1018</color>
+
+    <!-- Home-screen widget palette (v1.7.0). Shared by the shape drawables and
+         WidgetTheme.java; keep the three themes in sync with the app chrome. -->
+    <!-- midnight (default dark) -->
+    <color name="widget_midnight_surface">#111A29</color>
+    <color name="widget_midnight_surface_stroke">#223149</color>
+    <color name="widget_midnight_display">#0A101A</color>
+    <color name="widget_midnight_key">#1C283B</color>
+    <color name="widget_midnight_fn">#172233</color>
+    <color name="widget_midnight_op">#223A63</color>
+    <color name="widget_midnight_eq">#2F6FE0</color>
+    <color name="widget_midnight_value">#F2F5FA</color>
+    <color name="widget_midnight_expr">#9AAEC9</color>
+    <color name="widget_midnight_key_text">#F2F5FA</color>
+    <color name="widget_midnight_fn_text">#A9C3EE</color>
+    <color name="widget_midnight_op_text">#9CC2FF</color>
+    <color name="widget_midnight_eq_text">#FFFFFF</color>
+
+    <!-- oled (pure black) -->
+    <color name="widget_oled_surface">#000000</color>
+    <color name="widget_oled_display">#000000</color>
+    <color name="widget_oled_key">#161616</color>
+    <color name="widget_oled_fn">#1F1F21</color>
+    <color name="widget_oled_op">#1A2D4D</color>
+    <color name="widget_oled_eq">#2F6FE0</color>
+    <color name="widget_oled_value">#FFFFFF</color>
+    <color name="widget_oled_expr">#A1A1A6</color>
+    <color name="widget_oled_key_text">#F7F7F8</color>
+    <color name="widget_oled_fn_text">#B4B4BA</color>
+    <color name="widget_oled_op_text">#9CC2FF</color>
+    <color name="widget_oled_eq_text">#FFFFFF</color>
+
+    <!-- light -->
+    <color name="widget_light_surface">#F2F5FA</color>
+    <color name="widget_light_surface_stroke">#D7DFEB</color>
+    <color name="widget_light_display">#FFFFFF</color>
+    <color name="widget_light_key">#FFFFFF</color>
+    <color name="widget_light_key_stroke">#D5DDE9</color>
+    <color name="widget_light_fn">#E6ECF5</color>
+    <color name="widget_light_fn_stroke">#CFDAE9</color>
+    <color name="widget_light_op">#DCE8FC</color>
+    <color name="widget_light_op_stroke">#BBD2F6</color>
+    <color name="widget_light_eq">#2F6FE0</color>
+    <color name="widget_light_value">#0C1420</color>
+    <color name="widget_light_expr">#5B6C84</color>
+    <color name="widget_light_key_text">#16202E</color>
+    <color name="widget_light_fn_text">#27466F</color>
+    <color name="widget_light_op_text">#1C5CC4</color>
+    <color name="widget_light_eq_text">#FFFFFF</color>
 </resources>
