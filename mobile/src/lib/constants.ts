@@ -9,6 +9,11 @@ export const STRENGTH_LABELS = ["", "Light", "Gentle", "Standard", "Strong", "Ma
 // calculator hardware colours (per model + edition) are never touched here.
 export type ChromeTheme = "midnight" | "oled" | "light";
 export const CHROME_THEMES: ChromeTheme[] = ["midnight", "oled", "light"];
+
+// Larger shell UI text (v2.1.0). Scales settings/history/sheets/toasts only;
+// the calculator hardware (keys, LCD, legends) is never touched.
+export type UiTextSize = "normal" | "large";
+export const UI_TEXT_SIZES: UiTextSize[] = ["normal", "large"];
 export interface ChromeThemeOption {
   id: ChromeTheme;
   label: string;

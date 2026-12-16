@@ -8,6 +8,7 @@ import {
   sanitizeModelPrefEntry,
   sanitizeModelPrefs,
 } from "../src/lib/settings";
+import { mergeBackupSettings } from "../src/lib/backup";
 import { PER_MODEL_FIELDS } from "../src/lib/constants";
 
 describe("normalizeSettings", () => {
@@ -30,6 +31,8 @@ describe("normalizeSettings", () => {
       autoUpdateCheck: true,
       lastUpdateCheck: 0,
       skippedVersion: "",
+      tipsSeen: false,
+      uiTextSize: "normal",
     });
   });
 
@@ -52,6 +55,8 @@ describe("normalizeSettings", () => {
       autoUpdateCheck: "yes",
       lastUpdateCheck: -5,
       skippedVersion: 123,
+      tipsSeen: "yes",
+      uiTextSize: "huge",
     });
     expect(out.haptics).toBe(true);
     expect(out.hapticStrength).toBe(5);
@@ -70,6 +75,70 @@ describe("normalizeSettings", () => {
     expect(out.autoUpdateCheck).toBe(true);
     expect(out.lastUpdateCheck).toBe(0);
     expect(out.skippedVersion).toBe("");
+    expect(out.tipsSeen).toBe(false);
+    expect(out.uiTextSize).toBe("normal");
+  });
+
+  it("normalizes tipsSeen and uiTextSize strictly", () => {
+    const seen = normalizeSettings({ tipsSeen: true, uiTextSize: "large" });
+    expect(seen.tipsSeen).toBe(true);
+    expect(seen.uiTextSize).toBe("large");
+
+    const explicitNormal = normalizeSettings({ tipsSeen: false, uiTextSize: "normal" });
+    expect(explicitNormal.tipsSeen).toBe(false);
+    expect(explicitNormal.uiTextSize).toBe("normal");
+
+    // Non-boolean / unknown scale values fall back to defaults, never throw.
+    for (const bad of [0, 1, "true", null, undefined, {}, []]) {
+      expect(normalizeSettings({ tipsSeen: bad }).tipsSeen).toBe(false);
+    }
+    for (const bad of ["LARGE", "Large", "xl", "", 1, true, null, {}, []]) {
+      expect(normalizeSettings({ uiTextSize: bad }).uiTextSize).toBe("normal");
+    }
+  });
+
+  it("keeps tipsSeen/uiTextSize through normalization and future upgrades", () => {
+    const out = normalizeSettings({
+      tipsSeen: true,
+      uiTextSize: "large",
+      futureThing: "keep-me",
+    }) as Record<string, unknown>;
+    expect(out.tipsSeen).toBe(true);
+    expect(out.uiTextSize).toBe("large");
+    expect(out.futureThing).toBe("keep-me");
+  });
+
+  it("merges new settings from backups and stays compatible with old backups", () => {
+    const current = normalizeSettings({ tipsSeen: false, uiTextSize: "normal" });
+    // Old backup (pre-2.1.0) has no tipsSeen/uiTextSize: merging keeps current values.
+    const fromOld = normalizeSettings(mergeBackupSettings(current, { haptics: false }));
+    expect(fromOld.haptics).toBe(false);
+    expect(fromOld.tipsSeen).toBe(false);
+    expect(fromOld.uiTextSize).toBe("normal");
+
+    const currentSeen = normalizeSettings({ tipsSeen: true, uiTextSize: "large" });
+    const stillMine = normalizeSettings(mergeBackupSettings(currentSeen, { sound: false }));
+    expect(stillMine.tipsSeen).toBe(true);
+    expect(stillMine.uiTextSize).toBe("large");
+
+    // New backup values win in a merge.
+    const fromNew = normalizeSettings(
+      mergeBackupSettings(current, { tipsSeen: true, uiTextSize: "large" })
+    );
+    expect(fromNew.tipsSeen).toBe(true);
+    expect(fromNew.uiTextSize).toBe("large");
+
+    // Invalid backup values normalize safely instead of crashing.
+    const fromBad = normalizeSettings(
+      mergeBackupSettings(current, { tipsSeen: "yes", uiTextSize: "giant" })
+    );
+    expect(fromBad.tipsSeen).toBe(false);
+    expect(fromBad.uiTextSize).toBe("normal");
+
+    // Replace with an old backup yields defaults for the new fields.
+    const replaced = normalizeSettings({ haptics: false });
+    expect(replaced.tipsSeen).toBe(false);
+    expect(replaced.uiTextSize).toBe("normal");
   });
 
   it("parses, clamps and floors numeric fields and cleans skippedVersion", () => {
