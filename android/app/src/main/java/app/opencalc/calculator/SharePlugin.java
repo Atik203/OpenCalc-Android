@@ -19,23 +19,26 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  *   Share.copyText({ text: string })                    -> native ClipboardManager fallback
  *
  * Only plain text is ever shared: no streams, no HTML, no file URIs.
+ * Every outcome resolves a JSON object ({ ok: true } or { ok: false, error });
+ * methods never throw into the WebView.
  */
 @CapacitorPlugin(name = "Share")
 public class SharePlugin extends Plugin {
 
     @PluginMethod
     public void shareText(PluginCall call) {
-        String raw = call.getString("text");
-        String text = raw == null ? "" : raw;
-        if (text.isEmpty()) {
-            call.reject("Nothing to share");
-            return;
-        }
-        String rawTitle = call.getString("title");
-        String title = rawTitle == null ? "" : rawTitle.trim();
-        if (title.length() > 120) title = title.substring(0, 120);
-
+        if (call == null) return;
         try {
+            String raw = call.getString("text");
+            String text = raw == null ? "" : raw;
+            if (text.isEmpty()) {
+                resolveError(call, "Nothing to share");
+                return;
+            }
+            String rawTitle = call.getString("title");
+            String title = rawTitle == null ? "" : rawTitle.trim();
+            if (title.length() > 120) title = title.substring(0, 120);
+
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType("text/plain");
             send.putExtra(Intent.EXTRA_TEXT, text);
@@ -45,39 +48,63 @@ public class SharePlugin extends Plugin {
             if (getActivity() != null) {
                 getActivity().startActivity(chooser);
             } else {
+                Context context = getContext();
+                if (context == null) {
+                    resolveError(call, "Unable to open share sheet");
+                    return;
+                }
                 chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                getContext().startActivity(chooser);
+                context.startActivity(chooser);
             }
 
-            JSObject out = new JSObject();
-            out.put("ok", true);
-            call.resolve(out);
-        } catch (Exception e) {
-            call.reject("Unable to open share sheet", e);
+            resolveOk(call);
+        } catch (Throwable e) {
+            resolveError(call, "Unable to open share sheet");
         }
     }
 
     @PluginMethod
     public void copyText(PluginCall call) {
-        String raw = call.getString("text");
-        final String text = raw == null ? "" : raw;
-        if (text.isEmpty()) {
-            call.reject("Nothing to copy");
-            return;
-        }
+        if (call == null) return;
         try {
+            String raw = call.getString("text");
+            final String text = raw == null ? "" : raw;
+            if (text.isEmpty()) {
+                resolveError(call, "Nothing to copy");
+                return;
+            }
+            Context context = getContext();
             ClipboardManager clipboard =
-                    (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                    context != null
+                            ? (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE)
+                            : null;
             if (clipboard == null) {
-                call.reject("Clipboard unavailable");
+                resolveError(call, "Clipboard unavailable");
                 return;
             }
             clipboard.setPrimaryClip(ClipData.newPlainText("OpenCalc", text));
+            resolveOk(call);
+        } catch (Throwable e) {
+            resolveError(call, "Unable to copy to clipboard");
+        }
+    }
+
+    private void resolveOk(PluginCall call) {
+        if (call == null) return;
+        try {
             JSObject out = new JSObject();
             out.put("ok", true);
             call.resolve(out);
-        } catch (Exception e) {
-            call.reject("Unable to copy to clipboard", e);
-        }
+        } catch (Throwable ignored) {}
+    }
+
+    private void resolveError(PluginCall call, String message) {
+        if (call == null) return;
+        try {
+            JSObject out = new JSObject();
+            out.put("ok", false);
+            out.put("error", message == null ? "Share operation failed" : message);
+            call.resolve(out);
+        } catch (Throwable ignored) {}
     }
 }

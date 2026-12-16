@@ -6,4 +6,11 @@
     <string name="custom_url_scheme">app.opencalc.calculator</string>
     <string name="widget_label">OpenCalc Calculator</string>
     <string name="widget_description">Compact calculator keypad for your home screen. Follows the app theme, keeps your calculation across restarts and opens OpenCalc when you tap the display.</string>
+    <!-- Launcher app shortcuts (v2.2.0) -->
+    <string name="shortcut_history_short">History</string>
+    <string name="shortcut_history_long">Browse calculation history</string>
+    <string name="shortcut_quick_switch_short">Quick switch</string>
+    <string name="shortcut_quick_switch_long">Switch calculator model or edition</string>
+    <string name="shortcut_check_updates_short">Check for updates</string>
+    <string name="shortcut_check_updates_long">Check for app updates</string>
 </resources>

@@ -8,6 +8,7 @@ import android.os.VibratorManager;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -23,29 +24,49 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  *   modern linear motors (e.g. vivo X300 Pro), so higher strength is genuinely stronger.
  * - confirm / reject: Android's semantic CONFIRM / REJECT feedback constants, which OEM
  *   haptic engines (OriginOS, One UI, Pixel) tune natively, with a waveform fallback.
+ *
+ * Devices without a vibrator, or with a disabled/broken vibrator service, are safe no-ops.
  */
 @CapacitorPlugin(name = "HapticEngine")
 public class HapticEnginePlugin extends Plugin {
 
     private Vibrator vibrator() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            VibratorManager manager =
-                    (VibratorManager) getContext().getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
-            return manager != null ? manager.getDefaultVibrator() : null;
+        try {
+            Context context = getContext();
+            if (context == null) return null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                VibratorManager manager =
+                        (VibratorManager) context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                return manager != null ? manager.getDefaultVibrator() : null;
+            }
+            return (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+        } catch (Throwable ignored) {
+            return null;
         }
-        return (Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
     }
 
     private boolean hasVibrator() {
-        Vibrator v = vibrator();
-        return v != null && v.hasVibrator();
+        try {
+            Vibrator v = vibrator();
+            return v != null && v.hasVibrator();
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     @PluginMethod
     public void play(PluginCall call) {
-        String kind = call.getString("kind", "click");
-        Integer strengthOpt = call.getInt("strength", 3);
-        int strength = strengthOpt == null ? 3 : Math.max(1, Math.min(5, strengthOpt));
+        if (call == null) return;
+        String kind = "click";
+        int strength = 3;
+        try {
+            String rawKind = call.getString("kind", "click");
+            if (rawKind != null) kind = rawKind;
+            Integer strengthOpt = call.getInt("strength", 3);
+            strength = strengthOpt == null ? 3 : Math.max(1, Math.min(5, strengthOpt));
+        } catch (Throwable ignored) {
+            // Use defaults.
+        }
 
         try {
             if ("confirm".equals(kind) || "reject".equals(kind)) {
@@ -56,10 +77,12 @@ public class HapticEnginePlugin extends Plugin {
             } else {
                 pulse(kind, strength);
             }
-        } catch (Exception ignored) {
+        } catch (Throwable ignored) {
             // Haptics must never interfere with calculator input.
         }
-        call.resolve();
+        try {
+            call.resolve(new JSObject());
+        } catch (Throwable ignored) {}
     }
 
     /**
@@ -67,8 +90,9 @@ public class HapticEnginePlugin extends Plugin {
      * At strength 3: tick 12ms/95, click 21ms/183, heavy 31ms/203.
      */
     private void pulse(String kind, int strength) {
+        if (!hasVibrator()) return;
         Vibrator v = vibrator();
-        if (v == null || !v.hasVibrator()) return;
+        if (v == null) return;
 
         double t = (strength - 1) / 4.0; // 0.0 .. 1.0
 
@@ -98,8 +122,14 @@ public class HapticEnginePlugin extends Plugin {
 
     private void semanticFeedback(int viewConstant, String fallbackKind, int strength) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            View decor = getActivity() != null ? getActivity().getWindow().getDecorView() : null;
-            if (decor != null && decor.performHapticFeedback(viewConstant)) return;
+            try {
+                View decor = getActivity() != null && getActivity().getWindow() != null
+                        ? getActivity().getWindow().getDecorView()
+                        : null;
+                if (decor != null && decor.performHapticFeedback(viewConstant)) return;
+            } catch (Throwable ignored) {
+                // Fall back to the waveform pulse below.
+            }
         }
         pulse(fallbackKind, strength);
     }

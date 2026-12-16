@@ -16,6 +16,12 @@ import { isPlainObject, normalizeSettings } from "../lib/settings";
 import type { Settings } from "../lib/settings";
 import { NATIVE, nativeCall } from "./bridge";
 import { saveAppState } from "./calculator";
+import {
+  safeJsonParse,
+  safeStorageGet,
+  safeStorageRemove,
+  safeStorageSet,
+} from "./error-guards";
 import { haptic, resetHapticThrottle } from "./haptics";
 import { captureActiveModelPrefs } from "./model-prefs";
 import { loadSettings, setSettings, settings } from "./store";
@@ -24,18 +30,12 @@ import { copyToClipboard, showToast } from "../ui/dom";
 import { uiHooks, uiState } from "../ui/state";
 
 export function readRawSetting(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch (_) {
-    return null;
-  }
+  return safeStorageGet(key);
 }
 
 export function readStoredWorkbench(): Record<string, any> | null {
   try {
-    const raw = localStorage.getItem(WORKBENCH_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
+    const parsed = safeJsonParse<any>(safeStorageGet(WORKBENCH_KEY));
     return isPlainObject(parsed) ? parsed : null;
   } catch (_) {
     return null;
@@ -262,17 +262,29 @@ export function applyBackupRestore(mode: string): void {
 
   const prevSettingsRaw = readRawSetting(SETTINGS_KEY);
   const prevWorkbenchRaw = readRawSetting(WORKBENCH_KEY);
+  let stored = false;
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextSettings));
-    if (nextWorkbench === null) localStorage.removeItem(WORKBENCH_KEY);
-    else localStorage.setItem(WORKBENCH_KEY, JSON.stringify(nextWorkbench));
+    const settingsJson = JSON.stringify(nextSettings);
+    const workbenchJson = nextWorkbench === null ? null : JSON.stringify(nextWorkbench);
+    const settingsOk = safeStorageSet(SETTINGS_KEY, settingsJson);
+    let workbenchOk = true;
+    if (settingsOk) {
+      if (workbenchJson === null) {
+        // Removing is best-effort: a storage that rejects writes may still allow removal.
+        safeStorageRemove(WORKBENCH_KEY);
+      } else {
+        workbenchOk = safeStorageSet(WORKBENCH_KEY, workbenchJson);
+      }
+    }
+    stored = settingsOk && workbenchOk;
   } catch (_) {
-    try {
-      if (prevSettingsRaw === null) localStorage.removeItem(SETTINGS_KEY);
-      else localStorage.setItem(SETTINGS_KEY, prevSettingsRaw);
-      if (prevWorkbenchRaw === null) localStorage.removeItem(WORKBENCH_KEY);
-      else localStorage.setItem(WORKBENCH_KEY, prevWorkbenchRaw);
-    } catch (_) {}
+    stored = false;
+  }
+  if (!stored) {
+    if (prevSettingsRaw === null) safeStorageRemove(SETTINGS_KEY);
+    else safeStorageSet(SETTINGS_KEY, prevSettingsRaw);
+    if (prevWorkbenchRaw === null) safeStorageRemove(WORKBENCH_KEY);
+    else safeStorageSet(WORKBENCH_KEY, prevWorkbenchRaw);
     showToast("Couldn't save backup — storage may be full");
     return;
   }

@@ -1,4 +1,5 @@
 import { SETTINGS_KEY, WORKBENCH_KEY } from "../lib/constants";
+import { safeJsonParse, safeStorageGet, safeStorageSet } from "./error-guards";
 import { settings, saveSettings } from "./store";
 import type { CalculatorModelSpec, CalculatorState } from "../types";
 
@@ -50,11 +51,8 @@ export function getHistoryCount(): number {
   const st = getState();
   if (st && Array.isArray(st.history)) return st.history.length;
   try {
-    const raw = localStorage.getItem(WORKBENCH_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed.history)) return parsed.history.length;
-    }
+    const parsed = safeJsonParse<any>(safeStorageGet(WORKBENCH_KEY));
+    if (parsed && Array.isArray(parsed.history)) return parsed.history.length;
   } catch (_) {}
   return 0;
 }
@@ -66,13 +64,10 @@ export function clearHistory(): void {
     saveAppState();
   }
   try {
-    const raw = localStorage.getItem(WORKBENCH_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed.history) && parsed.history.length) {
-        parsed.history = [];
-        localStorage.setItem(WORKBENCH_KEY, JSON.stringify(parsed));
-      }
+    const parsed = safeJsonParse<any>(safeStorageGet(WORKBENCH_KEY));
+    if (parsed && Array.isArray(parsed.history) && parsed.history.length) {
+      parsed.history = [];
+      safeStorageSet(WORKBENCH_KEY, JSON.stringify(parsed));
     }
   } catch (_) {}
 }
@@ -81,7 +76,7 @@ export function storageBytes(): number {
   let total = 0;
   try {
     [WORKBENCH_KEY, SETTINGS_KEY].forEach(function (key) {
-      const value = localStorage.getItem(key);
+      const value = safeStorageGet(key);
       if (value) total += value.length * 2; // localStorage stores UTF-16 code units
     });
   } catch (_) {}

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  OpenCalc static launcher shortcuts (v2.2.0).
+  Each shortcut sends an explicit intent to MainActivity with a distinct action.
+  ShortcutAction.java maps these to the normalized ids consumed by the JS shell:
+    history | quick_switch | check_updates
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_history"
+        android:shortcutId="history"
+        android:shortcutLongLabel="@string/shortcut_history_long"
+        android:shortcutShortLabel="@string/shortcut_history_short">
+        <intent
+            android:action="app.opencalc.calculator.action.SHORTCUT_HISTORY"
+            android:targetClass="app.opencalc.calculator.MainActivity"
+            android:targetPackage="app.opencalc.calculator">
+            <extra
+                android:name="app.opencalc.calculator.extra.SHORTCUT_ACTION"
+                android:value="history" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_quick_switch"
+        android:shortcutId="quick_switch"
+        android:shortcutLongLabel="@string/shortcut_quick_switch_long"
+        android:shortcutShortLabel="@string/shortcut_quick_switch_short">
+        <intent
+            android:action="app.opencalc.calculator.action.SHORTCUT_QUICK_SWITCH"
+            android:targetClass="app.opencalc.calculator.MainActivity"
+            android:targetPackage="app.opencalc.calculator">
+            <extra
+                android:name="app.opencalc.calculator.extra.SHORTCUT_ACTION"
+                android:value="quick_switch" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_check_updates"
+        android:shortcutId="check_updates"
+        android:shortcutLongLabel="@string/shortcut_check_updates_long"
+        android:shortcutShortLabel="@string/shortcut_check_updates_short">
+        <intent
+            android:action="app.opencalc.calculator.action.SHORTCUT_CHECK_UPDATES"
+            android:targetClass="app.opencalc.calculator.MainActivity"
+            android:targetPackage="app.opencalc.calculator">
+            <extra
+                android:name="app.opencalc.calculator.extra.SHORTCUT_ACTION"
+                android:value="check_updates" />
+        </intent>
+    </shortcut>
+</shortcuts>

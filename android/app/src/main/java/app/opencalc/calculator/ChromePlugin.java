@@ -24,40 +24,50 @@ public class ChromePlugin extends Plugin {
 
     @PluginMethod
     public void setKeepAwake(PluginCall call) {
-        boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", Boolean.FALSE));
+        if (call == null) return;
+        boolean enabled = false;
+        try {
+            enabled = Boolean.TRUE.equals(call.getBoolean("enabled", Boolean.FALSE));
+        } catch (Throwable ignored) {
+            enabled = false;
+        }
         try {
             Activity activity = getActivity();
             if (activity == null) {
                 resolveResult(call, enabled, false);
                 return;
             }
+            final boolean wanted = enabled;
             activity.runOnUiThread(() -> {
                 boolean applied = false;
                 try {
                     Activity current = getActivity();
                     Window window = current != null ? current.getWindow() : null;
                     if (window != null) {
-                        if (enabled) {
+                        if (wanted) {
                             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                         } else {
                             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                         }
                         applied = true;
                     }
-                } catch (Exception ignored) {
+                } catch (Throwable ignored) {
                     // Never let window flags interfere with the UI.
                 }
-                resolveResult(call, enabled, applied);
+                resolveResult(call, wanted, applied);
             });
-        } catch (Exception ignored) {
+        } catch (Throwable ignored) {
             resolveResult(call, enabled, false);
         }
     }
 
     private void resolveResult(PluginCall call, boolean enabled, boolean applied) {
-        JSObject out = new JSObject();
-        out.put("enabled", enabled);
-        out.put("applied", applied);
-        call.resolve(out);
+        if (call == null) return;
+        try {
+            JSObject out = new JSObject();
+            out.put("enabled", enabled);
+            out.put("applied", applied);
+            call.resolve(out);
+        } catch (Throwable ignored) {}
     }
 }

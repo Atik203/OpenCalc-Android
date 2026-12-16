@@ -80,11 +80,22 @@ export interface UpdateState {
   progress: number;
   needPermission: boolean;
   verified: boolean;
+  // v2.2.0 signing-mismatch / package-conflict migration flow
+  signingMismatch: boolean;
+  mismatchInstalledSha256: string;
+  mismatchApkSha256: string;
+  apkDownloaded: boolean;
+  savingApk: boolean;
+  savedApkName: string;
+  savedApkLocation: string;
+  saveError: string;
 }
 
 export interface AppInfo {
   versionName: string;
   versionCode: number;
+  debuggable?: boolean;
+  signerSha256?: string;
 }
 
 export interface GearPressState {
