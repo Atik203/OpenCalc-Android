@@ -6,7 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-_Nothing yet — tell us what you'd like to see._
+### Planned — see [ROADMAP.md](ROADMAP.md)
+
+- **v1.2.0** — History Browser (search, tap to reuse, delete entries)
+- **v1.3.0** — Share / Copy result (native share sheet + long-press LCD)
+- **v1.4.0** — App themes (OLED Black, Light) + Keep screen awake
+- **v1.5.0** — Long-press CASI⚙ quick model switcher
+- **v1.6.0** — Settings backup / restore + per-model memory
+- **v1.7.0** — Monochrome themed icon + home-screen calculator widget
+- **v1.8.0** — Distribution & update polish (Fastlane/Obtainium metadata, SHA-256 verified updates, update badge, auto-check option)
+
+> Localization / haptic pattern presets were intentionally left out of this cycle.
 
 ## [1.1.0] — 2026-12-16
 

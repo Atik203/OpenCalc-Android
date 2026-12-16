@@ -179,6 +179,7 @@ The public download page lives in `site/` and is deployed on Vercel: **https://o
 
 ## Repository docs
 
+- [ROADMAP.md](ROADMAP.md) — planned releases v1.2.0 → v1.8.0 (7 features)
 - [CHANGELOG.md](CHANGELOG.md) — release history
 - [CONTRIBUTING.md](CONTRIBUTING.md) — setup, guidelines and the 11-model test checklist
 - [SECURITY.md](SECURITY.md) — security model, updater hardening, how to verify a release APK
