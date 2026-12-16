@@ -1,0 +1,5 @@
+OpenCalc 1.7.0 (versionCode 8)
+
+- New home-screen calculator widget (4x2, resizable down to 3x2): expression/result display, 20-key keypad, chained arithmetic, percent, sign, repeated equals, divide-by-zero recovery, and per-widget state that survives restarts. Tap the display to open the app.
+- The widget follows the Midnight, OLED Black and Light themes.
+- New monochrome (Material You) launcher icon layer for Android 13+ themed home screens.

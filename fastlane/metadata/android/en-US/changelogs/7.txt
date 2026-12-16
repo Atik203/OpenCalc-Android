@@ -1,0 +1,5 @@
+OpenCalc 1.6.0 (versionCode 7)
+
+- New Settings backup and restore: save a full opencalc-backup-v1 JSON file via Android's document picker or copy it as text; restore from file with strict validation and Replace or Merge options.
+- New per-model memory ("Remember settings per calculator"): each calculator keeps its own angle, contrast, number format, output mode and related preferences, restored on model switch and relaunch.
+- New Reset per-model preferences row; unknown/future settings keys are preserved across saves and backups.

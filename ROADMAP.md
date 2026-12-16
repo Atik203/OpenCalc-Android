@@ -16,7 +16,7 @@ v1.1.0) and the landing page, with no Play Store involved.
 | **v1.5.0** ✅ | 6 | Long-press CASI⚙ quick model switcher | Native JS + mini sheet | S |
 | **v1.6.0** ✅ | 7 | Settings backup / restore + per-model memory | Native plugin + JS | M–L |
 | **v1.7.0** ✅ | 8 | Monochrome themed icon + home-screen calculator widget | Android resources + Java | L |
-| **v1.8.0** | 9 | Distribution & update polish (Fastlane/Obtainium metadata, SHA-256 verified updates, update badge, auto-check option) | Metadata + scripts + native | M |
+| **v1.8.0** ✅ | 9 | Distribution & update polish (Fastlane/Obtainium metadata, SHA-256 verified updates, update badge, auto-check option) | Metadata + scripts + native | M |
 
 **Release rules (every version):**
 
@@ -274,7 +274,14 @@ authentic calculator hardware colours.
 
 ---
 
-## v1.8.0 — Distribution & Update Polish
+## v1.8.0 — Distribution & Update Polish — ✅ Shipped (versionCode 9)
+
+> **Delivered:** SHA-256 verified downloads in `AppUpdaterPlugin` + JS digest gating and Verified
+> download badge, auto-check toggle with 24 h cache, Last checked / channel info, gold update dot on
+> the gear and Updates heading, safe markdown What's new view, Skip/Unskip + Remind me later,
+> Fastlane metadata tree (title/short/full descriptions, changelogs 3–9, 1080 px screenshots),
+> `scripts/bump-version.mjs` (used to ship this release), Obtainium docs + site pill. **All 7 roadmap
+> releases v1.2.0–v1.8.0 are now shipped.**
 
 **Goal:** make installation and future updates effortless across GitHub, Obtainium and F-Droid-style
 catalogs.

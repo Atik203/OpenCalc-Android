@@ -6,11 +6,76 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-### Planned - see [ROADMAP.md](ROADMAP.md)
+No features are currently planned for the next minor release. The v1.2.0 – v1.8.0 roadmap is complete;
+see the backlog in [ROADMAP.md](ROADMAP.md) (localization / haptic pattern presets, iOS, etc.).
 
-- **v1.8.0** — Distribution & update polish (Fastlane/Obtainium metadata, SHA-256 verified updates, update badge, auto-check option)
+## [1.8.0] - 2026-12-16
 
-> Localization / haptic pattern presets were intentionally left out of this cycle.
+### Added
+
+- **SHA-256 verified in-app updates**:
+  - JS reads the GitHub Release asset `digest` (`sha256:…`, normalized to lowercase hex) together with
+    the stable `OpenCalc-<version>-release.apk` asset and passes the expected hash to
+    `AppUpdaterPlugin.downloadAndInstall`.
+  - Native download hashes the APK with `MessageDigest` while streaming, compares with
+    `MessageDigest.isEqual`, deletes the temp file **and** any cached APK on mismatch, and rejects
+    with a clear checksum error. Only a verified APK is renamed and handed to Android's installer
+    (`{ ok: true, bytes, verified: true }`).
+  - Releases without a valid digest are never downloaded/installed (button disabled + clear
+    explanation). The update card shows a **Verified download** badge only after native verification
+    succeeds.
+- **Update experience**:
+  - **Check for updates automatically** toggle (default on, once per 24 h, cached `lastUpdateCheck`
+    persisted in settings; background failures are silent/offline-safe; manual **Check** ignores the
+    cache and gives explicit feedback).
+  - Settings → Updates now shows **Last checked** (relative/localized), **Channel: GitHub latest**,
+    and the auto-check toggle.
+  - Tiny gold **update dot** on the CASI⚙ gear (pure CSS `::after`, never changes the SVG, letterform
+    or brand colour) and a matching dot in the Settings → Updates heading, shown only when
+    `latest > current`, not skipped and not snoozed.
+  - **What's new** in-sheet view renders full release notes through a DOM-only markdown-ish renderer
+    (headings, bullet/numbered lists, fenced/inline code, bold/italic, blockquotes, rules, http/https
+    links only; 20k char cap; raw HTML never injected) with back to Settings via button, Esc or
+    Android back.
+  - **Skip this version** persists `skippedVersion`; skipped versions are not offered and show a
+    compact "vX.Y.Z skipped" row with **Unskip**. **Remind me later** clears the dot for the current
+    session (`updateSnoozeVersion`, not persisted).
+  - `normalizeSettings` preserves unknown/future keys and validates `autoUpdateCheck`,
+    `lastUpdateCheck`, `skippedVersion`.
+- **Distribution & metadata**:
+  - Fastlane metadata tree `fastlane/metadata/android/en-US/`: `title.txt` (≤30 chars),
+    `short_description.txt` (≤80), `full_description.txt` (≤4000, credits + CASIO disclaimer),
+    changelogs for versionCodes 3–9 and four 1080 px phone screenshots (`images/phoneScreenshots/01..04.png`,
+    generated from the site screenshots via `sharp` in `scripts/site-assets.mjs`).
+  - `scripts/bump-version.mjs <x.y.z>` (`--dry-run`, `--root`) updates `package.json`,
+    `package-lock.json`, `android/app/build.gradle` (`versionCode + 1`, `versionName`) and the
+    `mobile/native.js` fallback version, adds the next Fastlane changelog stub and prints the release
+    checklist. Also includes internal integration helpers for alternate project roots.
+  - README **Install with Obtainium** and **Release metadata for catalogues** sections (no F-Droid
+    inclusion claim) and a new **Obtainium** pill/note on the landing site pointing to
+    `https://github.com/Atik203/OpenCalc-Android`.
+- Update-related surfaces (verified badge, What's new markdown, footer) are theme-aware across
+  Midnight, OLED Black and Light.
+
+### Changed
+
+- The in-app updater prefers the stable release asset name, blocks install when the digest is
+  missing, shows "Update verification failed" on checksum errors and keeps the old release URL
+  allowlist/redirect restrictions unchanged.
+- Update card layout: full-width primary **Install update** button above wrapping **What's new**,
+  **Remind me later** and **Skip this version** secondary buttons; `Settings → Updates` no longer
+  uses the old 10-minute check throttle.
+- **Roadmap cycle complete**: v1.2.0 → v1.8.0 all shipped (versionCodes 3 → 9).
+- Version bumped to **1.8.0** (versionCode 9).
+
+### Fixed
+
+- Unverified or tampered APKs are never installed; checksum mismatch cleans up both the temporary
+  download and any cached update APK.
+- Background auto-checks no longer surface offline/network errors or toast spam; only manual checks
+  report failures.
+- Release notes cannot inject raw HTML or scripts (DOM-only markdown renderer, `javascript:` links
+  rendered as plain text, only http/https links become anchors).
 
 ## [1.7.0] - 2026-12-16
 

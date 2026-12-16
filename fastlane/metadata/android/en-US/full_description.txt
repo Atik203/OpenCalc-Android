@@ -7,7 +7,13 @@ NATIVE HAPTICS
 A custom Android haptic engine plays amplitude-scaled waveform pulses tuned for calculator keys. Regular keys click, ON/AC feel heavier, SHIFT/ALPHA and arrows tick, confirming a result uses Android's CONFIRM feedback and errors use REJECT. Choose from five strength levels, turn haptics off, or keep keyboard haptics for physical and Bluetooth keyboards.
 
 SETTINGS INSIDE THE WORDMARK
-The final "O" of the CASIO wordmark is a solid settings cog that inherits the brand colour and finish of every model and edition. Tap it to open the settings sheet: calculator model and colour edition, haptic feedback and strength, keyboard haptics, sound effects, immersive full screen, remembering your calculator and history, and storage usage with a two-tap data reset.
+The final "O" of the CASIO wordmark is a solid settings cog that inherits each model's brand colour and finish. Tap it for themes (Midnight, OLED Black, Light), keep screen awake, immersive mode, haptics, sound, per-model memory, JSON backup/restore and data reset. Long-press it for a quick model/edition switcher.
+
+SHARE ANY RESULT
+Long-press the LCD for Copy result, Copy expression and Share result - exact on-screen values including fractions, complex numbers and base-N results - shared as plain text. History rows can also be shared.
+
+HOME-SCREEN WIDGET AND THEMED ICON
+Add the 4x2 resizable calculator widget (down to 3x2) for chained arithmetic, percent and sign without opening the app; it follows the app themes and remembers its state. Android 13+ monochrome launcher icons are supported.
 
 HISTORY BROWSER
 Open Settings > Storage > Browse to see recent calculations newest first. Search expressions and results live, tap an entry to replay it exactly like the built-in history recall, insert a result as Ans, copy a result, delete entries or clear everything with a two-tap confirmation. The system keyboard appears only while the history search field is focused.

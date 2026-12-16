@@ -1,0 +1,6 @@
+OpenCalc 1.4.0 (versionCode 5)
+
+- New App Themes under Settings > Display > Appearance: Midnight, OLED Black (pure black AMOLED chrome) and Light, with live preview swatches. Calculator hardware colours stay unchanged.
+- New Keep screen awake toggle.
+- System bar icons follow the selected theme and stay consistent with Immersive full screen.
+- Settings sheet, history browser, result actions, update cards and toasts are theme-aware.

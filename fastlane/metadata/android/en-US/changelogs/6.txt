@@ -1,0 +1,5 @@
+OpenCalc 1.5.0 (versionCode 6)
+
+- New quick model switcher: long-press the CASI gear to open a compact mini-sheet with 2x2 model chips and edition colour swatches; switch instantly and stay open until Done, outside tap, Esc or back.
+- Normal tap on the gear still opens full Settings.
+- New "Quick model switch" toggle in Settings > Feedback; the mini-sheet follows all three app themes.

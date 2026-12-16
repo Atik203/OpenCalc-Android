@@ -49,7 +49,15 @@ works on its own — original web design by
     it) and **Keep screen awake** (`FLAG_KEEP_SCREEN_ON` via `ChromePlugin`). System bar icon style
     follows the theme (`SystemBars` LIGHT/DARK).
   - **About**.
-- **In-app GitHub updater** — Settings → **Updates** shows the installed version & build (read natively from PackageManager) and checks the latest [GitHub Release](https://github.com/Atik203/OpenCalc-Android/releases) when Settings opens (or on tapping *Check*; offline-safe). If a newer signed release exists it shows the release notes + size and an **Install update** button: the AppUpdater plugin downloads the APK over HTTPS (only URLs under https://github.com/Atik203/OpenCalc-Android/releases/download/, redirects restricted to GitHub hosts) with live progress, then opens Android's package installer via the app's FileProvider (with an *Install unknown apps* hint if the permission is missing). No Play Store needed.\n- **History Browser (v1.2.0)** — **Settings → Storage → Browse** opens a searchable history screen:
+- **In-app GitHub updater** — Settings → **Updates** shows the installed version & build (read natively from PackageManager) and checks the latest [GitHub Release](https://github.com/Atik203/OpenCalc-Android/releases) when Settings opens (or on tapping *Check*; offline-safe). If a newer signed release exists it shows the release notes + size and an **Install update** button: the AppUpdater plugin downloads the APK over HTTPS (only URLs under https://github.com/Atik203/OpenCalc-Android/releases/download/, redirects restricted to GitHub hosts) with live progress, then opens Android's package installer via the app's FileProvider (with an *Install unknown apps* hint if the permission is missing). No Play Store needed.\n- **Verified updates & distribution polish (v1.8.0)** — the updater now verifies the GitHub Release
+  asset's SHA-256 `digest` natively while downloading and only opens Android's installer after a
+  match (missing digests block installs; the card shows a *Verified download* badge). Settings →
+  Updates adds an automatic daily check toggle (24 h cache, offline-safe), *Last checked* time,
+  *Channel: GitHub latest*, a gold update dot on the CASI⚙ gear and Updates heading, a safe
+  markdown **What's new** view, **Skip this version / Unskip**, and **Remind me later**. Fastlane
+  metadata (title, descriptions, changelogs, 1080 px screenshots) and `scripts/bump-version.mjs` are
+  included; README and the website document **Obtainium**.
+- **History Browser (v1.2.0)** — **Settings → Storage → Browse** opens a searchable history screen:
   newest-first entries with expression, formatted result, angle/base chips; tap to replay exactly
   like the built-in ▲ recall, **Ans** to insert the result as current `Ans`, **Copy** (toast +
   confirm haptic), **Delete** per row, two-tap **Clear all**, empty & no-match states. Search shows

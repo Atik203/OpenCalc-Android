@@ -1,0 +1,5 @@
+OpenCalc 1.3.0 (versionCode 4)
+
+- New Share / Copy Result: long-press the LCD for Copy result, Copy expression and Share result (plain text through Android's share sheet). Copies exact on-screen values including fractions, complex numbers and base-N results.
+- History rows now include Share and reuse the same Copy/Share actions with toast + confirm haptic.
+- Dismiss with outside tap, back or Esc; calculator keys are blocked while the result bar is open.

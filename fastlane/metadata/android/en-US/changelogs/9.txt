@@ -1,0 +1,6 @@
+OpenCalc 1.8.0 (versionCode 9)
+
+- In-app updates are now SHA-256 verified: the downloaded APK must match the GitHub Release asset digest before Android's installer opens; unverified downloads are blocked.
+- New automatic daily update check toggle (once per 24 h), Last checked time, Channel info, "Verified download" badge, Skip this version / Unskip, Remind me later, and a What's new release-notes view.
+- Subtle gold update dot on the CASI gear and Updates heading when a newer version is available.
+- Distribution polish: Obtainium instructions on the website and README, Fastlane metadata (descriptions, changelogs, screenshots), and a version bump script.
