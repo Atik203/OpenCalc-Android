@@ -87,8 +87,14 @@ Screenshots or a short screen recording in the PR are very helpful.
 - Link the related issue (`Fixes #123`).
 - PRs must pass the Android CI workflow (debug build + R8 release build).
 
+## Release notes (maintainers)
+
+GitHub Release notes contain: a Download table (release + debug APK, size), What's new, Under the
+hood (optional), SHA-256 hashes and Verified. Keep them focused — do **not** add Roadmap or Credits
+sections; attribution lives in README / NOTICE. See [ROADMAP.md](ROADMAP.md) for release rules.
+
 ## Attribution
 
-Contributors are credited through the git history and release notes. The original web app design is
+Contributors are credited through the git history. The original web app design is
 by [Azizul Haque Nafis](https://github.com/azizulhaquenafis); product design reference is CASIO's
 official calculators and ClassWiz Emulator (see [NOTICE.md](NOTICE.md)).
