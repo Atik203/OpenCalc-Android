@@ -1,0 +1,252 @@
+/* ==========================================================================
+   20. Larger shell text (v2.1.0)
+   Settings -> Display -> Larger settings text. Scales shell UI type only
+   (settings sheet, history, quick switch, result bar, update/backup cards,
+   What's new, toasts, tips). Calculator hardware (key faces, legends, LCD)
+   is never selected here.
+   ========================================================================== */
+
+html {
+  --oc-text-scale: 1;
+}
+
+html[data-oc-text="large"] {
+  --oc-text-scale: 1.16;
+}
+
+/* ---- Settings sheet + shared controls ---- */
+
+.oc-sheet-head h2 {
+  font-size: calc(19px * var(--oc-text-scale));
+}
+
+.oc-sheet-sub {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-sec-title {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-row-label {
+  font-size: calc(14px * var(--oc-text-scale));
+}
+
+.oc-row-desc {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-value {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-scale {
+  font-size: calc(10.5px * var(--oc-text-scale));
+}
+
+.oc-model strong {
+  font-size: calc(13px * var(--oc-text-scale));
+}
+
+.oc-model small {
+  font-size: calc(10.5px * var(--oc-text-scale));
+}
+
+.oc-edition-text strong {
+  font-size: calc(13px * var(--oc-text-scale));
+}
+
+.oc-edition-text small {
+  font-size: calc(10.5px * var(--oc-text-scale));
+}
+
+.oc-btn {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-btn-primary {
+  font-size: calc(13px * var(--oc-text-scale));
+}
+
+.oc-update-head strong {
+  font-size: calc(14px * var(--oc-text-scale));
+}
+
+.oc-update-meta,
+.oc-update-notes,
+.oc-update-hint {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-update-foot,
+.oc-update-verified {
+  font-size: calc(10.5px * var(--oc-text-scale));
+}
+
+.oc-update-secondary .oc-btn {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-theme-opt-label {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+/* ---- Backup / restore card ---- */
+
+.oc-restore-head strong {
+  font-size: calc(14px * var(--oc-text-scale));
+}
+
+.oc-restore-meta {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-restore-row,
+.oc-restore-row strong {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-restore-explain {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-restore-actions .oc-btn-primary {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+/* ---- What's new release notes ---- */
+
+.oc-md {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-md-h1 {
+  font-size: calc(16px * var(--oc-text-scale));
+}
+
+.oc-md-h2 {
+  font-size: calc(14px * var(--oc-text-scale));
+}
+
+.oc-md-h3 {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-md-h4 {
+  font-size: calc(12px * var(--oc-text-scale));
+}
+
+.oc-md-pre {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-whatsnew-foot {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+/* ---- History browser ---- */
+
+.oc-history-input {
+  font-size: calc(16px * var(--oc-text-scale));
+}
+
+.oc-history-meta {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-history-hint {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-history-foot .oc-btn {
+  font-size: calc(12px * var(--oc-text-scale));
+}
+
+.oc-hist-expr {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-hist-result {
+  font-size: calc(17px * var(--oc-text-scale));
+}
+
+.oc-chip {
+  font-size: calc(9.5px * var(--oc-text-scale));
+}
+
+.oc-hist-act {
+  font-size: calc(9.5px * var(--oc-text-scale));
+}
+
+.oc-hist-empty strong {
+  font-size: calc(15px * var(--oc-text-scale));
+}
+
+.oc-hist-empty span {
+  font-size: calc(12px * var(--oc-text-scale));
+}
+
+/* ---- Toast ---- */
+
+.oc-toast {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+/* ---- Result bar ---- */
+
+.oc-result-title {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-result-preview {
+  font-size: calc(13px * var(--oc-text-scale));
+}
+
+.oc-result-action {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+/* ---- Quick switch mini-sheet ---- */
+
+.oc-quick-head h2 {
+  font-size: calc(17px * var(--oc-text-scale));
+}
+
+.oc-quick-sub {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-quick-done {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-quick-model strong {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-quick-model small {
+  font-size: calc(10px * var(--oc-text-scale));
+}
+
+.oc-quick-label {
+  font-size: calc(10.5px * var(--oc-text-scale));
+}
+
+.oc-quick-ed-name {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-quick-hint {
+  font-size: calc(10.5px * var(--oc-text-scale));
+}
+
+/* ---- Fit guards: let long shell text wrap instead of overflowing ---- */
+
+html[data-oc-text="large"] .oc-row-label,
+html[data-oc-text="large"] .oc-row-desc,
+html[data-oc-text="large"] .oc-restore-row,
+html[data-oc-text="large"] .oc-restore-row strong,
+html[data-oc-text="large"] .oc-md,
+html[data-oc-text="large"] .oc-toast {
+  overflow-wrap: anywhere;
+}

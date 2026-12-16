@@ -28,6 +28,7 @@ import {
   applyImmersive,
   applyKeepAwake,
   applySystemBarsStyle,
+  applyUiTextSize,
   chromeThemeLabel,
 } from "../shell/theme";
 import {
@@ -85,8 +86,14 @@ let modelPrefsTimer = 0;
 
 /* ---------------- Settings rendering ---------------- */
 
-function buildSwitchRow(key: string, label: string, desc: string, hapticKind?: string): HTMLElement {
-  const on = !!settings[key];
+function buildSwitchRow(
+  key: string,
+  label: string,
+  desc: string,
+  hapticKind?: string,
+  checked?: boolean
+): HTMLElement {
+  const on = checked === undefined ? !!settings[key] : checked;
   const row = el("div", "oc-row");
   const text = el("div", "oc-row-text");
   text.append(el("span", "oc-row-label", label), el("span", "oc-row-desc", desc));
@@ -626,6 +633,15 @@ export function renderSettings(): void {
   const dGroup = el("div", "oc-group");
   dGroup.append(buildAppearanceRow());
   dGroup.append(
+    buildSwitchRow(
+      "uiTextSize",
+      "Larger settings text",
+      "Scale Settings, history, sheets and toasts (calculator keys stay the same)",
+      "tick",
+      settings.uiTextSize === "large"
+    )
+  );
+  dGroup.append(
     buildSwitchRow("immersive", "Immersive full screen", "Hide the status bar while calculating", "tick")
   );
   dGroup.append(
@@ -881,6 +897,13 @@ function selectChromeTheme(id: string | undefined): void {
 
 function toggleSetting(key: string): void {
   if (!(key in settings)) return;
+  if (key === "uiTextSize") {
+    settings.uiTextSize = settings.uiTextSize === "large" ? "normal" : "large";
+    saveSettings();
+    applyUiTextSize();
+    renderSettings();
+    return;
+  }
   const next = !settings[key];
   settings[key] = next;
 

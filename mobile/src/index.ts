@@ -21,6 +21,7 @@ import {
   applyChromeTheme,
   applyImmersive,
   applyKeepAwake,
+  applyUiTextSize,
   installWidgetThemeSync,
   maybeSyncWidgetTheme,
   requestWebWakeLock,
@@ -181,6 +182,7 @@ function boot(): void {
 // --- Shell initialization (preserves the original top-level boot order) ---
 
 applyChromeTheme();
+applyUiTextSize();
 installWidgetThemeSync();
 setSettingsSavedHook(maybeSyncWidgetTheme);
 
