@@ -5,12 +5,16 @@ on:
     branches: [main]
     paths-ignore:
       - "site/**"
+      - "e2e/**"
+      - "playwright.config.ts"
       - "**.md"
       - "LICENSE"
   pull_request:
     branches: [main]
     paths-ignore:
       - "site/**"
+      - "e2e/**"
+      - "playwright.config.ts"
       - "**.md"
       - "LICENSE"
   workflow_dispatch:

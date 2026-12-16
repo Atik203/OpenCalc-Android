@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import {
   SHELL_URL,
   closeSettings,
@@ -16,6 +18,10 @@ import {
   seedSettings,
   trackPageErrors,
 } from "./helpers";
+
+const APP_VERSION = (
+  JSON.parse(readFileSync(resolve(process.cwd(), "package.json"), "utf8")) as { version: string }
+).version;
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -46,9 +52,9 @@ test.describe("web shell (/web/index.html)", () => {
     await expect(page.locator("#oc-sheet-close")).toHaveAttribute("aria-label", "Close settings");
     await expect(page.locator("#oc-history-back")).toBeHidden();
 
-    // Version labels (web mode falls back to __OC_APP_VERSION__).
-    await expect(page.locator("#oc-sheet")).toContainText("v2.0.0 · Channel: GitHub latest");
-    await expect(page.locator("#oc-sheet")).toContainText("OpenCalc 991-EX · v2.0.0");
+    // Version labels (web mode falls back to __OC_APP_VERSION__ from package.json).
+    await expect(page.locator("#oc-sheet")).toContainText(`v${APP_VERSION} · Channel: GitHub latest`);
+    await expect(page.locator("#oc-sheet")).toContainText(`OpenCalc 991-EX · v${APP_VERSION}`);
     await expect(page.locator("#oc-sheet")).toContainText("You're up to date");
 
     // Section headings and row coverage (20 original rows + new Display/About rows).
@@ -227,7 +233,7 @@ test.describe("web shell (/web/index.html)", () => {
     expect(filePath).toBeTruthy();
     const backup = JSON.parse(await readFile(filePath as string, "utf8"));
     expect(backup.format).toBe("opencalc-backup-v1");
-    expect(backup.appVersion).toBe("2.0.0");
+    expect(backup.appVersion).toBe(APP_VERSION);
     expect(typeof backup.exportedAt).toBe("string");
     expect(backup.settings.tipsSeen).toBe(true);
     expect(backup.settings.uiTextSize).toBe("normal");
