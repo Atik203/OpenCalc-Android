@@ -1,6 +1,6 @@
 // Assembles the app's web layer in ./www without touching the original web app.
 //   OpenCalc 991-EX.html  +  mobile/native.css  +  mobile/native.js  ->  www/
-// It also builds the standalone hosted web edition at site/web/index.html
+// It also builds the standalone hosted web edition at site/public/web/index.html
 // (same sources, CSS + JS inlined) so the website demo runs our updated shell.
 // The original single-file web app stays fully self-contained and unchanged.
 import { createHash } from "node:crypto";
@@ -12,7 +12,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sourceFile = resolve(root, "OpenCalc 991-EX.html");
 const mobileDir = resolve(root, "mobile");
 const outDir = resolve(root, "www");
-const siteWebDir = resolve(root, "site", "web");
+const siteWebDir = resolve(root, "site", "public", "web");
 
 mkdirSync(outDir, { recursive: true });
 mkdirSync(siteWebDir, { recursive: true });
@@ -68,5 +68,5 @@ webHtml = webHtml.replace(
 writeFileSync(resolve(siteWebDir, "index.html"), webHtml);
 
 console.log(
-  `Built www/index.html and site/web/index.html from OpenCalc 991-EX.html (native.css v${cssVersion}, native.js v${jsVersion})`
+  `Built www/index.html and site/public/web/index.html from OpenCalc 991-EX.html (native.css v${cssVersion}, native.js v${jsVersion})`
 );
