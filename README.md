@@ -34,8 +34,11 @@ works on its own — original web design by
     error beep, also wrapped at the JS level).
   - **Storage** — Remember calculator & edition (persisted across launches, including the edition
     last used per model), Remember history, Clear history, app-data size and two-tap Reset.
-  - **Display** — Immersive full screen (hides the status bar; calculator fills the safe area
-    without letting the notification/cutout zone cover it).
+  - **Display** — **Appearance** (Midnight, OLED Black, Light live preview swatches; only app
+    chrome changes, calculator hardware colours stay authentic), Immersive full screen (hides the
+    status bar; calculator fills the safe area without letting the notification/cutout zone cover
+    it) and **Keep screen awake** (`FLAG_KEEP_SCREEN_ON` via `ChromePlugin`). System bar icon style
+    follows the theme (`SystemBars` LIGHT/DARK).
   - **About**.
 - **In-app GitHub updater** — Settings → **Updates** shows the installed version & build (read natively from PackageManager) and checks the latest [GitHub Release](https://github.com/Atik203/OpenCalc-Android/releases) when Settings opens (or on tapping *Check*; offline-safe). If a newer signed release exists it shows the release notes + size and an **Install update** button: the AppUpdater plugin downloads the APK over HTTPS (only URLs under https://github.com/Atik203/OpenCalc-Android/releases/download/, redirects restricted to GitHub hosts) with live progress, then opens Android's package installer via the app's FileProvider (with an *Install unknown apps* hint if the permission is missing). No Play Store needed.\n- **History Browser (v1.2.0)** — **Settings → Storage → Browse** opens a searchable history screen:
   newest-first entries with expression, formatted result, angle/base chips; tap to replay exactly

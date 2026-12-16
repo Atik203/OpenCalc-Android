@@ -12,7 +12,7 @@ v1.1.0) and the landing page, with no Play Store involved.
 | --- | --- | --- | --- | --- |
 | **v1.2.0** ✅ | 3 | History Browser - search, tap to reuse, delete entries | Native JS + sheet UI | M |
 | **v1.3.0** ✅ | 4 | Share / copy result — native share sheet + long-press LCD | Native plugin + JS | S |
-| **v1.4.0** | 5 | App themes (OLED Black, Light) + Keep screen awake | CSS tokens + native flag | M |
+| **v1.4.0** ✅ | 5 | App themes (OLED Black, Light) + Keep screen awake | CSS tokens + native flag | M |
 | **v1.5.0** | 6 | Long-press CASI⚙ quick model switcher | Native JS + mini sheet | S |
 | **v1.6.0** | 7 | Settings backup / restore + per-model memory | Native plugin + JS | M–L |
 | **v1.7.0** | 8 | Monochrome themed icon + home-screen calculator widget | Android resources + Java | L |
@@ -108,7 +108,12 @@ v1.1.0) and the landing page, with no Play Store involved.
 
 ---
 
-## v1.4.0 — App Themes (OLED Black, Light) + Keep Screen Awake
+## v1.4.0 — App Themes (OLED Black, Light) + Keep Screen Awake — ✅ Shipped (versionCode 5)
+
+> **Delivered:** `chromeTheme` (Midnight / OLED Black / Light) with preview swatches in
+> Settings → Display → Appearance, `--oc-*` semantic tokens + OLED/light overrides, `SystemBars`
+> style sync with Immersive, `ChromePlugin.setKeepAwake` (`FLAG_KEEP_SCREEN_ON`), theme-aware
+> v1.3 result bar, verified 11/11 hardware colour invariance and contrast ≥ 4.5:1.
 
 **Goal:** let the app chrome match preference and save AMOLED battery, without touching the
 authentic calculator hardware colours.

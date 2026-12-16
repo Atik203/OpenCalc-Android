@@ -8,13 +8,44 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Planned - see [ROADMAP.md](ROADMAP.md)
 
-- **v1.4.0** — App themes (OLED Black, Light) + Keep screen awake
 - **v1.5.0** — Long-press CASI⚙ quick model switcher
 - **v1.6.0** — Settings backup / restore + per-model memory
 - **v1.7.0** — Monochrome themed icon + home-screen calculator widget
 - **v1.8.0** — Distribution & update polish (Fastlane/Obtainium metadata, SHA-256 verified updates, update badge, auto-check option)
 
 > Localization / haptic pattern presets were intentionally left out of this cycle.
+
+## [1.4.0] - 2026-12-16
+
+### Added
+
+- **App themes** under **Settings → Display → Appearance**: three live preview swatches —
+  - **Midnight** (default, the existing look),
+  - **OLED Black** (pure `#000000` page/sheet, decorative orbs/blueprint hidden, neutral hairlines,
+    no decorative gradients),
+  - **Light** (soft `#eef1f7` daylight background with light blueprint, light sheet with dark text
+    and adjusted switches/sliders/inputs/buttons/cards/history rows/toasts; all text/control pairs
+    ≥ 4.5:1 contrast).
+  Theme is applied to `html[data-oc-theme]` before first paint, persisted in settings, updates
+  `<meta name="theme-color">`, and only changes app chrome — calculator hardware colours stay
+  untouched across all 11 model × edition combinations.
+- **Keep screen awake** toggle in Settings → Display (`FLAG_KEEP_SCREEN_ON` via the new native
+  `ChromePlugin.setKeepAwake`, registered in `MainActivity`; applied at boot, on toggle and after
+  reset).
+- New native **`ChromePlugin`** (Java): `setKeepAwake({ enabled })`, null-activity safe and always
+  resolves a JSON object.
+
+### Changed
+
+- Status/navigation bar icon style follows the active theme through Capacitor's built-in
+  `SystemBars.setStyle` (`LIGHT` for the light theme, `DARK` for Midnight/OLED) and stays in sync
+  with **Immersive full screen** hide/show.
+- Settings sheet, history browser, search fields, update card, switches, sliders, buttons, toasts
+  and chrome backdrop now consume semantic `--oc-*` theme tokens (Midnight values mirror the
+  previous palette).
+- **v1.3.0 surfaces** (result action bar, preview, buttons, backdrop) are theme-aware and follow
+  the selected palette.
+- Version bumped to 1.4.0 (versionCode 5).
 
 ## [1.3.0] - 2026-12-16
 
