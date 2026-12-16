@@ -1,0 +1,7 @@
+OpenCalc 2.1.0 (versionCode 11)
+
+- One-time Tips & gestures card (reopen from Settings > About): tap CASI gear for settings, long-press it for Quick switch, long-press the LCD to copy/share results.
+- Accessibility: TalkBack labels and switch/slider states, polite live region announces results and errors, and toast announcements.
+- New Display option "Larger settings text" scales the settings, history, quick switch and update UI only (all themes); calculator key faces stay authentic.
+- Bouncy press animations for calculator keys and shell controls, automatically disabled when Reduce motion is on.
+- Under the hood: first Playwright E2E suite in CI covering web/native-mock flows, the 11 model x edition layout matrix and site smoke checks.

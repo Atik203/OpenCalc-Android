@@ -9534,6 +9534,695 @@ html[data-oc-theme] .oc-whatsnew-foot {
   border-top-color: var(--oc-head-border);
   color: var(--oc-sub);
 }
+/* ==========================================================================
+   18. Tips & gestures (v2.1.0)
+   One-time, theme-aware modal card explaining the three shell gestures.
+   Sits above the Settings / Quick / Result overlays and below toasts.
+   ========================================================================== */
+
+.oc-tips-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--oc-backdrop-bg, rgba(4, 7, 12, 0.66));
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  backdrop-filter: blur(8px) saturate(120%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.oc-tips-backdrop.oc-show {
+  opacity: 1;
+}
+
+.oc-tips-backdrop[hidden],
+.oc-tips[hidden] {
+  display: none;
+}
+
+.oc-tips {
+  position: fixed;
+  z-index: 91;
+  left: 50%;
+  top: 50%;
+  width: min(410px, calc(100vw - 28px));
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 20px 18px;
+  color: var(--oc-sheet-text, #eef2f8);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  background: var(--oc-sheet-bg, linear-gradient(180deg, #19202d 0%, #0e131c 100%));
+  border: 1px solid var(--oc-sheet-border, rgba(255, 255, 255, 0.12));
+  border-radius: 24px;
+  box-shadow: 0 26px 64px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transform: translate(-50%, -46%) scale(0.96);
+  opacity: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  outline: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.oc-tips.oc-show {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+
+html[data-oc-theme="oled"] .oc-tips {
+  box-shadow: 0 26px 64px -18px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html[data-oc-theme="light"] .oc-tips {
+  box-shadow: 0 26px 64px -20px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.oc-tips-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.oc-tips-badge {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 1px solid var(--oc-icon-border, rgba(255, 255, 255, 0.14));
+  background: var(--oc-icon-bg, rgba(255, 255, 255, 0.07));
+  color: var(--oc-value, #7fb0ff);
+}
+
+.oc-tips-badge svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.oc-tips-head-text {
+  min-width: 0;
+}
+
+.oc-tips-head h2 {
+  margin: 0;
+  font-size: calc(19px * var(--oc-text-scale, 1));
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: var(--oc-title, #f6f8fc);
+}
+
+.oc-tips-sub {
+  margin: 3px 0 0;
+  font-size: calc(12px * var(--oc-text-scale, 1));
+  line-height: 1.4;
+  font-weight: 550;
+  color: var(--oc-sub, #8b9ab2);
+}
+
+.oc-tips-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.oc-tips-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--oc-group-border, rgba(255, 255, 255, 0.075));
+  background: var(--oc-group-bg, rgba(255, 255, 255, 0.045));
+}
+
+.oc-tips-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--oc-icon-border, rgba(255, 255, 255, 0.14));
+  background: var(--oc-icon-bg, rgba(255, 255, 255, 0.07));
+  color: var(--oc-value, #7fb0ff);
+}
+
+.oc-tips-icon svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+}
+
+.oc-tips-item-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.oc-tips-item-text strong {
+  font-size: calc(13.5px * var(--oc-text-scale, 1));
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--oc-label, #f2f5fa);
+  overflow-wrap: anywhere;
+}
+
+.oc-tips-item-text span {
+  font-size: calc(12px * var(--oc-text-scale, 1));
+  line-height: 1.45;
+  color: var(--oc-desc, #93a2b8);
+  overflow-wrap: anywhere;
+}
+
+.oc-tips .oc-tips-got-it {
+  align-self: stretch;
+  justify-content: center;
+  text-align: center;
+  min-height: 44px;
+  padding: 11px 18px;
+  font-size: calc(13.5px * var(--oc-text-scale, 1));
+}
+
+.oc-tips .oc-tips-got-it:focus-visible {
+  outline: 2px solid var(--oc-value, #7fb0ff);
+  outline-offset: 2px;
+}
+
+@media (max-width: 360px) {
+  .oc-tips {
+    padding: 16px 14px 14px;
+    gap: 13px;
+  }
+
+  .oc-tips-item {
+    padding: 10px;
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-tips,
+  .oc-tips-backdrop {
+    transition: none;
+  }
+}
+/* ==========================================================================
+   19. Accessibility helpers (v2.1.0)
+   Visually hidden live region used for spoken calculation results.
+   ========================================================================== */
+
+.oc-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+/* ==========================================================================
+   20. Larger shell text (v2.1.0)
+   Settings -> Display -> Larger settings text. Scales shell UI type only
+   (settings sheet, history, quick switch, result bar, update/backup cards,
+   What's new, toasts, tips). Calculator hardware (key faces, legends, LCD)
+   is never selected here.
+   ========================================================================== */
+
+html {
+  --oc-text-scale: 1;
+}
+
+html[data-oc-text="large"] {
+  --oc-text-scale: 1.16;
+}
+
+/* ---- Settings sheet + shared controls ---- */
+
+.oc-sheet-head h2 {
+  font-size: calc(19px * var(--oc-text-scale));
+}
+
+.oc-sheet-sub {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-sec-title {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-row-label {
+  font-size: calc(14px * var(--oc-text-scale));
+}
+
+.oc-row-desc {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-value {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-scale {
+  font-size: calc(10.5px * var(--oc-text-scale));
+}
+
+.oc-model strong {
+  font-size: calc(13px * var(--oc-text-scale));
+}
+
+.oc-model small {
+  font-size: calc(10.5px * var(--oc-text-scale));
+}
+
+.oc-edition-text strong {
+  font-size: calc(13px * var(--oc-text-scale));
+}
+
+.oc-edition-text small {
+  font-size: calc(10.5px * var(--oc-text-scale));
+}
+
+.oc-btn {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-btn-primary {
+  font-size: calc(13px * var(--oc-text-scale));
+}
+
+.oc-update-head strong {
+  font-size: calc(14px * var(--oc-text-scale));
+}
+
+.oc-update-meta,
+.oc-update-notes,
+.oc-update-hint {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-update-foot,
+.oc-update-verified {
+  font-size: calc(10.5px * var(--oc-text-scale));
+}
+
+.oc-update-secondary .oc-btn {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-theme-opt-label {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+/* ---- Backup / restore card ---- */
+
+.oc-restore-head strong {
+  font-size: calc(14px * var(--oc-text-scale));
+}
+
+.oc-restore-meta {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-restore-row,
+.oc-restore-row strong {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-restore-explain {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-restore-actions .oc-btn-primary {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+/* ---- What's new release notes ---- */
+
+.oc-md {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-md-h1 {
+  font-size: calc(16px * var(--oc-text-scale));
+}
+
+.oc-md-h2 {
+  font-size: calc(14px * var(--oc-text-scale));
+}
+
+.oc-md-h3 {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-md-h4 {
+  font-size: calc(12px * var(--oc-text-scale));
+}
+
+.oc-md-pre {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-whatsnew-foot {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+/* ---- History browser ---- */
+
+.oc-history-input {
+  font-size: calc(16px * var(--oc-text-scale));
+}
+
+.oc-history-meta {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-history-hint {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-history-foot .oc-btn {
+  font-size: calc(12px * var(--oc-text-scale));
+}
+
+.oc-hist-expr {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-hist-result {
+  font-size: calc(17px * var(--oc-text-scale));
+}
+
+.oc-chip {
+  font-size: calc(9.5px * var(--oc-text-scale));
+}
+
+.oc-hist-act {
+  font-size: calc(9.5px * var(--oc-text-scale));
+}
+
+.oc-hist-empty strong {
+  font-size: calc(15px * var(--oc-text-scale));
+}
+
+.oc-hist-empty span {
+  font-size: calc(12px * var(--oc-text-scale));
+}
+
+/* ---- Toast ---- */
+
+.oc-toast {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+/* ---- Result bar ---- */
+
+.oc-result-title {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-result-preview {
+  font-size: calc(13px * var(--oc-text-scale));
+}
+
+.oc-result-action {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+/* ---- Quick switch mini-sheet ---- */
+
+.oc-quick-head h2 {
+  font-size: calc(17px * var(--oc-text-scale));
+}
+
+.oc-quick-sub {
+  font-size: calc(11px * var(--oc-text-scale));
+}
+
+.oc-quick-done {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-quick-model strong {
+  font-size: calc(12.5px * var(--oc-text-scale));
+}
+
+.oc-quick-model small {
+  font-size: calc(10px * var(--oc-text-scale));
+}
+
+.oc-quick-label {
+  font-size: calc(10.5px * var(--oc-text-scale));
+}
+
+.oc-quick-ed-name {
+  font-size: calc(11.5px * var(--oc-text-scale));
+}
+
+.oc-quick-hint {
+  font-size: calc(10.5px * var(--oc-text-scale));
+}
+
+/* ---- Fit guards: let long shell text wrap instead of overflowing ---- */
+
+html[data-oc-text="large"] .oc-row-label,
+html[data-oc-text="large"] .oc-row-desc,
+html[data-oc-text="large"] .oc-restore-row,
+html[data-oc-text="large"] .oc-restore-row strong,
+html[data-oc-text="large"] .oc-md,
+html[data-oc-text="large"] .oc-toast {
+  overflow-wrap: anywhere;
+}
+/* ==========================================================================
+   21. Motion, bouncy presses & reduced motion (v2.1.0)
+   - Calculator keys: press scale-down + spring-back release (transform only,
+     layout boxes and key-face typography untouched).
+   - Shell controls: subtle :active press scale + spring release transition.
+   - prefers-reduced-motion: no key bounce, no shell animations/transitions.
+   ========================================================================== */
+
+:root {
+  --oc-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --oc-press-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---- Calculator keys (classes toggled by shell/motion.ts) ---------------- */
+
+@keyframes oc-key-bounce-press {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(0.93);
+  }
+}
+
+@keyframes oc-key-bounce-release {
+  0% {
+    transform: scale(0.93);
+  }
+  55% {
+    transform: scale(1.045);
+  }
+  78% {
+    transform: scale(0.985);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+#keypad button[data-key].oc-key-press {
+  animation: oc-key-bounce-press 85ms var(--oc-press-ease) forwards;
+  transform-origin: 50% 50%;
+}
+
+#keypad button[data-key].oc-key-release {
+  animation: oc-key-bounce-release 210ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+  transform-origin: 50% 50%;
+}
+
+/* ---- Shell controls: spring back on release ------------------------------ */
+
+.device-brand .oc-settings-btn {
+  transition: transform 0.22s var(--oc-spring), filter 0.14s ease;
+}
+
+.device-brand .oc-settings-btn:active {
+  transition: transform 0.08s var(--oc-press-ease), filter 0.14s ease;
+}
+
+.oc-icon-btn {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease;
+}
+
+.oc-icon-btn:active {
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease;
+}
+
+.oc-btn {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease;
+}
+
+.oc-btn:active {
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease;
+}
+
+.oc-switch {
+  transition: transform 0.22s var(--oc-spring), background 0.18s ease, border-color 0.18s ease;
+}
+
+.oc-switch:active {
+  transform: scale(0.94);
+  transition: transform 0.08s var(--oc-press-ease), background 0.18s ease, border-color 0.18s ease;
+}
+
+.oc-model,
+.oc-edition,
+.oc-theme-opt {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease, border-color 0.16s ease;
+}
+
+.oc-model:active,
+.oc-edition:active,
+.oc-theme-opt:active {
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease, border-color 0.16s ease;
+}
+
+.oc-quick-model {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease, border-color 0.16s ease;
+}
+
+.oc-quick-model:active {
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease, border-color 0.16s ease;
+}
+
+.oc-quick-edition {
+  transition: transform 0.22s var(--oc-spring), border-color 0.16s ease, background 0.16s ease;
+}
+
+.oc-quick-edition:active {
+  transition: transform 0.08s var(--oc-press-ease), border-color 0.16s ease, background 0.16s ease;
+}
+
+.oc-quick-done {
+  transition: transform 0.22s var(--oc-spring), filter 0.14s ease;
+}
+
+.oc-quick-done:active {
+  transition: transform 0.08s var(--oc-press-ease), filter 0.14s ease;
+}
+
+.oc-result-action {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease;
+}
+
+.oc-result-action:active {
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease;
+}
+
+.oc-hist-main {
+  transition: transform 0.22s var(--oc-spring), background 0.14s ease;
+}
+
+.oc-hist-main:active {
+  transform: scale(0.985);
+  transition: transform 0.08s var(--oc-press-ease), background 0.14s ease;
+}
+
+.oc-hist-act {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease;
+}
+
+.oc-hist-act:active {
+  transform: scale(0.92);
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease;
+}
+
+.oc-history-search-clear {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease;
+}
+
+.oc-history-search-clear:active {
+  transform: scale(0.9);
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease;
+}
+
+/* ---- Reduced motion: no bounce, no shell animation ----------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  #keypad button[data-key],
+  #keypad button[data-key].oc-key-press,
+  #keypad button[data-key].oc-key-release {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  #keypad button[data-key]:active,
+  #keypad button[data-key].oc-key-press,
+  #keypad button[data-key].oc-key-release {
+    transform: none !important;
+  }
+
+  .device-brand .oc-settings-btn,
+  .oc-icon-btn,
+  .oc-btn,
+  .oc-switch,
+  .oc-switch-thumb,
+  .oc-model,
+  .oc-edition,
+  .oc-theme-opt,
+  .oc-quick-sheet,
+  .oc-quick-backdrop,
+  .oc-quick-model,
+  .oc-quick-edition,
+  .oc-quick-done,
+  .oc-result-bar,
+  .oc-result-backdrop,
+  .oc-result-action,
+  .oc-hist-main,
+  .oc-hist-act,
+  .oc-history-search-clear,
+  .oc-sheet,
+  .oc-sheet-backdrop,
+  .oc-toast,
+  .oc-tips,
+  .oc-tips-backdrop,
+  .oc-update-bar > span {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .device-brand .oc-settings-btn:active,
+  .oc-icon-btn:active,
+  .oc-btn:active,
+  .oc-switch:active,
+  .oc-model:active,
+  .oc-edition:active,
+  .oc-theme-opt:active,
+  .oc-quick-model:active,
+  .oc-quick-edition:active,
+  .oc-quick-done:active,
+  .oc-result-action:active,
+  .oc-hist-main:active,
+  .oc-hist-act:active,
+  .oc-history-search-clear:active {
+    transform: none !important;
+  }
+}
 
     </style>
   </head>
@@ -34479,7 +35168,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 </script>
-    <script>window.__OC_APP_VERSION__="2.0.0";window.__OC_UPDATE_REPO__="Atik203/OpenCalc-Android";</script>
+    <script>window.__OC_APP_VERSION__="2.1.0";window.__OC_UPDATE_REPO__="Atik203/OpenCalc-Android";</script>
     <script>
 /*!
  * OpenCalc native shell (Capacitor Android)
@@ -34521,6 +35210,7 @@ THE SOFTWARE.
   var WORKBENCH_KEY = "opencalc-workbench-v1";
   var STRENGTH_LABELS = ["", "Light", "Gentle", "Standard", "Strong", "Max"];
   var CHROME_THEMES = ["midnight", "oled", "light"];
+  var UI_TEXT_SIZES = ["normal", "large"];
   var CHROME_THEME_OPTIONS = [
     { id: "midnight", label: "Midnight" },
     { id: "oled", label: "OLED Black" },
@@ -34908,6 +35598,8 @@ THE SOFTWARE.
     out.autoUpdateCheck = bool(src.autoUpdateCheck, true);
     out.lastUpdateCheck = lastCheck;
     out.skippedVersion = skipped;
+    out.tipsSeen = bool(src.tipsSeen, false);
+    out.uiTextSize = UI_TEXT_SIZES.indexOf(src.uiTextSize) !== -1 ? src.uiTextSize : "normal";
     return out;
   }
 
@@ -35084,6 +35776,7 @@ THE SOFTWARE.
     whatsNewView: false,
     resultBarOpen: false,
     quickSheetOpen: false,
+    tipsOpen: false,
     suppressGearClick: false
   };
   var uiHooks = {
@@ -35102,6 +35795,53 @@ THE SOFTWARE.
   }
   function getSheetBody() {
     return uiState.sheetBody;
+  }
+
+  // mobile/src/ui/a11y.ts
+  var liveEl = null;
+  var lastMessage = "";
+  var replayTimer = 0;
+  function ensureLiveRegion() {
+    if (liveEl && document.contains(liveEl)) return liveEl;
+    let node = document.getElementById("oc-sr-live");
+    if (!node) {
+      node = document.createElement("div");
+      node.id = "oc-sr-live";
+      node.className = "oc-sr-only";
+      node.setAttribute("role", "status");
+      node.setAttribute("aria-live", "polite");
+      node.setAttribute("aria-atomic", "true");
+      document.body.append(node);
+    }
+    liveEl = node;
+    return node;
+  }
+  function initA11y() {
+    ensureLiveRegion();
+  }
+  function announce(message) {
+    const text = String(message == null ? "" : message).trim();
+    if (!text) return;
+    const node = ensureLiveRegion();
+    clearTimeout(replayTimer);
+    if (text === lastMessage) {
+      node.textContent = "";
+      replayTimer = window.setTimeout(function() {
+        node.textContent = text;
+      }, 40);
+    } else {
+      node.textContent = text;
+    }
+    lastMessage = text;
+  }
+  function announceResult(resultText) {
+    const value = String(resultText == null ? "" : resultText).trim();
+    if (!value) return;
+    announce("Result: " + value);
+  }
+  function announceError(errorText2) {
+    const value = String(errorText2 == null ? "" : errorText2).trim() || "Error";
+    announce("Error: " + value);
   }
 
   // mobile/src/shell/haptics.ts
@@ -35179,12 +35919,33 @@ THE SOFTWARE.
       }
       return !!(answerEl && /ERROR/i.test(answerEl.textContent));
     }
+    function resultAnnouncementText() {
+      if (!answerEl) return "";
+      const aria = answerEl.getAttribute("aria-label");
+      if (aria && aria.trim()) return aria.trim();
+      const title = answerEl.title;
+      if (title && title.trim()) return title.trim();
+      return String(answerEl.textContent || "").trim();
+    }
+    function errorAnnouncementText() {
+      if (dialog4 && dialog4.open) {
+        const titleEl = document.getElementById("dialog-title");
+        const title = titleEl ? String(titleEl.textContent || "").trim() : "";
+        if (title) return title;
+      }
+      return resultAnnouncementText() || "Error";
+    }
     function scheduleResultCheck(before) {
       clearTimeout(resultTimer);
       resultTimer = setTimeout(function() {
         if (resultState() === before) return;
-        if (resultIsError()) haptic("reject");
-        else if (answerEl && answerEl.textContent.trim()) haptic("confirm");
+        if (resultIsError()) {
+          haptic("reject");
+          announceError(errorAnnouncementText());
+        } else if (answerEl && answerEl.textContent.trim()) {
+          haptic("confirm");
+          announceResult(resultAnnouncementText());
+        }
       }, 70);
     }
     document.addEventListener(
@@ -35548,6 +36309,7 @@ THE SOFTWARE.
       toastEl.id = "oc-toast";
       toastEl.setAttribute("role", "status");
       toastEl.setAttribute("aria-live", "polite");
+      toastEl.setAttribute("aria-atomic", "true");
       document.body.append(toastEl);
     }
     toastEl.textContent = message;
@@ -35646,7 +36408,7 @@ THE SOFTWARE.
   // mobile/src/shell/updates.ts
   var UPDATE_REPO = typeof window.__OC_UPDATE_REPO__ === "string" && window.__OC_UPDATE_REPO__ || "Atik203/OpenCalc-Android";
   var appInfo = {
-    versionName: typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__ || "2.0.0",
+    versionName: typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__ || "2.1.0",
     versionCode: 0
   };
   var updateState = {
@@ -36106,6 +36868,150 @@ THE SOFTWARE.
     }
   }
 
+  // mobile/src/shell/motion.ts
+  var PRESS_CLASS = "oc-key-press";
+  var RELEASE_CLASS = "oc-key-release";
+  var RELEASE_MS = 240;
+  var KEY_SELECTOR = "#keypad button[data-key]";
+  var installed = false;
+  var activePointers = /* @__PURE__ */ new Map();
+  var releaseTimers = /* @__PURE__ */ new WeakMap();
+  var keyboardPressed = null;
+  function prefersReducedMotion() {
+    try {
+      return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    } catch (_) {
+      return false;
+    }
+  }
+  function keyFromEvent(target) {
+    if (!(target instanceof Element)) return null;
+    return target.closest(KEY_SELECTOR);
+  }
+  function clearReleaseTimer(key) {
+    const timer = releaseTimers.get(key);
+    if (timer) {
+      clearTimeout(timer);
+      releaseTimers.delete(key);
+    }
+  }
+  function pressKey(key) {
+    if (prefersReducedMotion()) return;
+    clearReleaseTimer(key);
+    key.classList.remove(RELEASE_CLASS);
+    key.classList.remove(PRESS_CLASS);
+    void key.offsetWidth;
+    key.classList.add(PRESS_CLASS);
+  }
+  function releaseKey(key) {
+    clearReleaseTimer(key);
+    const wasPressed = key.classList.contains(PRESS_CLASS);
+    key.classList.remove(PRESS_CLASS);
+    if (!wasPressed || prefersReducedMotion()) {
+      key.classList.remove(RELEASE_CLASS);
+      return;
+    }
+    key.classList.remove(RELEASE_CLASS);
+    void key.offsetWidth;
+    key.classList.add(RELEASE_CLASS);
+    const timer = window.setTimeout(function() {
+      releaseTimers.delete(key);
+      key.classList.remove(RELEASE_CLASS);
+    }, RELEASE_MS);
+    releaseTimers.set(key, timer);
+  }
+  function clearKeyNow(key) {
+    clearReleaseTimer(key);
+    key.classList.remove(PRESS_CLASS);
+    key.classList.remove(RELEASE_CLASS);
+  }
+  function resetAll() {
+    activePointers.forEach(function(key) {
+      clearKeyNow(key);
+    });
+    activePointers.clear();
+    if (keyboardPressed) {
+      clearKeyNow(keyboardPressed);
+      keyboardPressed = null;
+    }
+  }
+  function installMotion() {
+    if (installed) return;
+    installed = true;
+    document.addEventListener(
+      "pointerdown",
+      function(event) {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        if (event.isPrimary === false) return;
+        const key = keyFromEvent(event.target);
+        if (!key || key.disabled) return;
+        const previous = activePointers.get(event.pointerId);
+        if (previous && previous !== key) releaseKey(previous);
+        activePointers.set(event.pointerId, key);
+        pressKey(key);
+      },
+      true
+    );
+    const finishPointer = function(event) {
+      const key = activePointers.get(event.pointerId);
+      if (!key) return;
+      activePointers.delete(event.pointerId);
+      releaseKey(key);
+    };
+    window.addEventListener("pointerup", finishPointer, true);
+    window.addEventListener("pointercancel", finishPointer, true);
+    document.addEventListener(
+      "keydown",
+      function(event) {
+        if (event.key !== " " && event.key !== "Enter" && event.key !== "Spacebar") return;
+        if (event.repeat) return;
+        const key = keyFromEvent(event.target);
+        if (!key) return;
+        if (keyboardPressed && keyboardPressed !== key) releaseKey(keyboardPressed);
+        keyboardPressed = key;
+        pressKey(key);
+      },
+      true
+    );
+    document.addEventListener(
+      "keyup",
+      function(event) {
+        if (event.key !== " " && event.key !== "Enter" && event.key !== "Spacebar") return;
+        const key = keyFromEvent(event.target);
+        if (!keyboardPressed) return;
+        if (!key || key === keyboardPressed) {
+          const pressed = keyboardPressed;
+          keyboardPressed = null;
+          releaseKey(pressed);
+        }
+      },
+      true
+    );
+    document.addEventListener(
+      "focusout",
+      function(event) {
+        const key = keyFromEvent(event.target);
+        if (key && keyboardPressed === key) {
+          keyboardPressed = null;
+          releaseKey(key);
+        }
+      },
+      true
+    );
+    document.addEventListener("animationend", function(event) {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (!target || !target.matches(KEY_SELECTOR)) return;
+      if (event.animationName === "oc-key-bounce-release") {
+        clearReleaseTimer(target);
+        target.classList.remove(RELEASE_CLASS);
+      }
+    });
+    window.addEventListener("blur", resetAll);
+    document.addEventListener("visibilitychange", function() {
+      if (document.hidden) resetAll();
+    });
+  }
+
   // mobile/src/ui/quick-sheet.ts
   var GEAR_LONG_PRESS_MS = 500;
   var GEAR_PRESS_SLOP = 10;
@@ -36121,7 +37027,7 @@ THE SOFTWARE.
   var gearPress = null;
   var dialog = null;
   function isOtherModalOpen() {
-    if (uiState.resultBarOpen) return true;
+    if (uiState.resultBarOpen || uiState.tipsOpen) return true;
     if (dialog && dialog.open) return true;
     if (isShown(document.getElementById("shortcuts-modal"))) return true;
     if (isShown(document.getElementById("backside-modal"))) return true;
@@ -36182,6 +37088,7 @@ THE SOFTWARE.
       b.setAttribute("aria-label", name);
       b.title = c.caption || c.label || name;
       const dot = el("span", "oc-quick-dot");
+      dot.setAttribute("aria-hidden", "true");
       dot.style.setProperty("--sw-body", c.body || "#222222");
       dot.style.setProperty("--sw-accent", c.accent || "#3d7fe0");
       b.append(dot);
@@ -36380,6 +37287,7 @@ THE SOFTWARE.
     quickBackdrop = el("div", "oc-quick-backdrop");
     quickBackdrop.id = "oc-quick-backdrop";
     quickBackdrop.hidden = true;
+    quickBackdrop.setAttribute("aria-hidden", "true");
     quickSheet = el("section", "oc-quick-sheet");
     quickSheet.id = "oc-quick-sheet";
     quickSheet.hidden = true;
@@ -36681,7 +37589,8 @@ THE SOFTWARE.
     lcdPressPointerId = null;
   }
   function lcdLongPressAllowed() {
-    if (uiState.settingsOpen || uiState.resultBarOpen || uiState.quickSheetOpen) return false;
+    if (uiState.settingsOpen || uiState.resultBarOpen || uiState.quickSheetOpen || uiState.tipsOpen)
+      return false;
     const lcd = document.getElementById("lcd");
     if (!lcd || lcd.classList.contains("off")) return false;
     if (dialog2 && dialog2.open) return false;
@@ -36693,6 +37602,7 @@ THE SOFTWARE.
     resultBackdrop = el("div", "oc-result-backdrop");
     resultBackdrop.id = "oc-result-backdrop";
     resultBackdrop.hidden = true;
+    resultBackdrop.setAttribute("aria-hidden", "true");
     resultBar = el("section", "oc-result-bar");
     resultBar.id = "oc-result-bar";
     resultBar.hidden = true;
@@ -36909,6 +37819,12 @@ THE SOFTWARE.
     if (settings.keepAwake) requestWebWakeLock();
     else releaseWebWakeLock();
   }
+  function applyUiTextSize() {
+    try {
+      document.documentElement.dataset.ocText = settings.uiTextSize === "large" ? "large" : "normal";
+    } catch (_) {
+    }
+  }
   function applyImmersive() {
     try {
       document.documentElement.classList.toggle("oc-immersive", !!settings.immersive);
@@ -36984,6 +37900,7 @@ THE SOFTWARE.
     const frag = document.createDocumentFragment();
     const searchWrap = el("div", "oc-history-search");
     const searchIcon = el("span", "oc-history-search-icon");
+    searchIcon.setAttribute("aria-hidden", "true");
     searchIcon.innerHTML = SEARCH_SVG;
     const input = el("input", "oc-history-input");
     input.id = "oc-history-search";
@@ -37008,6 +37925,7 @@ THE SOFTWARE.
     frag.append(searchWrap);
     const meta = el("p", "oc-history-meta");
     meta.id = "oc-history-meta";
+    meta.setAttribute("aria-live", "polite");
     frag.append(meta);
     const list = el("div", "oc-history-list");
     list.id = "oc-history-list";
@@ -37449,17 +38367,175 @@ THE SOFTWARE.
     sheetBody2.scrollTop = 0;
   }
 
+  // mobile/src/ui/tips.ts
+  var AUTO_DELAY_MS = 1300;
+  var CLOSE_MS = 220;
+  var TARGET_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg>';
+  var LCD_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="11" rx="2.4"/><path d="M7.5 11.5h9M7.5 14h5"/></svg>';
+  var tipsBackdrop;
+  var tipsDialog;
+  var gotItBtn;
+  var lastFocused = null;
+  var autoTimer = 0;
+  var closeTimer = 0;
+  var initialized = false;
+  function anyOtherModalOpen() {
+    if (uiState.settingsOpen || uiState.quickSheetOpen || uiState.resultBarOpen) return true;
+    if (uiState.sheet && !uiState.sheet.hidden) return true;
+    const sheetEl = document.getElementById("oc-sheet");
+    if (sheetEl && !sheetEl.hidden) return true;
+    const quickEl = document.getElementById("oc-quick-sheet");
+    if (quickEl && !quickEl.hidden) return true;
+    const resultEl = document.getElementById("oc-result-bar");
+    if (resultEl && !resultEl.hidden) return true;
+    const dialog4 = document.getElementById("dialog");
+    if (dialog4 && dialog4.open) return true;
+    if (document.querySelector("dialog[open]")) return true;
+    if (isShown(document.getElementById("shortcuts-modal"))) return true;
+    if (isShown(document.getElementById("backside-modal"))) return true;
+    if (document.querySelector(".dd-menu:not([hidden])")) return true;
+    return false;
+  }
+  function focusableInTips() {
+    return Array.prototype.slice.call(
+      tipsDialog.querySelectorAll(
+        'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter(function(node) {
+      return node.offsetParent !== null;
+    });
+  }
+  function openTips() {
+    if (!initialized || uiState.tipsOpen) return;
+    clearTimeout(autoTimer);
+    autoTimer = 0;
+    const active = document.activeElement;
+    lastFocused = active instanceof HTMLElement && active !== document.body ? active : null;
+    uiState.tipsOpen = true;
+    clearTimeout(closeTimer);
+    tipsBackdrop.hidden = false;
+    tipsDialog.hidden = false;
+    requestAnimationFrame(function() {
+      if (!uiState.tipsOpen) return;
+      tipsBackdrop.classList.add("oc-show");
+      tipsDialog.classList.add("oc-show");
+      try {
+        gotItBtn.focus({ preventScroll: true });
+      } catch (_) {
+      }
+    });
+  }
+  function closeTips() {
+    if (!uiState.tipsOpen) return;
+    uiState.tipsOpen = false;
+    tipsBackdrop.classList.remove("oc-show");
+    tipsDialog.classList.remove("oc-show");
+    clearTimeout(closeTimer);
+    closeTimer = window.setTimeout(function() {
+      if (uiState.tipsOpen) return;
+      tipsBackdrop.hidden = true;
+      tipsDialog.hidden = true;
+    }, CLOSE_MS);
+    if (!settings.tipsSeen) {
+      settings.tipsSeen = true;
+      saveSettings();
+    }
+    const target = lastFocused;
+    lastFocused = null;
+    try {
+      if (target && document.contains(target) && !target.hidden && target.offsetParent !== null && typeof target.focus === "function") {
+        target.focus({ preventScroll: true });
+      } else {
+        const gear = getGearButton();
+        if (gear) gear.focus({ preventScroll: true });
+      }
+    } catch (_) {
+    }
+  }
+  function scheduleTipsAfterBoot(delayMs) {
+    if (!initialized) return;
+    clearTimeout(autoTimer);
+    const delay = typeof delayMs === "number" && delayMs >= 0 ? delayMs : AUTO_DELAY_MS;
+    autoTimer = window.setTimeout(function() {
+      autoTimer = 0;
+      if (settings.tipsSeen || uiState.tipsOpen) return;
+      if (anyOtherModalOpen()) return;
+      openTips();
+    }, delay);
+  }
+  function initTips() {
+    if (initialized) return;
+    initialized = true;
+    tipsBackdrop = el("div", "oc-tips-backdrop");
+    tipsBackdrop.id = "oc-tips-backdrop";
+    tipsBackdrop.hidden = true;
+    tipsBackdrop.setAttribute("aria-hidden", "true");
+    tipsDialog = el("section", "oc-tips");
+    tipsDialog.id = "oc-tips";
+    tipsDialog.hidden = true;
+    tipsDialog.tabIndex = -1;
+    tipsDialog.setAttribute("role", "dialog");
+    tipsDialog.setAttribute("aria-modal", "true");
+    tipsDialog.setAttribute("aria-labelledby", "oc-tips-title");
+    tipsDialog.setAttribute("aria-describedby", "oc-tips-sub");
+    tipsDialog.innerHTML = '<div class="oc-tips-head"><span class="oc-tips-badge" aria-hidden="true">' + GEAR_SVG + '</span><div class="oc-tips-head-text"><h2 id="oc-tips-title">Tips &amp; gestures</h2><p class="oc-tips-sub" id="oc-tips-sub">Three quick shortcuts for everyday use.</p></div></div><ul class="oc-tips-list"><li class="oc-tips-item"><span class="oc-tips-icon" aria-hidden="true">' + GEAR_SVG + '</span><div class="oc-tips-item-text"><strong>Tap CASI⚙</strong><span>Open Settings for models, themes, updates, backup and more.</span></div></li><li class="oc-tips-item"><span class="oc-tips-icon" aria-hidden="true">' + TARGET_SVG + '</span><div class="oc-tips-item-text"><strong>Long-press CASI⚙</strong><span>Open Quick switch to change the calculator model or edition.</span></div></li><li class="oc-tips-item"><span class="oc-tips-icon" aria-hidden="true">' + LCD_SVG + '</span><div class="oc-tips-item-text"><strong>Long-press LCD</strong><span>Open result actions to copy or share the result and expression.</span></div></li></ul><button type="button" class="oc-btn oc-btn-primary oc-tips-got-it" id="oc-tips-got-it" data-oc-action="tips-close" data-oc-haptic="click">Got it</button>';
+    document.body.append(tipsBackdrop, tipsDialog);
+    gotItBtn = tipsDialog.querySelector("#oc-tips-got-it");
+    tipsBackdrop.addEventListener("click", function() {
+      closeTips();
+    });
+    tipsDialog.addEventListener("click", function(event) {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target && target.closest('[data-oc-action="tips-close"]')) closeTips();
+    });
+    window.addEventListener(
+      "keydown",
+      function(event) {
+        if (!uiState.tipsOpen) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+          closeTips();
+          return;
+        }
+        if (event.key === "Tab") {
+          const items = focusableInTips();
+          if (items.length) {
+            const first = items[0];
+            const last = items[items.length - 1];
+            const active = document.activeElement;
+            const inside = !!active && tipsDialog.contains(active);
+            if (event.shiftKey && (active === first || active === tipsDialog || !inside)) {
+              event.preventDefault();
+              last.focus();
+            } else if (!event.shiftKey && (active === last || !inside)) {
+              event.preventDefault();
+              first.focus();
+            }
+          }
+          event.stopPropagation();
+          if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+          return;
+        }
+        event.stopPropagation();
+        if (typeof event.stopImmediatePropagation === "function") event.stopImmediatePropagation();
+      },
+      true
+    );
+  }
+
   // mobile/src/ui/settings-sheet.ts
   var backdrop;
   var sheet;
   var sheetBody;
-  var closeTimer = 0;
+  var closeTimer2 = 0;
   var resetArmedUntil = 0;
   var resetTimer = 0;
   var modelPrefsArmedUntil = 0;
   var modelPrefsTimer = 0;
-  function buildSwitchRow(key, label, desc, hapticKind) {
-    const on = !!settings[key];
+  function buildSwitchRow(key, label, desc, hapticKind, checked) {
+    const on = checked === void 0 ? !!settings[key] : checked;
     const row = el("div", "oc-row");
     const text = el("div", "oc-row-text");
     text.append(el("span", "oc-row-label", label), el("span", "oc-row-desc", desc));
@@ -37489,6 +38565,10 @@ THE SOFTWARE.
     slider.dataset.ocAction = "strength";
     slider.dataset.ocHaptic = "click";
     slider.setAttribute("aria-label", "Haptic strength");
+    slider.setAttribute("aria-valuemin", "1");
+    slider.setAttribute("aria-valuemax", "5");
+    slider.setAttribute("aria-valuenow", String(settings.hapticStrength));
+    slider.setAttribute("aria-valuetext", STRENGTH_LABELS[settings.hapticStrength] || "Standard");
     slider.style.setProperty("--fill", (settings.hapticStrength - 1) / 4 * 100 + "%");
     const scale = el("div", "oc-scale");
     scale.append(el("span", "", "Light"), el("span", "", "Max"));
@@ -37503,6 +38583,8 @@ THE SOFTWARE.
       el("span", "oc-value", chromeThemeLabel(settings.chromeTheme))
     );
     const grid = el("div", "oc-theme-grid");
+    grid.setAttribute("role", "group");
+    grid.setAttribute("aria-label", "Appearance");
     CHROME_THEME_OPTIONS.forEach(function(opt) {
       const selected = settings.chromeTheme === opt.id;
       const b = el("button", "oc-theme-opt" + (selected ? " oc-selected" : ""));
@@ -37806,6 +38888,7 @@ THE SOFTWARE.
         b.dataset.ocHaptic = "click";
         b.setAttribute("aria-pressed", String(selected));
         const sw = el("span", "oc-swatch");
+        sw.setAttribute("aria-hidden", "true");
         sw.style.setProperty("--sw-body", c.body || "#222222");
         sw.style.setProperty("--sw-accent", c.accent || "#3d7fe0");
         const txt = el("span", "oc-edition-text");
@@ -37923,6 +39006,15 @@ THE SOFTWARE.
     frag.append(el("h3", "oc-sec-title", "Display"));
     const dGroup = el("div", "oc-group");
     dGroup.append(buildAppearanceRow());
+    dGroup.append(
+      buildSwitchRow(
+        "uiTextSize",
+        "Larger settings text",
+        "Scale Settings, history, sheets and toasts (calculator keys stay the same)",
+        "tick",
+        settings.uiTextSize === "large"
+      )
+    );
     dGroup.append(
       buildSwitchRow("immersive", "Immersive full screen", "Hide the status bar while calculating", "tick")
     );
@@ -38052,6 +39144,19 @@ THE SOFTWARE.
     );
     aRow.append(aText);
     aGroup.append(aRow);
+    const tipsRow = el("div", "oc-row");
+    const tipsText = el("div", "oc-row-text");
+    tipsText.append(
+      el("span", "oc-row-label", "Tips & gestures"),
+      el("span", "oc-row-desc", "See the CASI⚙ and LCD shortcuts again")
+    );
+    const tipsBtn = el("button", "oc-btn", "Show tips");
+    tipsBtn.type = "button";
+    tipsBtn.dataset.ocAction = "tips-open";
+    tipsBtn.dataset.ocHaptic = "tick";
+    tipsBtn.setAttribute("aria-label", "Show tips & gestures");
+    tipsRow.append(tipsText, tipsBtn);
+    aGroup.append(tipsRow);
     frag.append(aGroup);
     sheetBody.replaceChildren(frag);
     sheetBody.scrollTop = scroll;
@@ -38067,6 +39172,7 @@ THE SOFTWARE.
   }
   function openSettings() {
     if (uiState.settingsOpen) return;
+    if (uiState.tipsOpen) return;
     closeResultBar(false);
     if (uiState.quickSheetOpen) closeQuickSheet(false);
     uiState.settingsOpen = true;
@@ -38077,7 +39183,7 @@ THE SOFTWARE.
     uiState.pendingRestore = null;
     modelPrefsArmedUntil = 0;
     clearTimeout(modelPrefsTimer);
-    clearTimeout(closeTimer);
+    clearTimeout(closeTimer2);
     renderSettings();
     backdrop.hidden = false;
     sheet.hidden = false;
@@ -38100,8 +39206,8 @@ THE SOFTWARE.
     getGearButton().setAttribute("aria-expanded", "false");
     backdrop.classList.remove("oc-show");
     sheet.classList.remove("oc-show");
-    clearTimeout(closeTimer);
-    closeTimer = setTimeout(function() {
+    clearTimeout(closeTimer2);
+    closeTimer2 = setTimeout(function() {
       if (uiState.settingsOpen) return;
       backdrop.hidden = true;
       sheet.hidden = true;
@@ -38140,6 +39246,13 @@ THE SOFTWARE.
   }
   function toggleSetting(key) {
     if (!(key in settings)) return;
+    if (key === "uiTextSize") {
+      settings.uiTextSize = settings.uiTextSize === "large" ? "normal" : "large";
+      saveSettings();
+      applyUiTextSize();
+      renderSettings();
+      return;
+    }
     const next = !settings[key];
     settings[key] = next;
     if (key === "rememberHistory" && !next) clearHistory();
@@ -38341,6 +39454,10 @@ THE SOFTWARE.
         sheetBody.dataset.view = "";
         renderSettings();
         break;
+      case "tips-open":
+        closeSettings();
+        openTips();
+        break;
       case "remind-later": {
         const latest = updateState.latest;
         if (!latest) break;
@@ -38433,7 +39550,7 @@ THE SOFTWARE.
     document.addEventListener("contextmenu", function(event) {
       const target = event.target instanceof Element ? event.target : null;
       if (target && target.closest(
-        "#keypad, .studio-bar, .screen-bezel, #lcd, .lcd, #dialog, #oc-sheet, #oc-result-bar, #oc-result-backdrop, #oc-settings-btn"
+        "#keypad, .studio-bar, .screen-bezel, #lcd, .lcd, #dialog, #oc-sheet, #oc-result-bar, #oc-result-backdrop, #oc-settings-btn, #oc-tips, #oc-tips-backdrop"
       )) {
         event.preventDefault();
       }
@@ -38450,6 +39567,7 @@ THE SOFTWARE.
     backdrop = el("div", "oc-sheet-backdrop");
     backdrop.id = "oc-backdrop";
     backdrop.hidden = true;
+    backdrop.setAttribute("aria-hidden", "true");
     sheet = el("section", "oc-sheet");
     sheet.id = "oc-sheet";
     sheet.hidden = true;
@@ -38518,7 +39636,10 @@ THE SOFTWARE.
       saveSettings();
       const row = target.closest(".oc-row");
       const valueEl = row ? row.querySelector(".oc-value") : null;
-      if (valueEl) valueEl.textContent = STRENGTH_LABELS[value] || "Standard";
+      const label = STRENGTH_LABELS[value] || "Standard";
+      if (valueEl) valueEl.textContent = label;
+      target.setAttribute("aria-valuenow", String(value));
+      target.setAttribute("aria-valuetext", label);
       target.style.setProperty("--fill", (value - 1) / 4 * 100 + "%");
       previewStrength();
     });
@@ -38527,6 +39648,10 @@ THE SOFTWARE.
   // mobile/src/shell/navigation.ts
   var dialog3 = null;
   function handleBack() {
+    if (uiState.tipsOpen) {
+      closeTips();
+      return true;
+    }
     if (uiState.resultBarOpen) {
       closeResultBar(true);
       return true;
@@ -38634,8 +39759,9 @@ THE SOFTWARE.
     const btn = el("button", "oc-settings-btn");
     btn.type = "button";
     btn.id = "oc-settings-btn";
-    btn.setAttribute("aria-label", "Settings");
+    btn.setAttribute("aria-label", "Open settings");
     btn.setAttribute("aria-haspopup", "dialog");
+    btn.setAttribute("aria-controls", "oc-sheet");
     btn.setAttribute("aria-expanded", "false");
     btn.title = "Settings";
     btn.innerHTML = GEAR_SVG;
@@ -38762,16 +39888,21 @@ THE SOFTWARE.
       observer.observe(document.body, { attributes: true, attributeFilter: ["data-model", "data-theme"] });
     } catch (_) {
     }
+    scheduleTipsAfterBoot();
   }
   applyChromeTheme();
+  applyUiTextSize();
   installWidgetThemeSync();
   setSettingsSavedHook(maybeSyncWidgetTheme);
+  initA11y();
   installHaptics();
+  installMotion();
   initChrome();
   initSettingsSheet();
   installUpdateProgressListener();
   initResultBar();
   initQuickSheet();
+  initTips();
   installNavigation();
   installSheetModalKeyboard();
   installTouchPolish();

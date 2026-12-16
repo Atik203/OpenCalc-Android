@@ -6,6 +6,44 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-16
+
+### Added
+
+- **Tips & gestures:** one-time, theme-aware dialog after launch explaining tap CASI⚙ = Settings,
+  long-press CASI⚙ = Quick model switch and long-press LCD = Copy/Share result. "Got it", Esc,
+  Android back and backdrop dismiss it; reopening is available from Settings → About → Tips &
+  gestures; dismissal persists (`tipsSeen`).
+- **Accessibility:** labels/roles/states on shell-injected controls (gear `aria-label`,
+  `aria-expanded`/`aria-controls`, switches as `role="switch"` with `aria-checked`, strength slider
+  value attributes, theme group, icon buttons); hidden polite live region announces results and
+  errors (e.g. "Result: 1/3", "Error: Math ERROR") only when a calculation is evaluated, and the
+  toast is an atomic `role="status"` live region. Tips dialog traps/restores focus.
+- **Larger settings text:** Display → "Larger settings text" (`uiTextSize: "normal" | "large"`,
+  default normal) sets `html[data-oc-text="large"]` and scales shell UI text (settings, history,
+  quick switcher, result bar, update card, backup card, tips, toasts) only — calculator key faces
+  and legends are untouched; persists and is included in backups.
+- **Bouncy press animations:** calculator keys get a transform-only spring press/release bounce
+  (pointer + keyboard Space/Enter, no layout shift, no key-face change); shell controls (CASI⚙ gear,
+  sheet buttons/switches/swatches, quick sheet, result bar, history, tips) get a subtle spring
+  press. `prefers-reduced-motion: reduce` disables/shortens all of it (CSS + `matchMedia`).
+- **Playwright E2E suite in CI** (`.github/workflows/e2e.yml`): 26 tests covering web-mode shell
+  (settings, themes, Wake Lock, backup export/import, share fallback, history, quick sheet, tips,
+  larger text, reduced motion, bounce), native-mocked shell, the full 11 model × edition layout
+  matrix at 320×568, 360×800, 844×390 and 768×1024, and landing-page smoke checks (API success/503
+  fallback, mobile menu, 8-card tour, 13 feature cards, `/web/index.html`).
+
+### Changed
+
+- Settings schema adds `tipsSeen` and `uiTextSize` with safe normalization and backup merge/replace
+  handling for older backups; existing storage keys and `opencalc-backup-v1` stay compatible.
+- New ordered stylesheet sections `10-tips.css`, `11-a11y.css`, `12-text-size.css`,
+  `13-motion.css`; `scripts/build-shell.mjs` concatenates them after `09-updates.css`.
+- New root devDependency `@playwright/test`; scripts `test:e2e` / `test:e2e:ui`; generated
+  `test-results/`, `playwright-report/`, `blob-report/` ignored.
+- New Vitest cases for settings normalization/backup merge; 42 tests total. Version bump **2.1.0**
+  (versionCode 11). `OpenCalc 991-EX.html` untouched.
+
 ## [2.0.0] - 2026-12-16
 
 ### Changed
