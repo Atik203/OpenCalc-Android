@@ -62,7 +62,14 @@ for (const viewport of VIEWPORTS) {
     }) => {
       test.setTimeout(120_000);
       await mockReleaseApi(page);
-      await seedSettings(page, { tipsSeen: true, model: "fx-991ex", chromeTheme: "midnight" });
+      // Force High so the live-DOM key bounce assertions are deterministic on
+      // any CI runner (Auto can legitimately resolve Balanced on 4-core hosts).
+      await seedSettings(page, {
+        tipsSeen: true,
+        model: "fx-991ex",
+        chromeTheme: "midnight",
+        performanceMode: "high",
+      });
       const tracker = trackPageErrors(page);
       await page.goto(SHELL_URL);
       await expect(page.locator("#oc-settings-btn")).toBeVisible();

@@ -4,8 +4,8 @@
   "private": true,
   "description": "OpenCalc 991-EX as a native offline Android app (Capacitor 9) with native haptics, in-app settings, GitHub updater and per-model typography",
   "scripts": {
-    "build:shell": "node scripts/build-shell.mjs",
-    "build:web": "node scripts/build-shell.mjs && node scripts/build-web.mjs",
+    "build:shell": "node init && node scripts/build-shell.mjs",
+    "build:web": "node init && node scripts/build-shell.mjs && node scripts/build-web.mjs",
     "typecheck:shell": "tsc -p mobile/tsconfig.json --noEmit",
     "test:shell": "vitest run",
     "test:e2e": "npm run build:web && npm --prefix site run build && playwright test",
