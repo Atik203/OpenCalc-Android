@@ -18,6 +18,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(SharePlugin.class);
         registerPlugin(ChromePlugin.class);
+        registerPlugin(BackupPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 

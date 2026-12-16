@@ -75,30 +75,162 @@
     light: "#eef1f7",
   };
 
+  // Per-model memory (v1.6.0): the calculator settings remembered for each model.
+  const PER_MODEL_FIELDS = [
+    "angle",
+    "contrast",
+    "smallFont",
+    "format",
+    "digits",
+    "norm",
+    "output",
+    "polar",
+    "engineering",
+    "groupDigits",
+    "decimalComma",
+  ];
+  const MODEL_PREF_DEFAULTS = {
+    angle: "DEG",
+    contrast: 3,
+    smallFont: false,
+    format: "Norm",
+    digits: 3,
+    norm: 1,
+    output: "Math / exact",
+    polar: false,
+    engineering: false,
+    groupDigits: false,
+    decimalComma: false,
+  };
+  const OUTPUT_VALUES = ["Math / exact", "Math / decimal", "Line / exact", "Line / decimal"];
+
+  function isPlainObject(value) {
+    return !!value && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function isUnsafeKey(key) {
+    return key === "__proto__" || key === "constructor" || key === "prototype";
+  }
+
+  function isBool(value) {
+    return typeof value === "boolean";
+  }
+
+  function isIntInRange(value, min, max) {
+    return (
+      typeof value === "number" &&
+      isFinite(value) &&
+      Math.floor(value) === value &&
+      value >= min &&
+      value <= max
+    );
+  }
+
+  const PER_MODEL_VALIDATORS = {
+    angle: function (v) {
+      return v === "DEG" || v === "RAD" || v === "GRA";
+    },
+    contrast: function (v) {
+      return isIntInRange(v, 0, 6);
+    },
+    smallFont: isBool,
+    format: function (v) {
+      return v === "Norm" || v === "Fix" || v === "Sci";
+    },
+    digits: function (v) {
+      return isIntInRange(v, 0, 9);
+    },
+    norm: function (v) {
+      return v === 1 || v === 2;
+    },
+    output: function (v) {
+      return OUTPUT_VALUES.indexOf(v) !== -1;
+    },
+    polar: isBool,
+    engineering: isBool,
+    groupDigits: isBool,
+    decimalComma: isBool,
+  };
+
+  const WORKBENCH_SETTING_VALIDATORS = Object.assign({}, PER_MODEL_VALIDATORS, {
+    mixed: isBool,
+    equationComplex: isBool,
+    tableFunctions: function (v) {
+      return v === 1 || v === 2;
+    },
+    sheetAuto: isBool,
+    sheetFormula: isBool,
+    qrVersion: function (v) {
+      return v === 3 || v === 11;
+    },
+    autoPowerOff: function (v) {
+      return v === 10 || v === 60;
+    },
+  });
+
+  function sanitizeModelPrefEntry(entry) {
+    if (!isPlainObject(entry)) return null;
+    const clean = {};
+    Object.keys(entry).forEach(function (key) {
+      if (isUnsafeKey(key)) return;
+      if (PER_MODEL_FIELDS.indexOf(key) === -1) clean[key] = entry[key];
+    });
+    PER_MODEL_FIELDS.forEach(function (field) {
+      if (
+        Object.prototype.hasOwnProperty.call(entry, field) &&
+        PER_MODEL_VALIDATORS[field](entry[field])
+      ) {
+        clean[field] = entry[field];
+      }
+    });
+    return clean;
+  }
+
+  function sanitizeModelPrefs(raw) {
+    const out = {};
+    if (!isPlainObject(raw)) return out;
+    Object.keys(raw).forEach(function (modelId) {
+      if (!modelId || modelId.length > 64 || isUnsafeKey(modelId)) return;
+      const entry = sanitizeModelPrefEntry(raw[modelId]);
+      if (entry && Object.keys(entry).length) out[modelId] = entry;
+    });
+    return out;
+  }
+
   function normalizeSettings(raw) {
-    const src = raw && typeof raw === "object" ? raw : {};
+    const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
     const bool = function (value, fallback) {
       return typeof value === "boolean" ? value : fallback;
     };
     const num = parseInt(src.hapticStrength, 10);
-    const themes =
-      src.themes && typeof src.themes === "object" && !Array.isArray(src.themes)
-        ? Object.assign({}, src.themes)
-        : {};
-    return {
-      haptics: bool(src.haptics, true),
-      hapticStrength: isFinite(num) ? Math.max(1, Math.min(5, num)) : 3,
-      hapticKeyboard: bool(src.hapticKeyboard, true),
-      sound: bool(src.sound, true),
-      quickSwitch: bool(src.quickSwitch, true),
-      immersive: bool(src.immersive, false),
-      chromeTheme: CHROME_THEMES.indexOf(src.chromeTheme) !== -1 ? src.chromeTheme : "midnight",
-      keepAwake: bool(src.keepAwake, false),
-      rememberCalc: bool(src.rememberCalc, true),
-      rememberHistory: bool(src.rememberHistory, true),
-      model: typeof src.model === "string" ? src.model : "fx-991ex",
-      themes: themes,
-    };
+    const themes = {};
+    if (isPlainObject(src.themes)) {
+      Object.keys(src.themes).forEach(function (key) {
+        if (!isUnsafeKey(key)) themes[key] = src.themes[key];
+      });
+    }
+    // Preserve unknown/future keys so settings survive app upgrades, downgrades and
+    // backup round-trips. Known keys are normalized below and take precedence.
+    const out = {};
+    Object.keys(src).forEach(function (key) {
+      if (isUnsafeKey(key)) return;
+      out[key] = src[key];
+    });
+    out.haptics = bool(src.haptics, true);
+    out.hapticStrength = isFinite(num) ? Math.max(1, Math.min(5, num)) : 3;
+    out.hapticKeyboard = bool(src.hapticKeyboard, true);
+    out.sound = bool(src.sound, true);
+    out.quickSwitch = bool(src.quickSwitch, true);
+    out.immersive = bool(src.immersive, false);
+    out.chromeTheme = CHROME_THEMES.indexOf(src.chromeTheme) !== -1 ? src.chromeTheme : "midnight";
+    out.keepAwake = bool(src.keepAwake, false);
+    out.rememberCalc = bool(src.rememberCalc, true);
+    out.rememberHistory = bool(src.rememberHistory, true);
+    out.model = typeof src.model === "string" ? src.model : "fx-991ex";
+    out.themes = themes;
+    out.rememberModelPrefs = bool(src.rememberModelPrefs, true);
+    out.modelPrefs = sanitizeModelPrefs(src.modelPrefs);
+    return out;
   }
 
   function loadSettings() {
@@ -281,6 +413,7 @@
     if (!st) return;
     settings.model = st.model;
     settings.themes[st.model] = st.theme;
+    if (settings.rememberModelPrefs) captureActiveModelPrefs();
     saveSettings();
   }
 
@@ -610,6 +743,12 @@
   let historyQuery = "";
   let historyArmedClearUntil = 0;
   let historyClearTimer = 0;
+  // Settings backup / restore + per-model memory (v1.6.0)
+  let pendingRestore = null;
+  let backupImportBusy = false;
+  let backupExportBusy = false;
+  let modelPrefsArmedUntil = 0;
+  let modelPrefsTimer = 0;
 
   gearBtn.addEventListener("click", function (event) {
     event.stopPropagation();
@@ -645,6 +784,9 @@
     historyView = false;
     historyQuery = "";
     historyArmedClearUntil = 0;
+    pendingRestore = null;
+    modelPrefsArmedUntil = 0;
+    clearTimeout(modelPrefsTimer);
     clearTimeout(closeTimer);
     renderSettings();
     backdrop.hidden = false;
@@ -1842,6 +1984,20 @@
     }
     frag.append(calcGroup);
 
+    // Per-model memory toggle (v1.6.0), right after the model/edition picker.
+    const prefGroup = el("div", "oc-group oc-pref-group");
+    prefGroup.append(
+      buildSwitchRow(
+        "rememberModelPrefs",
+        "Remember settings per calculator",
+        settings.rememberModelPrefs
+          ? "Keep angle, format and display preferences for each model"
+          : "Off — saved preferences are kept but no longer applied",
+        "tick"
+      )
+    );
+    frag.append(prefGroup);
+
     /* ---- Feedback ---- */
     frag.append(el("h3", "oc-sec-title", "Feedback"));
     const fbGroup = el("div", "oc-group");
@@ -1890,6 +2046,14 @@
       )
     );
 
+    // Backup & restore (v1.6.0)
+    if (pendingRestore) {
+      stGroup.append(buildRestoreConfirmCard());
+    } else {
+      stGroup.append(buildBackupRow());
+      stGroup.append(buildRestoreRow());
+    }
+
     const historyCount = getHistoryCount();
     const hRow = el("div", "oc-row");
     const hText = el("div", "oc-row-text");
@@ -1917,6 +2081,8 @@
     hActions.append(hBtn);
     hRow.append(hText, hActions);
     stGroup.append(hRow);
+
+    stGroup.append(buildResetModelPrefsRow());
 
     const resetArmed = Date.now() < resetArmedUntil;
     const rRow = el("div", "oc-row");
@@ -2052,6 +2218,7 @@
 
     if (key === "rememberHistory" && !next) clearHistory();
     if (key === "rememberCalc" && next) rememberCurrentCalculator();
+    if (key === "rememberModelPrefs" && next) captureActiveModelPrefs();
     saveSettings();
     if (key === "immersive") applyImmersive();
     if (key === "keepAwake") applyKeepAwake();
@@ -2064,10 +2231,10 @@
     renderSettings();
   }
 
-  function selectModel(id) {
+  function performModelSelection(id) {
     const st = getState();
-    if (!st || st.model === id) return;
-    if (!switchModelSafe(id)) return;
+    if (!st || st.model === id) return false;
+    if (!switchModelSafe(id)) return false;
 
     // Restore the edition previously used with this model (if still available).
     const models = getModels();
@@ -2089,7 +2256,11 @@
     settings.model = id;
     if (cur && cur.theme) settings.themes[id] = cur.theme;
     saveSettings();
-    renderSettings();
+    return true;
+  }
+
+  function selectModel(id) {
+    if (performModelSelection(id)) renderSettings();
   }
 
   function selectEdition(id) {
@@ -2217,6 +2388,28 @@
         renderHistoryList();
         break;
       }
+      case "backup-export":
+        handleBackupExport();
+        break;
+      case "backup-copy":
+        handleBackupCopy();
+        break;
+      case "backup-import":
+        handleBackupImport();
+        break;
+      case "backup-restore-replace":
+        applyBackupRestore("replace");
+        break;
+      case "backup-restore-merge":
+        applyBackupRestore("merge");
+        break;
+      case "backup-restore-cancel":
+        pendingRestore = null;
+        renderSettings();
+        break;
+      case "reset-model-prefs":
+        handleResetModelPrefs();
+        break;
       case "reset-data":
         handleResetClick();
         break;
@@ -2756,6 +2949,11 @@
         } catch (_) {}
         return true;
       }
+      if (pendingRestore && !historyView) {
+        pendingRestore = null;
+        renderSettings();
+        return true;
+      }
       if (historyView) exitHistoryView();
       else closeSettings();
       return true;
@@ -2840,6 +3038,11 @@
           } catch (_) {}
           return;
         }
+        if (pendingRestore && !historyView) {
+          pendingRestore = null;
+          renderSettings();
+          return;
+        }
         if (historyView) exitHistoryView();
         else closeSettings();
         return;
@@ -2894,6 +3097,829 @@
   );
 
   /* ================================================================== *
+   * Settings backup / restore + per-model memory (v1.6.0)
+   * ================================================================== */
+
+  const BACKUP_FORMAT = "opencalc-backup-v1";
+  const MAX_BACKUP_BYTES = 2 * 1024 * 1024;
+
+  /* ---------------- Backup format & validation ---------------- */
+
+  function utf8ByteLength(text) {
+    const value = String(text == null ? "" : text);
+    try {
+      if (typeof TextEncoder === "function") return new TextEncoder().encode(value).length;
+    } catch (_) {}
+    try {
+      return new Blob([value]).size;
+    } catch (_) {}
+    return value.length * 3;
+  }
+
+  function readRawSetting(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function readStoredWorkbench() {
+    try {
+      const raw = localStorage.getItem(WORKBENCH_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return isPlainObject(parsed) ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function sanitizeWorkbenchSettings(raw) {
+    const out = {};
+    if (!isPlainObject(raw)) return out;
+    Object.keys(raw).forEach(function (key) {
+      if (isUnsafeKey(key)) return;
+      if (Object.prototype.hasOwnProperty.call(WORKBENCH_SETTING_VALIDATORS, key)) {
+        if (WORKBENCH_SETTING_VALIDATORS[key](raw[key])) out[key] = raw[key];
+      } else {
+        out[key] = raw[key];
+      }
+    });
+    return out;
+  }
+
+  function sanitizeWorkbenchForStore(workbench) {
+    if (!isPlainObject(workbench)) return null;
+    const out = {};
+    Object.keys(workbench).forEach(function (key) {
+      if (isUnsafeKey(key)) return;
+      out[key] = workbench[key];
+    });
+    if (isPlainObject(out.settings)) out.settings = sanitizeWorkbenchSettings(out.settings);
+    if (Array.isArray(out.history)) out.history = out.history.filter(isPlainObject).slice(0, 100);
+    return out;
+  }
+
+  function validateBackupShape(data) {
+    if (!isPlainObject(data)) throw new Error("This isn't an OpenCalc backup file.");
+    if (data.format !== BACKUP_FORMAT) {
+      throw new Error("Unsupported backup format. Expected " + BACKUP_FORMAT + ".");
+    }
+    if (typeof data.exportedAt !== "undefined" && typeof data.exportedAt !== "string") {
+      throw new Error("Backup has an invalid export date.");
+    }
+    if (typeof data.appVersion !== "undefined" && typeof data.appVersion !== "string") {
+      throw new Error("Backup has an invalid app version.");
+    }
+    if (!isPlainObject(data.settings)) {
+      throw new Error("Backup is missing a valid settings section.");
+    }
+    if (!Object.prototype.hasOwnProperty.call(data, "workbench")) {
+      throw new Error("Backup is missing its workbench section.");
+    }
+    const wb = data.workbench;
+    if (wb !== null) {
+      if (!isPlainObject(wb)) throw new Error("Backup has an invalid workbench section.");
+      if (Object.prototype.hasOwnProperty.call(wb, "history")) {
+        if (!Array.isArray(wb.history)) throw new Error("Backup history is invalid.");
+        for (let i = 0; i < wb.history.length; i++) {
+          if (!isPlainObject(wb.history[i])) {
+            throw new Error("Backup history contains an invalid entry.");
+          }
+        }
+      }
+      ["vars", "userFuncs", "settings", "books"].forEach(function (key) {
+        if (Object.prototype.hasOwnProperty.call(wb, key) && !isPlainObject(wb[key])) {
+          throw new Error("Backup " + key + " section is invalid.");
+        }
+      });
+      if (Object.prototype.hasOwnProperty.call(wb, "model") && typeof wb.model !== "string") {
+        throw new Error("Backup model is invalid.");
+      }
+      if (Object.prototype.hasOwnProperty.call(wb, "theme") && typeof wb.theme !== "string") {
+        throw new Error("Backup theme is invalid.");
+      }
+    }
+    return data;
+  }
+
+  function parseBackupText(text) {
+    if (typeof text !== "string" || !text.trim()) throw new Error("The selected file is empty.");
+    if (utf8ByteLength(text) > MAX_BACKUP_BYTES) throw new Error("Backup file is larger than 2 MB.");
+    let data;
+    try {
+      data = JSON.parse(text.replace(/^\uFEFF/, ""));
+    } catch (_) {
+      throw new Error("This file isn't valid JSON.");
+    }
+    return validateBackupShape(data);
+  }
+
+  function createBackupJson() {
+    try {
+      saveAppState();
+    } catch (_) {}
+    if (settings.rememberModelPrefs) {
+      try {
+        captureActiveModelPrefs();
+      } catch (_) {}
+    }
+    const payload = {
+      format: BACKUP_FORMAT,
+      exportedAt: new Date().toISOString(),
+      appVersion: appInfo.versionName,
+      settings: normalizeSettings(settings),
+      workbench: readStoredWorkbench(),
+    };
+    const json = JSON.stringify(payload);
+    if (utf8ByteLength(json) > MAX_BACKUP_BYTES) {
+      throw new Error("Backup is larger than 2 MB. Clear some history and try again.");
+    }
+    return json;
+  }
+
+  function backupFilename() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return "opencalc-backup-" + y + m + d + ".json";
+  }
+
+  function formatBackupDate(value) {
+    if (!value) return "Unknown";
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return String(value);
+    try {
+      return date.toLocaleString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch (_) {
+      return date.toISOString();
+    }
+  }
+
+  function backupSummary(backup) {
+    const wb = isPlainObject(backup.workbench) ? backup.workbench : null;
+    const settingsObj = isPlainObject(backup.settings) ? backup.settings : {};
+    const history = wb && Array.isArray(wb.history) ? wb.history : [];
+    const vars = wb && isPlainObject(wb.vars) ? wb.vars : {};
+    const funcs = wb && isPlainObject(wb.userFuncs) ? wb.userFuncs : {};
+    let funcCount = 0;
+    Object.keys(funcs).forEach(function (key) {
+      const value = funcs[key];
+      if (typeof value === "string" ? value.trim() !== "" : value !== null && value !== undefined && value !== "") {
+        funcCount++;
+      }
+    });
+    let model = "";
+    if (typeof settingsObj.model === "string" && settingsObj.model) model = settingsObj.model;
+    else if (wb && typeof wb.model === "string") model = wb.model;
+    return {
+      exportedAt: typeof backup.exportedAt === "string" ? backup.exportedAt : "",
+      appVersion: typeof backup.appVersion === "string" ? backup.appVersion : "",
+      model: model,
+      historyCount: history.length,
+      varCount: Object.keys(vars).length,
+      funcCount: funcCount,
+    };
+  }
+
+  /* ---------------- Backup actions ---------------- */
+
+  function handleBackupExport() {
+    if (backupExportBusy) return;
+    let json;
+    try {
+      json = createBackupJson();
+    } catch (err) {
+      showToast(String((err && err.message) || "Couldn't create backup"));
+      return;
+    }
+    backupExportBusy = true;
+    nativeCall("Backup", "exportJson", { filename: backupFilename(), content: json })
+      .then(function (res) {
+        backupExportBusy = false;
+        if (res && res.ok && res.canceled) {
+          showToast("Backup canceled");
+          return;
+        }
+        if (res && res.ok) {
+          showToast("Backup saved");
+          lastHapticAt = -1e9;
+          haptic("confirm");
+          return;
+        }
+        showToast("Couldn't save backup — use Copy instead");
+      })
+      .catch(function () {
+        backupExportBusy = false;
+        showToast("Couldn't open file picker — use Copy instead");
+      });
+  }
+
+  function handleBackupCopy() {
+    let json;
+    try {
+      json = createBackupJson();
+    } catch (err) {
+      showToast(String((err && err.message) || "Couldn't create backup"));
+      return;
+    }
+    copyToClipboard(json)
+      .then(function () {
+        showToast("Backup copied");
+        lastHapticAt = -1e9;
+        haptic("confirm");
+      })
+      .catch(function () {
+        showToast("Couldn't copy to clipboard");
+      });
+  }
+
+  function handleBackupImport() {
+    if (backupImportBusy) return;
+    backupImportBusy = true;
+    nativeCall("Backup", "importJson", {})
+      .then(function (res) {
+        backupImportBusy = false;
+        if (res && res.ok && res.canceled) {
+          showToast("Restore canceled");
+          return;
+        }
+        if (!res || !res.ok) {
+          showToast((res && res.error) || "Couldn't open backup file");
+          return;
+        }
+        let backup;
+        try {
+          backup = parseBackupText(res.content);
+        } catch (err) {
+          showToast(String((err && err.message) || "Invalid backup file"));
+          return;
+        }
+        pendingRestore = { backup: backup, fileName: typeof res.name === "string" ? res.name : "" };
+        if (settingsOpen) renderSettings();
+      })
+      .catch(function () {
+        backupImportBusy = false;
+        showToast("Couldn't open file picker");
+      });
+  }
+
+  /* ---------------- Merge helpers ---------------- */
+
+  function safeShallowMerge(base, extra) {
+    const out = {};
+    if (isPlainObject(base)) {
+      Object.keys(base).forEach(function (key) {
+        if (!isUnsafeKey(key)) out[key] = base[key];
+      });
+    }
+    if (isPlainObject(extra)) {
+      Object.keys(extra).forEach(function (key) {
+        if (!isUnsafeKey(key)) out[key] = extra[key];
+      });
+    }
+    return out;
+  }
+
+  function mergeKeyList(a, b) {
+    const seen = Object.create(null);
+    const keys = [];
+    [a, b].forEach(function (obj) {
+      if (!isPlainObject(obj)) return;
+      Object.keys(obj).forEach(function (key) {
+        if (isUnsafeKey(key) || seen[key]) return;
+        seen[key] = true;
+        keys.push(key);
+      });
+    });
+    return keys;
+  }
+
+  function mergeBackupSettings(current, incoming) {
+    const out = safeShallowMerge(current, incoming);
+    // Nested maps merge per key with the backup winning on conflicts.
+    if (isPlainObject(incoming.themes) && isPlainObject(current.themes)) {
+      out.themes = safeShallowMerge(current.themes, incoming.themes);
+    }
+    if (isPlainObject(incoming.modelPrefs) && isPlainObject(current.modelPrefs)) {
+      const merged = {};
+      mergeKeyList(current.modelPrefs, incoming.modelPrefs).forEach(function (id) {
+        const cur = current.modelPrefs[id];
+        const inc = incoming.modelPrefs[id];
+        if (isPlainObject(inc)) merged[id] = safeShallowMerge(isPlainObject(cur) ? cur : null, inc);
+        else if (isPlainObject(cur)) merged[id] = safeShallowMerge(cur, null);
+      });
+      out.modelPrefs = merged;
+    }
+    return out;
+  }
+
+  function stableStringify(value) {
+    if (value === null || typeof value !== "object") {
+      const encoded = JSON.stringify(value);
+      return encoded === undefined ? "null" : encoded;
+    }
+    if (Array.isArray(value)) {
+      return "[" + value.map(stableStringify).join(",") + "]";
+    }
+    const keys = Object.keys(value).sort();
+    return (
+      "{" +
+      keys
+        .map(function (key) {
+          return JSON.stringify(key) + ":" + stableStringify(value[key]);
+        })
+        .join(",") +
+      "}"
+    );
+  }
+
+  function mergeHistoryLists(currentList, backupList) {
+    const out = [];
+    const seen = new Set();
+    const combined = [];
+    if (Array.isArray(currentList)) combined.push.apply(combined, currentList);
+    if (Array.isArray(backupList)) combined.push.apply(combined, backupList);
+    for (let i = 0; i < combined.length && out.length < 100; i++) {
+      const entry = combined[i];
+      if (!isPlainObject(entry)) continue;
+      let key;
+      try {
+        key = stableStringify(entry);
+      } catch (_) {
+        key = JSON.stringify(entry);
+      }
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(entry);
+    }
+    return out;
+  }
+
+  function mergeBackupWorkbench(current, incoming) {
+    if (!isPlainObject(incoming)) {
+      return current === null ? null : sanitizeWorkbenchForStore(current);
+    }
+    const incomingClean = sanitizeWorkbenchForStore(incoming);
+    if (!isPlainObject(current)) return incomingClean;
+    const out = sanitizeWorkbenchForStore(current) || {};
+    Object.keys(incomingClean).forEach(function (key) {
+      if (isUnsafeKey(key)) return;
+      if (key === "history" && Array.isArray(incomingClean.history)) {
+        out.history = mergeHistoryLists(out.history, incomingClean.history);
+      } else if (isPlainObject(incomingClean[key]) && isPlainObject(out[key])) {
+        out[key] = safeShallowMerge(out[key], incomingClean[key]);
+      } else {
+        out[key] = incomingClean[key];
+      }
+    });
+    if (Array.isArray(out.history)) out.history = out.history.slice(0, 100);
+    return out;
+  }
+
+  function applyBackupRestore(mode) {
+    const pending = pendingRestore;
+    if (!pending || !pending.backup) return;
+    const backup = pending.backup;
+    let nextSettings;
+    let nextWorkbench;
+    try {
+      if (mode === "replace") {
+        nextSettings = normalizeSettings(backup.settings);
+        nextWorkbench =
+          backup.workbench === null ? null : sanitizeWorkbenchForStore(backup.workbench);
+      } else {
+        const currentSettings = loadSettings();
+        nextSettings = normalizeSettings(mergeBackupSettings(currentSettings, backup.settings));
+        const currentWorkbench = readStoredWorkbench();
+        nextWorkbench = mergeBackupWorkbench(currentWorkbench, backup.workbench);
+      }
+    } catch (_) {
+      showToast("Couldn't restore this backup");
+      return;
+    }
+
+    const prevSettingsRaw = readRawSetting(SETTINGS_KEY);
+    const prevWorkbenchRaw = readRawSetting(WORKBENCH_KEY);
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextSettings));
+      if (nextWorkbench === null) localStorage.removeItem(WORKBENCH_KEY);
+      else localStorage.setItem(WORKBENCH_KEY, JSON.stringify(nextWorkbench));
+    } catch (_) {
+      try {
+        if (prevSettingsRaw === null) localStorage.removeItem(SETTINGS_KEY);
+        else localStorage.setItem(SETTINGS_KEY, prevSettingsRaw);
+        if (prevWorkbenchRaw === null) localStorage.removeItem(WORKBENCH_KEY);
+        else localStorage.setItem(WORKBENCH_KEY, prevWorkbenchRaw);
+      } catch (_) {}
+      showToast("Couldn't save backup — storage may be full");
+      return;
+    }
+
+    settings = nextSettings;
+    pendingRestore = null;
+    try {
+      const active = document.activeElement;
+      if (active && typeof active.blur === "function") active.blur();
+    } catch (_) {}
+    try {
+      closeSettings();
+    } catch (_) {}
+    try {
+      location.reload();
+    } catch (_) {}
+  }
+
+  /* ---------------- Settings UI builders ---------------- */
+
+  function buildBackupRow() {
+    const row = el("div", "oc-row oc-row-col oc-backup-row");
+    const text = el("div", "oc-row-text");
+    text.append(
+      el("span", "oc-row-label", "Back up settings"),
+      el("span", "oc-row-desc", "Save settings, history and variables to a JSON file")
+    );
+    const actions = el("div", "oc-row-actions oc-backup-actions");
+    const saveBtn = el("button", "oc-btn", "Save file");
+    saveBtn.type = "button";
+    saveBtn.dataset.ocAction = "backup-export";
+    saveBtn.dataset.ocHaptic = "click";
+    const copyBtn = el("button", "oc-btn", "Copy");
+    copyBtn.type = "button";
+    copyBtn.title = "Copy backup as text";
+    copyBtn.setAttribute("aria-label", "Copy backup as text");
+    copyBtn.dataset.ocAction = "backup-copy";
+    copyBtn.dataset.ocHaptic = "click";
+    actions.append(saveBtn, copyBtn);
+    row.append(text, actions);
+    return row;
+  }
+
+  function buildRestoreRow() {
+    const row = el("div", "oc-row");
+    const text = el("div", "oc-row-text");
+    text.append(
+      el("span", "oc-row-label", "Restore settings"),
+      el("span", "oc-row-desc", "Open a backup file, then replace or merge your data")
+    );
+    const btn = el("button", "oc-btn", "Restore from file");
+    btn.type = "button";
+    btn.dataset.ocAction = "backup-import";
+    btn.dataset.ocHaptic = "click";
+    row.append(text, btn);
+    return row;
+  }
+
+  function buildRestoreConfirmCard() {
+    const backup = pendingRestore && pendingRestore.backup;
+    if (!backup) return buildRestoreRow();
+    const info = backupSummary(backup);
+    const models = getModels();
+    const modelSpec = models.find(function (m) {
+      return m.id === info.model;
+    });
+    const modelLabel = info.model
+      ? modelSpec
+        ? modelSpec.name + " (" + info.model + ")"
+        : info.model
+      : "Unknown";
+    const card = el("div", "oc-restore-card");
+    const head = el("div", "oc-restore-head");
+    head.append(
+      el("strong", "", "Restore this backup?"),
+      el("span", "oc-restore-meta", pendingRestore.fileName || "JSON backup")
+    );
+    card.append(head);
+
+    const rows = el("div", "oc-restore-rows");
+    const addRow = function (label, value) {
+      const row = el("div", "oc-restore-row");
+      row.append(el("span", "", label), el("strong", "", value));
+      rows.append(row);
+    };
+    addRow("Exported", formatBackupDate(info.exportedAt));
+    addRow("App version", info.appVersion ? "v" + info.appVersion.replace(/^v/i, "") : "Unknown");
+    addRow("Model", modelLabel);
+    addRow("History", info.historyCount + (info.historyCount === 1 ? " entry" : " entries"));
+    addRow(
+      "Data",
+      info.varCount +
+        (info.varCount === 1 ? " variable" : " variables") +
+        " · " +
+        info.funcCount +
+        (info.funcCount === 1 ? " function" : " functions")
+    );
+    card.append(rows);
+
+    card.append(
+      el(
+        "p",
+        "oc-restore-explain",
+        "Replace overwrites all current settings, history, variables and functions with the backup. Merge keeps your data and adds the backup's: backup settings, variables and functions win on conflicts, history is combined with duplicates skipped (max 100 entries), and your existing history stays first."
+      )
+    );
+
+    const actions = el("div", "oc-restore-actions");
+    const cancelBtn = el("button", "oc-btn", "Cancel");
+    cancelBtn.type = "button";
+    cancelBtn.dataset.ocAction = "backup-restore-cancel";
+    cancelBtn.dataset.ocHaptic = "tick";
+    const replaceBtn = el("button", "oc-btn oc-btn-danger", "Replace");
+    replaceBtn.type = "button";
+    replaceBtn.dataset.ocAction = "backup-restore-replace";
+    replaceBtn.dataset.ocHaptic = "tick";
+    const mergeBtn = el("button", "oc-btn oc-btn-primary", "Merge");
+    mergeBtn.type = "button";
+    mergeBtn.dataset.ocAction = "backup-restore-merge";
+    mergeBtn.dataset.ocHaptic = "click";
+    actions.append(cancelBtn, replaceBtn, mergeBtn);
+    card.append(actions);
+    return card;
+  }
+
+  function modelPrefsCount() {
+    return isPlainObject(settings.modelPrefs) ? Object.keys(settings.modelPrefs).length : 0;
+  }
+
+  function buildResetModelPrefsRow() {
+    const count = modelPrefsCount();
+    const armed = Date.now() < modelPrefsArmedUntil;
+    const row = el("div", "oc-row");
+    const text = el("div", "oc-row-text");
+    text.append(
+      el("span", "oc-row-label", "Per-model preferences"),
+      el(
+        "span",
+        "oc-row-desc",
+        count
+          ? count + (count === 1 ? " model has saved preferences" : " models have saved preferences")
+          : "No saved model preferences"
+      )
+    );
+    const btn = el(
+      "button",
+      "oc-btn oc-btn-danger" + (armed ? " oc-armed" : ""),
+      armed ? "Tap again to clear" : "Reset"
+    );
+    btn.type = "button";
+    btn.dataset.ocAction = "reset-model-prefs";
+    btn.dataset.ocHaptic = "tick";
+    btn.disabled = count === 0;
+    row.append(text, btn);
+    return row;
+  }
+
+  function handleResetModelPrefs() {
+    const now = Date.now();
+    if (now < modelPrefsArmedUntil) {
+      clearTimeout(modelPrefsTimer);
+      modelPrefsArmedUntil = 0;
+      settings.modelPrefs = {};
+      saveSettings();
+      renderSettings();
+      showToast("Per-model preferences cleared");
+      return;
+    }
+    modelPrefsArmedUntil = now + 3200;
+    renderSettings();
+    clearTimeout(modelPrefsTimer);
+    modelPrefsTimer = setTimeout(function () {
+      modelPrefsArmedUntil = 0;
+      if (settingsOpen) renderSettings();
+    }, 3300);
+  }
+
+  /* ---------------- Per-model memory ---------------- */
+
+  let perModelBusy = false;
+  let switchModelWrapping = 0;
+
+  function getBaseModelDefaults() {
+    const defaults = Object.assign({}, MODEL_PREF_DEFAULTS);
+    try {
+      if (typeof baseSettings !== "undefined" && isPlainObject(baseSettings)) {
+        PER_MODEL_FIELDS.forEach(function (field) {
+          if (PER_MODEL_VALIDATORS[field](baseSettings[field])) defaults[field] = baseSettings[field];
+        });
+      }
+    } catch (_) {}
+    return defaults;
+  }
+
+  function defaultModelPrefsPatch() {
+    const defaults = getBaseModelDefaults();
+    const patch = {};
+    PER_MODEL_FIELDS.forEach(function (field) {
+      if (PER_MODEL_VALIDATORS[field](defaults[field])) patch[field] = defaults[field];
+    });
+    return patch;
+  }
+
+  function storedModelPrefsPatch(modelId) {
+    if (!modelId || !isPlainObject(settings.modelPrefs)) return null;
+    const entry = settings.modelPrefs[modelId];
+    if (!isPlainObject(entry)) return null;
+    const patch = {};
+    PER_MODEL_FIELDS.forEach(function (field) {
+      if (
+        Object.prototype.hasOwnProperty.call(entry, field) &&
+        PER_MODEL_VALIDATORS[field](entry[field])
+      ) {
+        patch[field] = entry[field];
+      }
+    });
+    return Object.keys(patch).length ? patch : null;
+  }
+
+  function hasStoredModelPrefs(modelId) {
+    return !!storedModelPrefsPatch(modelId);
+  }
+
+  function currentModelPrefSnapshot() {
+    const st = getState();
+    if (!st || !isPlainObject(st.settings)) return null;
+    const snap = {};
+    PER_MODEL_FIELDS.forEach(function (field) {
+      if (
+        Object.prototype.hasOwnProperty.call(st.settings, field) &&
+        PER_MODEL_VALIDATORS[field](st.settings[field])
+      ) {
+        snap[field] = st.settings[field];
+      }
+    });
+    return snap;
+  }
+
+  function captureModelPrefsFor(modelId, force) {
+    if (!modelId || typeof modelId !== "string") return;
+    const snap = currentModelPrefSnapshot();
+    if (!snap) return;
+    if (!isPlainObject(settings.modelPrefs)) settings.modelPrefs = {};
+    const existing = isPlainObject(settings.modelPrefs[modelId]) ? settings.modelPrefs[modelId] : {};
+    const merged = Object.assign({}, existing);
+    PER_MODEL_FIELDS.forEach(function (field) {
+      if (Object.prototype.hasOwnProperty.call(snap, field)) merged[field] = snap[field];
+    });
+    if (!force && JSON.stringify(existing) === JSON.stringify(merged)) return;
+    settings.modelPrefs[modelId] = merged;
+    saveSettings();
+  }
+
+  function captureActiveModelPrefs() {
+    const st = getState();
+    if (!st || !st.model) return;
+    captureModelPrefsFor(st.model, true);
+  }
+
+  function applyModelPrefsPatch(patch) {
+    if (!isPlainObject(patch) || !Object.keys(patch).length) return false;
+    const st = getState();
+    if (!st || !isPlainObject(st.settings)) return false;
+    let applied = false;
+    try {
+      if (typeof window.applySetting === "function") {
+        window.applySetting(patch);
+        applied = true;
+      }
+    } catch (_) {
+      applied = false;
+    }
+    if (!applied) {
+      try {
+        Object.assign(st.settings, patch);
+        if (typeof indicators === "function") indicators();
+        if (typeof done !== "undefined" && done && typeof showValue === "function") {
+          showValue(lastValue);
+        } else if (typeof renderNotation === "function") {
+          renderNotation();
+        }
+        saveAppState();
+      } catch (_) {}
+    }
+    return applied;
+  }
+
+  function installPerModelHooks() {
+    // Snapshot the active model's preferences after every app save().
+    try {
+      if (typeof window.save === "function" && !window.save.__ocWrapped) {
+        const originalSave = window.save;
+        const wrappedSave = function () {
+          const result = originalSave.apply(this, arguments);
+          try {
+            if (!perModelBusy && settings.rememberModelPrefs) captureActiveModelPrefs();
+          } catch (_) {}
+          return result;
+        };
+        wrappedSave.__ocWrapped = true;
+        window.save = wrappedSave;
+      }
+    } catch (_) {}
+
+    // Wrap the app's global switchModel so every model switch (Settings sheet, quick
+    // switcher or direct app call) captures the outgoing model and applies the
+    // incoming model's stored preferences.
+    try {
+      if (typeof window.switchModel === "function" && !window.switchModel.__ocWrapped) {
+        const originalSwitch = window.switchModel;
+        const wrappedSwitch = function () {
+          if (switchModelWrapping > 0) return originalSwitch.apply(this, arguments);
+          const before = getState();
+          const outgoing = before ? before.model : null;
+          if (settings.rememberModelPrefs && outgoing) {
+            try {
+              captureModelPrefsFor(outgoing);
+            } catch (_) {}
+          }
+          perModelBusy = true;
+          try {
+            switchModelWrapping++;
+            let result;
+            try {
+              result = originalSwitch.apply(this, arguments);
+            } finally {
+              switchModelWrapping--;
+            }
+            const after = getState();
+            if (after && after.model && after.model !== outgoing) {
+              try {
+                if (settings.rememberModelPrefs) {
+                  const stored = storedModelPrefsPatch(after.model);
+                  const patch = Object.assign({}, defaultModelPrefsPatch(), stored || {});
+                  applyModelPrefsPatch(patch);
+                }
+              } catch (_) {}
+              if (settings.rememberModelPrefs) {
+                try {
+                  captureModelPrefsFor(after.model, true);
+                } catch (_) {}
+              }
+            }
+            return result;
+          } finally {
+            perModelBusy = false;
+          }
+        };
+        wrappedSwitch.__ocWrapped = true;
+        window.switchModel = wrappedSwitch;
+      }
+    } catch (_) {}
+  }
+
+  function initPerModelMemoryAtBoot() {
+    if (!settings.rememberModelPrefs) return;
+    const st = getState();
+    if (!st || !st.model) return;
+    const stored = storedModelPrefsPatch(st.model);
+    perModelBusy = true;
+    try {
+      if (stored) {
+        applyModelPrefsPatch(Object.assign({}, defaultModelPrefsPatch(), stored));
+      }
+      // No stored entry yet (first run, or upgrade from an older app): keep the
+      // current calculator settings loaded from the workbench and seed them as this
+      // model's preferences below. Switching to a never-used model later starts it
+      // from the app's defaults so one model's preferences never leak to another.
+    } finally {
+      perModelBusy = false;
+    }
+    captureModelPrefsFor(st.model, true);
+  }
+
+  installPerModelHooks();
+
+  // Shared hooks for other shell features (e.g. the v1.5 quick model switcher).
+  window.OpenCalcPerModel = {
+    fields: PER_MODEL_FIELDS.slice(),
+    capture: function () {
+      captureActiveModelPrefs();
+    },
+    captureFor: function (modelId) {
+      const st = getState();
+      captureModelPrefsFor(modelId || (st && st.model), true);
+    },
+    apply: function (modelId) {
+      const st = getState();
+      const id = modelId || (st && st.model);
+      if (!id) return false;
+      const stored = storedModelPrefsPatch(id);
+      return applyModelPrefsPatch(Object.assign({}, defaultModelPrefsPatch(), stored || {}));
+    },
+    hasPrefs: hasStoredModelPrefs,
+    switchModel: function (id) {
+      return performModelSelection(id);
+    },
+  };
+
+  /* ================================================================== *
    * Boot
    * ================================================================== */
 
@@ -2909,41 +3935,91 @@
       })
       .catch(function () {});
 
-    if (settings.rememberCalc) {
-      const st = getState();
-      if (st) {
-        const models = getModels();
-        const wantedModel =
-          models.length && models.some(function (m) {
-            return m.id === settings.model;
-          })
-            ? settings.model
-            : st.model;
-        if (wantedModel && wantedModel !== st.model) switchModelSafe(wantedModel);
-
-        const cur = getState();
-        if (cur) {
-          const spec = models.find(function (m) {
-            return m.id === cur.model;
-          });
-          const wantedTheme = settings.themes[cur.model];
-          if (
-            spec &&
-            wantedTheme &&
-            wantedTheme !== cur.theme &&
-            spec.colors.some(function (c) {
-              return c.id === wantedTheme;
+    // Suppress per-model snapshots while restoring the model/edition so workbench
+    // settings from the previous session aren't attributed to the wrong model.
+    perModelBusy = true;
+    try {
+      if (settings.rememberCalc) {
+        const st = getState();
+        if (st) {
+          const models = getModels();
+          const wantedModel =
+            models.length && models.some(function (m) {
+              return m.id === settings.model;
             })
-          ) {
-            setThemeSafe(wantedTheme);
+              ? settings.model
+              : st.model;
+          if (wantedModel && wantedModel !== st.model) {
+            // switchModel() resets the working session (history, mode, ans, ...) as if
+            // the user had switched calculators. When boot restores the remembered
+            // model, instead keep the workbench data that was just loaded for it.
+            const rawWorkbench = readStoredWorkbench();
+            const workbenchModel =
+              rawWorkbench && typeof rawWorkbench.model === "string" ? rawWorkbench.model : null;
+            const keepWorkbench = !workbenchModel || workbenchModel === wantedModel;
+            const preserved = keepWorkbench
+              ? {
+                  history: Array.isArray(st.history) ? st.history : [],
+                  ans: st.ans,
+                  mode: st.mode,
+                  base: st.base,
+                  books: st.books,
+                  vars: st.vars,
+                  userFuncs: st.userFuncs,
+                }
+              : null;
+            switchModelWrapping++;
+            try {
+              switchModelSafe(wantedModel);
+            } finally {
+              switchModelWrapping--;
+            }
+            if (preserved) {
+              const switched = getState();
+              if (switched) {
+                switched.history = preserved.history;
+                switched.ans = preserved.ans;
+                switched.mode = preserved.mode;
+                switched.base = preserved.base;
+                switched.books = preserved.books;
+                switched.vars = preserved.vars;
+                switched.userFuncs = preserved.userFuncs;
+                try {
+                  if (typeof indicators === "function") indicators();
+                } catch (_) {}
+                saveAppState();
+              }
+            }
           }
-          const after = getState();
-          settings.model = after ? after.model : cur.model;
-          if (after && after.theme) settings.themes[after.model] = after.theme;
-          saveSettings();
+
+          const cur = getState();
+          if (cur) {
+            const spec = models.find(function (m) {
+              return m.id === cur.model;
+            });
+            const wantedTheme = settings.themes[cur.model];
+            if (
+              spec &&
+              wantedTheme &&
+              wantedTheme !== cur.theme &&
+              spec.colors.some(function (c) {
+                return c.id === wantedTheme;
+              })
+            ) {
+              setThemeSafe(wantedTheme);
+            }
+            const after = getState();
+            settings.model = after ? after.model : cur.model;
+            if (after && after.theme) settings.themes[after.model] = after.theme;
+            saveSettings();
+          }
         }
       }
+    } finally {
+      perModelBusy = false;
     }
+
+    initPerModelMemoryAtBoot();
 
     if (!settings.rememberHistory) clearHistory();
 
