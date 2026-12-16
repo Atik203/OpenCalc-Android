@@ -35168,7 +35168,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 </script>
-    <script>window.__OC_APP_VERSION__="2.1.0";window.__OC_UPDATE_REPO__="Atik203/OpenCalc-Android";</script>
+    <script>window.__OC_APP_VERSION__="2.2.0";window.__OC_UPDATE_REPO__="Atik203/OpenCalc-Android";</script>
     <script>
 /*!
  * OpenCalc native shell (Capacitor Android)
@@ -35633,6 +35633,163 @@ THE SOFTWARE.
     });
   }
 
+  // mobile/src/shell/error-guards.ts
+  function safeRun(label, fn) {
+    try {
+      fn();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  function storage() {
+    try {
+      if (typeof localStorage === "undefined" || !localStorage) return null;
+      return localStorage;
+    } catch (_) {
+      return null;
+    }
+  }
+  function safeStorageGet(key) {
+    try {
+      const store = storage();
+      if (!store) return null;
+      const value = store.getItem(key);
+      return typeof value === "string" ? value : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  function safeStorageSet(key, value) {
+    try {
+      const store = storage();
+      if (!store) return false;
+      store.setItem(key, value);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  function safeStorageRemove(key) {
+    try {
+      const store = storage();
+      if (!store) return false;
+      store.removeItem(key);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  function safeJsonParse(raw) {
+    if (typeof raw !== "string" || raw.length === 0) return null;
+    try {
+      return JSON.parse(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+  function safeStorageWriteJson(key, value) {
+    let json;
+    try {
+      json = JSON.stringify(value);
+    } catch (_) {
+      return false;
+    }
+    if (typeof json !== "string") return false;
+    return safeStorageSet(key, json);
+  }
+  function scheduleIdle(label, fn, timeoutMs) {
+    const run = function() {
+      safeRun(label, fn);
+    };
+    const timeout = typeof timeoutMs === "number" && timeoutMs > 0 ? timeoutMs : 600;
+    try {
+      const ric = typeof window !== "undefined" ? window.requestIdleCallback : void 0;
+      if (typeof ric === "function") {
+        ric(run, { timeout });
+        return;
+      }
+    } catch (_) {
+    }
+    try {
+      setTimeout(run, 0);
+    } catch (_) {
+    }
+  }
+  var BENIGN_ERROR_PATTERNS = [
+    /^ResizeObserver loop (limit exceeded|completed with undelivered notifications\.?)$/i
+  ];
+  function isBenignErrorMessage(message) {
+    if (typeof message !== "string") return false;
+    const text = message.trim();
+    if (!text) return false;
+    return BENIGN_ERROR_PATTERNS.some(function(re) {
+      return re.test(text);
+    });
+  }
+  function isBenignRejection(reason) {
+    if (!reason) return false;
+    try {
+      if (typeof reason === "object") {
+        const obj = reason;
+        if (obj.name === "AbortError") return true;
+        return isBenignErrorMessage(obj.message);
+      }
+      return isBenignErrorMessage(reason);
+    } catch (_) {
+      return false;
+    }
+  }
+  function installGlobalErrorGuards(target) {
+    let win = target || null;
+    if (!win) {
+      try {
+        if (typeof window !== "undefined" && window && typeof window.addEventListener === "function") {
+          win = window;
+        }
+      } catch (_) {
+        win = null;
+      }
+    }
+    if (!win) return function() {
+    };
+    const onError = function(event) {
+      try {
+        if (event && isBenignErrorMessage(event.message)) {
+          if (typeof event.preventDefault === "function") event.preventDefault();
+        }
+      } catch (_) {
+      }
+    };
+    const onRejection = function(event) {
+      try {
+        const reason = event ? event.reason : null;
+        if (isBenignRejection(reason)) {
+          if (typeof event.preventDefault === "function") event.preventDefault();
+        }
+      } catch (_) {
+      }
+    };
+    try {
+      win.addEventListener("error", onError);
+    } catch (_) {
+    }
+    try {
+      win.addEventListener("unhandledrejection", onRejection);
+    } catch (_) {
+    }
+    return function cleanup() {
+      try {
+        win.removeEventListener("error", onError);
+      } catch (_) {
+      }
+      try {
+        win.removeEventListener("unhandledrejection", onRejection);
+      } catch (_) {
+      }
+    };
+  }
+
   // mobile/src/shell/store.ts
   var settingsSavedHook = null;
   function setSettingsSavedHook(hook) {
@@ -35640,8 +35797,8 @@ THE SOFTWARE.
   }
   function loadSettings() {
     try {
-      const raw = localStorage.getItem(SETTINGS_KEY);
-      return normalizeSettings(raw ? JSON.parse(raw) : null);
+      const raw = safeStorageGet(SETTINGS_KEY);
+      return normalizeSettings(safeJsonParse(raw));
     } catch (_) {
       return normalizeSettings(null);
     }
@@ -35651,11 +35808,13 @@ THE SOFTWARE.
     settings = next;
   }
   function saveSettings() {
-    try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-    } catch (_) {
+    safeStorageWriteJson(SETTINGS_KEY, settings);
+    if (settingsSavedHook) {
+      try {
+        settingsSavedHook();
+      } catch (_) {
+      }
     }
-    if (settingsSavedHook) settingsSavedHook();
   }
 
   // mobile/src/shell/calculator.ts
@@ -35703,11 +35862,8 @@ THE SOFTWARE.
     const st = getState();
     if (st && Array.isArray(st.history)) return st.history.length;
     try {
-      const raw = localStorage.getItem(WORKBENCH_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.history)) return parsed.history.length;
-      }
+      const parsed = safeJsonParse(safeStorageGet(WORKBENCH_KEY));
+      if (parsed && Array.isArray(parsed.history)) return parsed.history.length;
     } catch (_) {
     }
     return 0;
@@ -35719,13 +35875,10 @@ THE SOFTWARE.
       saveAppState();
     }
     try {
-      const raw = localStorage.getItem(WORKBENCH_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.history) && parsed.history.length) {
-          parsed.history = [];
-          localStorage.setItem(WORKBENCH_KEY, JSON.stringify(parsed));
-        }
+      const parsed = safeJsonParse(safeStorageGet(WORKBENCH_KEY));
+      if (parsed && Array.isArray(parsed.history) && parsed.history.length) {
+        parsed.history = [];
+        safeStorageSet(WORKBENCH_KEY, JSON.stringify(parsed));
       }
     } catch (_) {
     }
@@ -35734,7 +35887,7 @@ THE SOFTWARE.
     let total = 0;
     try {
       [WORKBENCH_KEY, SETTINGS_KEY].forEach(function(key) {
-        const value = localStorage.getItem(key);
+        const value = safeStorageGet(key);
         if (value) total += value.length * 2;
       });
     } catch (_) {
@@ -35995,6 +36148,13 @@ THE SOFTWARE.
       },
       true
     );
+    try {
+      window.addEventListener("pagehide", function() {
+        clearTimeout(previewTimer);
+        clearTimeout(resultTimer);
+      });
+    } catch (_) {
+    }
   }
 
   // mobile/src/shell/model-prefs.ts
@@ -36209,6 +36369,60 @@ THE SOFTWARE.
     };
   }
 
+  // mobile/src/lib/signing.ts
+  var RELEASE_SIGNING_CERT_SHA256 = "3076a4b7470c7ac0c9da2b21755b9b3baa6875b9d5f03cc031973d2905694e8a";
+  var SIGNATURE_MISMATCH_CODE = "SIGNATURE_MISMATCH";
+  var APK_NOT_FOUND_CODE = "APK_NOT_FOUND";
+  var PACKAGE_CONFLICT_TITLE = "Package conflict — different signing key";
+  function normalizeSha256Hex(value) {
+    if (typeof value !== "string") return "";
+    let out = value.trim().toLowerCase();
+    if (out.startsWith("sha256:")) out = out.slice("sha256:".length).trim();
+    return out;
+  }
+  function isKnownSha256Hex(value) {
+    return /^[0-9a-f]{64}$/.test(normalizeSha256Hex(value));
+  }
+  function installedSigningMismatch(info, releaseSha256 = RELEASE_SIGNING_CERT_SHA256) {
+    if (!info) return false;
+    if (info.debuggable === true) return true;
+    const signer = normalizeSha256Hex(info.signerSha256);
+    if (!isKnownSha256Hex(signer)) return false;
+    const release = normalizeSha256Hex(releaseSha256);
+    if (!isKnownSha256Hex(release)) return false;
+    return signer !== release;
+  }
+  function installedBuildKindLabel(info) {
+    if (!info) return "";
+    if (info.debuggable === true) return "Debug build";
+    if (installedSigningMismatch(info)) return "Different signing key";
+    return "";
+  }
+  function formatReleaseApkName(version) {
+    let raw = typeof version === "string" ? version.trim() : "";
+    if (raw.startsWith("v") || raw.startsWith("V")) raw = raw.slice(1);
+    if (raw.includes("/") || raw.includes("\\") || raw.includes("..")) raw = "";
+    const safe = raw.replace(/[^0-9A-Za-z._-]/g, "").slice(0, 32);
+    return "OpenCalc-" + (safe || "update") + "-release.apk";
+  }
+  var MISMATCH_MESSAGE_RE = /install_failed_update_incompatible|package conflict|update incompatible|incompatible\s+(signature|signing)|signatures do not match|different signing key/i;
+  function parseSignatureMismatch(input) {
+    if (!input || typeof input !== "object") return null;
+    const err = input;
+    const data = err.data && typeof err.data === "object" ? err.data : err;
+    const code = String(err.code || data.code || "");
+    const rawMessage = err.message || data.message || data.error || "";
+    const message = typeof rawMessage === "string" ? rawMessage : "";
+    const isMismatch = code === SIGNATURE_MISMATCH_CODE || MISMATCH_MESSAGE_RE.test(message);
+    if (!isMismatch) return null;
+    return {
+      installedSha256: normalizeSha256Hex(data.installedSha256 || err.installedSha256),
+      apkSha256: normalizeSha256Hex(data.apkSha256 || err.apkSha256),
+      message: message || PACKAGE_CONFLICT_TITLE,
+      cached: data.cached !== false && err.cached !== false
+    };
+  }
+
   // mobile/src/lib/updates.ts
   function errorText(err, fallback) {
     if (err && typeof err === "object" && err.message) {
@@ -36408,8 +36622,10 @@ THE SOFTWARE.
   // mobile/src/shell/updates.ts
   var UPDATE_REPO = typeof window.__OC_UPDATE_REPO__ === "string" && window.__OC_UPDATE_REPO__ || "Atik203/OpenCalc-Android";
   var appInfo = {
-    versionName: typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__ || "2.1.0",
-    versionCode: 0
+    versionName: typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__ || "2.2.0",
+    versionCode: 0,
+    debuggable: false,
+    signerSha256: ""
   };
   var updateState = {
     status: "idle",
@@ -36419,16 +36635,58 @@ THE SOFTWARE.
     message: "",
     progress: 0,
     needPermission: false,
-    verified: false
+    verified: false,
     // true only after the native plugin matched the SHA-256 digest
+    signingMismatch: false,
+    mismatchInstalledSha256: "",
+    mismatchApkSha256: "",
+    apkDownloaded: false,
+    // verified cached APK is available to saveApkToDownloads
+    savingApk: false,
+    savedApkName: "",
+    savedApkLocation: "",
+    saveError: ""
   };
+  function applyNativeAppInfo(info) {
+    if (!info || typeof info !== "object") return;
+    if (info.versionName) {
+      appInfo.versionName = String(info.versionName);
+      appInfo.versionCode = info.versionCode || 0;
+    }
+    appInfo.debuggable = info.debuggable === true;
+    appInfo.signerSha256 = typeof info.signerSha256 === "string" ? info.signerSha256 : "";
+  }
   var UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1e3;
   var updateSnoozeVersion = "";
+  var pendingManualCheck = false;
+  var appInfoLoaded = false;
+  var appInfoWaiters = [];
+  function markAppInfoLoaded() {
+    appInfoLoaded = true;
+    const waiters = appInfoWaiters.splice(0);
+    waiters.forEach(function(resolve) {
+      try {
+        resolve();
+      } catch (_) {
+      }
+    });
+  }
+  function whenAppInfoLoaded() {
+    if (appInfoLoaded) return Promise.resolve();
+    return new Promise(function(resolve) {
+      appInfoWaiters.push(resolve);
+    });
+  }
+  function runQueuedManualCheck() {
+    if (!pendingManualCheck) return;
+    pendingManualCheck = false;
+    checkForUpdates(true);
+  }
   function setUpdateSnoozeVersion(version) {
     updateSnoozeVersion = version;
   }
   function updateBusy() {
-    return updateState.status === "checking" || updateState.status === "downloading";
+    return updateState.status === "checking" || updateState.status === "downloading" || updateState.savingApk;
   }
   function isVersionSkipped(version) {
     return !!(settings.skippedVersion && version && compareVersions(version, settings.skippedVersion) === 0);
@@ -36472,7 +36730,10 @@ THE SOFTWARE.
     checkForUpdates(false);
   }
   function checkForUpdates(manual) {
-    if (updateBusy()) return;
+    if (updateBusy()) {
+      if (manual && updateState.status === "checking") pendingManualCheck = true;
+      return;
+    }
     const quiet = !manual;
     const previousStatus = updateState.status;
     const previousMessage = updateState.message;
@@ -36522,6 +36783,7 @@ THE SOFTWARE.
       }
       syncUpdateIndicators();
       if (uiState.settingsOpen) uiHooks.renderSettings();
+      runQueuedManualCheck();
     }).catch(function(err) {
       markUpdateCheckCompleted();
       if (quiet) {
@@ -36533,11 +36795,38 @@ THE SOFTWARE.
       }
       syncUpdateIndicators();
       if (uiState.settingsOpen) uiHooks.renderSettings();
+      runQueuedManualCheck();
     });
+  }
+  function applySigningMismatch(details) {
+    updateState.signingMismatch = true;
+    updateState.mismatchInstalledSha256 = details.installedSha256 || normalizeSha256Hex(appInfo.signerSha256);
+    updateState.mismatchApkSha256 = details.apkSha256;
+    updateState.apkDownloaded = details.cached !== false;
+    updateState.status = "available";
+    updateState.verified = false;
+    updateState.needPermission = false;
+    updateState.message = "";
+    updateState.progress = 0;
+    updateState.savingApk = false;
+    updateState.saveError = "";
+    resetHapticThrottle();
+    haptic("reject");
+    syncUpdateIndicators();
+    if (uiState.settingsOpen) uiHooks.renderSettings();
+    showToast("Package conflict — save the APK and reinstall");
   }
   function installUpdate() {
     const latest = updateState.latest;
     if (!latest || !latest.apkUrl || updateBusy()) return;
+    if (installedSigningMismatch(appInfo)) {
+      updateState.signingMismatch = true;
+      updateState.status = "available";
+      updateState.message = "";
+      syncUpdateIndicators();
+      if (uiState.settingsOpen) uiHooks.renderSettings();
+      return;
+    }
     if (!isValidSha256(latest.sha256)) {
       updateState.status = "available";
       updateState.message = "This release has no valid SHA-256 digest, so the update cannot be verified.";
@@ -36574,6 +36863,14 @@ THE SOFTWARE.
         url: latest.apkUrl,
         sha256: latest.sha256
       }).then(function(result) {
+        const mismatch = parseSignatureMismatch(result);
+        if (mismatch) {
+          applySigningMismatch(mismatch);
+          return;
+        }
+        if (result && result.ok === false) {
+          throw new Error(String(result.error || "Download failed"));
+        }
         if (!result || result.verified !== true) {
           throw new Error("Download could not be verified (checksum missing)");
         }
@@ -36585,6 +36882,11 @@ THE SOFTWARE.
         if (uiState.settingsOpen) uiHooks.renderSettings();
       });
     }).catch(function(err) {
+      const mismatch = parseSignatureMismatch(err);
+      if (mismatch) {
+        applySigningMismatch(mismatch);
+        return;
+      }
       updateState.status = "error";
       updateState.verified = false;
       updateState.message = errorText(err, "Download failed");
@@ -36592,7 +36894,109 @@ THE SOFTWARE.
       if (uiState.settingsOpen) uiHooks.renderSettings();
     });
   }
+  function saveCachedApkToDownloads(latest) {
+    if (updateState.savingApk) return;
+    updateState.savingApk = true;
+    updateState.saveError = "";
+    if (uiState.settingsOpen) uiHooks.renderSettings();
+    nativeCall("AppUpdater", "saveApkToDownloads", {
+      version: latest.version,
+      filename: formatReleaseApkName(latest.version)
+    }).then(function(res) {
+      updateState.savingApk = false;
+      if (res && res.canceled) {
+        updateState.saveError = "Save canceled";
+        if (uiState.settingsOpen) uiHooks.renderSettings();
+        return;
+      }
+      if (!res || !res.ok) {
+        if (res && res.code === APK_NOT_FOUND_CODE) updateState.apkDownloaded = false;
+        updateState.saveError = String(res && res.error || "Couldn't save update APK");
+        if (uiState.settingsOpen) uiHooks.renderSettings();
+        return;
+      }
+      const name = String(res.displayName || formatReleaseApkName(latest.version));
+      const location2 = String(res.location || res.uri || "Downloads");
+      updateState.savedApkName = name;
+      updateState.savedApkLocation = location2;
+      updateState.saveError = "";
+      resetHapticThrottle();
+      haptic("confirm");
+      showToast("Saved " + name + " to Downloads");
+      if (uiState.settingsOpen) uiHooks.renderSettings();
+    }).catch(function(err) {
+      updateState.savingApk = false;
+      updateState.saveError = errorText(err, "Couldn't save update APK");
+      if (uiState.settingsOpen) uiHooks.renderSettings();
+    });
+  }
+  function saveUpdateApk() {
+    const latest = updateState.latest;
+    if (!latest || !latest.apkUrl || updateState.savingApk) return;
+    if (updateState.status === "checking" || updateState.status === "downloading") return;
+    updateState.saveError = "";
+    updateState.savedApkName = "";
+    updateState.savedApkLocation = "";
+    if (!NATIVE) {
+      updateState.saveError = "Saving the APK is only available in the Android app.";
+      if (uiState.settingsOpen) uiHooks.renderSettings();
+      return;
+    }
+    if (updateState.apkDownloaded) {
+      saveCachedApkToDownloads(latest);
+      return;
+    }
+    if (!isValidSha256(latest.sha256)) {
+      updateState.saveError = "This release has no valid SHA-256 digest, so the APK can't be verified before saving.";
+      if (uiState.settingsOpen) uiHooks.renderSettings();
+      return;
+    }
+    const restoreStatus = updateState.status;
+    updateState.savingApk = true;
+    updateState.status = "downloading";
+    updateState.progress = 0;
+    updateState.message = "";
+    syncUpdateIndicators();
+    if (uiState.settingsOpen) uiHooks.renderSettings();
+    nativeCall("AppUpdater", "downloadAndInstall", {
+      url: latest.apkUrl,
+      sha256: latest.sha256,
+      install: false
+    }).then(function(result) {
+      const mismatch = parseSignatureMismatch(result);
+      if (mismatch) {
+        applySigningMismatch(mismatch);
+        if (mismatch.cached) saveCachedApkToDownloads(latest);
+        return;
+      }
+      if (result && result.ok === false) {
+        throw new Error(String(result.error || "Download failed"));
+      }
+      if (!result || result.verified !== true) {
+        throw new Error("Download could not be verified (checksum missing)");
+      }
+      updateState.apkDownloaded = true;
+      updateState.savingApk = false;
+      updateState.status = restoreStatus;
+      syncUpdateIndicators();
+      saveCachedApkToDownloads(latest);
+    }).catch(function(err) {
+      const mismatch = parseSignatureMismatch(err);
+      if (mismatch) {
+        applySigningMismatch(mismatch);
+        if (mismatch.cached) saveCachedApkToDownloads(latest);
+        return;
+      }
+      updateState.savingApk = false;
+      updateState.status = restoreStatus;
+      updateState.saveError = errorText(err, "Download failed");
+      syncUpdateIndicators();
+      if (uiState.settingsOpen) uiHooks.renderSettings();
+    });
+  }
+  var progressListenerInstalled = false;
   function installUpdateProgressListener() {
+    if (progressListenerInstalled) return;
     try {
       if (Cap && typeof Cap.addListener === "function") {
         Cap.addListener("AppUpdater", "downloadProgress", function(data) {
@@ -36600,12 +37004,16 @@ THE SOFTWARE.
           updateState.progress = percent;
           if (uiState.settingsOpen && updateState.status === "downloading") {
             const sheet2 = uiState.sheet;
+            if (!sheet2) return;
             const btn = sheet2.querySelector('[data-oc-action="install-update"]');
             if (btn) btn.textContent = "Downloading… " + percent + "%";
+            const saveBtn = sheet2.querySelector('[data-oc-action="save-apk"]');
+            if (saveBtn) saveBtn.textContent = "Downloading APK… " + percent + "%";
             const bar = sheet2.querySelector(".oc-update-bar > span");
             if (bar) bar.style.width = percent + "%";
           }
         });
+        progressListenerInstalled = true;
       }
     } catch (_) {
     }
@@ -36613,17 +37021,11 @@ THE SOFTWARE.
 
   // mobile/src/shell/backup-io.ts
   function readRawSetting(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch (_) {
-      return null;
-    }
+    return safeStorageGet(key);
   }
   function readStoredWorkbench() {
     try {
-      const raw = localStorage.getItem(WORKBENCH_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
+      const parsed = safeJsonParse(safeStorageGet(WORKBENCH_KEY));
       return isPlainObject(parsed) ? parsed : null;
     } catch (_) {
       return null;
@@ -36836,18 +37238,28 @@ THE SOFTWARE.
     }
     const prevSettingsRaw = readRawSetting(SETTINGS_KEY);
     const prevWorkbenchRaw = readRawSetting(WORKBENCH_KEY);
+    let stored = false;
     try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(nextSettings));
-      if (nextWorkbench === null) localStorage.removeItem(WORKBENCH_KEY);
-      else localStorage.setItem(WORKBENCH_KEY, JSON.stringify(nextWorkbench));
-    } catch (_) {
-      try {
-        if (prevSettingsRaw === null) localStorage.removeItem(SETTINGS_KEY);
-        else localStorage.setItem(SETTINGS_KEY, prevSettingsRaw);
-        if (prevWorkbenchRaw === null) localStorage.removeItem(WORKBENCH_KEY);
-        else localStorage.setItem(WORKBENCH_KEY, prevWorkbenchRaw);
-      } catch (_2) {
+      const settingsJson = JSON.stringify(nextSettings);
+      const workbenchJson = nextWorkbench === null ? null : JSON.stringify(nextWorkbench);
+      const settingsOk = safeStorageSet(SETTINGS_KEY, settingsJson);
+      let workbenchOk = true;
+      if (settingsOk) {
+        if (workbenchJson === null) {
+          safeStorageRemove(WORKBENCH_KEY);
+        } else {
+          workbenchOk = safeStorageSet(WORKBENCH_KEY, workbenchJson);
+        }
       }
+      stored = settingsOk && workbenchOk;
+    } catch (_) {
+      stored = false;
+    }
+    if (!stored) {
+      if (prevSettingsRaw === null) safeStorageRemove(SETTINGS_KEY);
+      else safeStorageSet(SETTINGS_KEY, prevSettingsRaw);
+      if (prevWorkbenchRaw === null) safeStorageRemove(WORKBENCH_KEY);
+      else safeStorageSet(WORKBENCH_KEY, prevWorkbenchRaw);
       showToast("Couldn't save backup — storage may be full");
       return;
     }
@@ -37376,6 +37788,20 @@ THE SOFTWARE.
     });
     window.addEventListener("scroll", cancelGearPress, true);
     window.addEventListener("blur", cancelGearPress);
+    document.addEventListener("visibilitychange", function() {
+      if (document.hidden) cancelGearPress();
+    });
+    window.addEventListener("pagehide", function() {
+      cancelGearPress();
+      if (quickCloseTimer) {
+        clearTimeout(quickCloseTimer);
+        quickCloseTimer = 0;
+      }
+      if (!uiState.quickSheetOpen) {
+        quickBackdrop.hidden = true;
+        quickSheet.hidden = true;
+      }
+    });
     window.addEventListener(
       "keydown",
       function(event) {
@@ -37697,6 +38123,13 @@ THE SOFTWARE.
     window.addEventListener("blur", cancelLcdLongPress);
     document.addEventListener("visibilitychange", function() {
       if (document.hidden) cancelLcdLongPress();
+    });
+    window.addEventListener("pagehide", function() {
+      cancelLcdLongPress();
+      if (resultBarCloseTimer) {
+        clearTimeout(resultBarCloseTimer);
+        resultBarCloseTimer = 0;
+      }
     });
     window.addEventListener(
       "keydown",
@@ -38606,7 +39039,119 @@ THE SOFTWARE.
     row.append(head, grid);
     return row;
   }
+  function buildMigrationCard() {
+    const latest = updateState.latest;
+    const card = el("div", "oc-update-card oc-migration-card");
+    card.dataset.ocMigration = "true";
+    const head = el("div", "oc-update-head");
+    head.append(el("strong", "", PACKAGE_CONFLICT_TITLE));
+    const metaBits = ["v" + appInfo.versionName + " → " + latest.tag];
+    if (latest.apkSize) metaBits.push(latest.apkSize);
+    head.append(el("span", "oc-update-meta", metaBits.join(" · ")));
+    card.append(head);
+    const isDebug = appInfo.debuggable === true;
+    card.append(
+      el(
+        "p",
+        "oc-update-notes",
+        isDebug ? "Your installed OpenCalc is a debug build signed with a different key than the official release APK. Android blocks installing this update in place (INSTALL_FAILED_UPDATE_INCOMPATIBLE), so the in-app installer can't replace it. Follow these steps once to move to the release build without losing your data:" : "This update is signed with a different key than your installed OpenCalc build, so Android can't install it in place. Follow these steps once to switch to the official release build without losing your data:"
+      )
+    );
+    const steps = el("ol", "oc-migration-steps");
+    steps.dataset.ocMigrationSteps = "true";
+    const stepTexts = [
+      "Back up your data: tap Back up settings below (or Settings → Storage → Back up settings) and save the JSON file somewhere safe. Uninstalling OpenCalc erases app data.",
+      "Tap Save APK to Downloads below. OpenCalc downloads the release APK, verifies its SHA-256 digest and saves it as " + formatReleaseApkName(latest.version) + ".",
+      "Uninstall OpenCalc from your home screen or system settings.",
+      "Open Files → Downloads and tap the saved APK to install " + latest.tag + ".",
+      "Open OpenCalc, then restore your backup from Settings → Storage → Restore from file."
+    ];
+    stepTexts.forEach(function(text) {
+      steps.append(el("li", "", text));
+    });
+    card.append(steps);
+    if (isVersionSnoozed(latest.version)) {
+      card.append(
+        el(
+          "p",
+          "oc-update-foot oc-update-snoozed",
+          "Reminder snoozed until the next launch — you can still save the APK now."
+        )
+      );
+    }
+    const downloading = updateState.status === "downloading" && updateState.savingApk;
+    const bar = el("div", "oc-update-bar");
+    const fill = el("span");
+    fill.style.width = (updateState.progress || (downloading ? 2 : 0)) + "%";
+    bar.append(fill);
+    if (downloading) bar.classList.add("oc-active");
+    card.append(bar);
+    if (updateState.savedApkName) {
+      const saved = el("p", "oc-update-notes oc-update-saved");
+      saved.dataset.ocSaved = "true";
+      const savedIcon = el("span", "oc-update-verified");
+      savedIcon.innerHTML = CHECK_SVG;
+      saved.append(savedIcon);
+      const location2 = updateState.savedApkLocation;
+      const where = location2 && location2 !== updateState.savedApkName ? " to " + location2 : " to Downloads";
+      saved.append(
+        document.createTextNode(
+          "Saved " + updateState.savedApkName + where + ". After uninstalling OpenCalc, open it from Files / Downloads to install."
+        )
+      );
+      card.append(saved);
+    }
+    const errorMsg = updateState.saveError || updateState.message;
+    if (errorMsg) {
+      const errorEl = el("p", "oc-update-hint oc-update-error", errorMsg);
+      errorEl.setAttribute("role", "alert");
+      errorEl.dataset.ocSaveError = "true";
+      card.append(errorEl);
+    }
+    const actions = el("div", "oc-update-actions");
+    let saveLabel = "Save APK to Downloads";
+    if (downloading) saveLabel = "Downloading APK… " + Math.round(updateState.progress || 0) + "%";
+    else if (updateState.savingApk) saveLabel = "Saving…";
+    else if (updateState.savedApkName) saveLabel = "Save APK again";
+    const saveBtn = el("button", "oc-btn oc-btn-primary oc-update-btn", saveLabel);
+    saveBtn.type = "button";
+    saveBtn.dataset.ocAction = "save-apk";
+    saveBtn.dataset.ocHaptic = "click";
+    saveBtn.disabled = updateState.savingApk || updateState.status === "downloading" || updateState.status === "checking";
+    actions.append(saveBtn);
+    const secondary = el("div", "oc-update-secondary");
+    const whatsNewBtn = el("button", "oc-btn", "What's new");
+    whatsNewBtn.type = "button";
+    whatsNewBtn.dataset.ocAction = "whats-new";
+    whatsNewBtn.dataset.ocHaptic = "tick";
+    const backupBtn = el("button", "oc-btn", "Back up settings");
+    backupBtn.type = "button";
+    backupBtn.dataset.ocAction = "backup-export";
+    backupBtn.dataset.ocHaptic = "click";
+    const remindBtn = el("button", "oc-btn", "Remind me later");
+    remindBtn.type = "button";
+    remindBtn.dataset.ocAction = "remind-later";
+    remindBtn.dataset.ocHaptic = "tick";
+    const skipBtn = el("button", "oc-btn", "Skip this version");
+    skipBtn.type = "button";
+    skipBtn.dataset.ocAction = "skip-version";
+    skipBtn.dataset.ocHaptic = "tick";
+    secondary.append(whatsNewBtn, backupBtn, remindBtn, skipBtn);
+    actions.append(secondary);
+    card.append(actions);
+    card.append(
+      el(
+        "p",
+        "oc-update-foot",
+        "Saving the APK only copies the verified download to your Downloads folder. Android still can't install an APK signed with a different key over the current app."
+      )
+    );
+    return card;
+  }
   function buildUpdateCard() {
+    if (updateState.latest && (updateState.signingMismatch || installedSigningMismatch(appInfo))) {
+      return buildMigrationCard();
+    }
     const latest = updateState.latest;
     const card = el("div", "oc-update-card");
     const status = updateState.status;
@@ -39028,6 +39573,7 @@ THE SOFTWARE.
     );
     frag.append(dGroup);
     const updatesTitle = el("h3", "oc-sec-title oc-sec-title-update", "Updates");
+    updatesTitle.id = "oc-updates-title";
     const updatesDot = el("span", "oc-sec-dot");
     updatesDot.id = "oc-updates-dot";
     updatesDot.hidden = !hasUpdateToShow();
@@ -39035,7 +39581,8 @@ THE SOFTWARE.
     frag.append(updatesTitle);
     const uGroup = el("div", "oc-group");
     const busy = updateBusy();
-    const versionText = "v" + appInfo.versionName + (appInfo.versionCode ? " (build " + appInfo.versionCode + ")" : "");
+    const buildKind = installedBuildKindLabel(appInfo);
+    const versionText = "v" + appInfo.versionName + (appInfo.versionCode ? " (build " + appInfo.versionCode + ")" : "") + (buildKind ? " · " + buildKind : "");
     const uRow = el("div", "oc-row");
     const uText = el("div", "oc-row-text");
     uText.append(
@@ -39170,13 +39717,24 @@ THE SOFTWARE.
     } catch (_) {
     }
   }
-  function openSettings() {
-    if (uiState.settingsOpen) return;
-    if (uiState.tipsOpen) return;
+  function openSettingsWith(options) {
+    const wantHistory = !!(options && options.history);
+    if (uiState.tipsOpen) closeTips();
+    if (uiState.settingsOpen) {
+      blurSheetInputs();
+      uiState.historyView = wantHistory;
+      uiState.whatsNewView = false;
+      uiState.historyQuery = "";
+      uiState.historyArmedClearUntil = 0;
+      clearTimeout(uiState.historyClearTimer);
+      if (wantHistory) sheetBody.dataset.view = "";
+      renderSettings();
+      return;
+    }
     closeResultBar(false);
     if (uiState.quickSheetOpen) closeQuickSheet(false);
     uiState.settingsOpen = true;
-    uiState.historyView = false;
+    uiState.historyView = wantHistory;
     uiState.whatsNewView = false;
     uiState.historyQuery = "";
     uiState.historyArmedClearUntil = 0;
@@ -39184,6 +39742,7 @@ THE SOFTWARE.
     modelPrefsArmedUntil = 0;
     clearTimeout(modelPrefsTimer);
     clearTimeout(closeTimer2);
+    if (wantHistory) sheetBody.dataset.view = "";
     renderSettings();
     backdrop.hidden = false;
     sheet.hidden = false;
@@ -39197,9 +39756,38 @@ THE SOFTWARE.
       } catch (_) {
       }
     });
-    maybeAutoCheckUpdates();
+    if (!options || !options.skipAutoCheck) maybeAutoCheckUpdates();
   }
-  function closeSettings() {
+  function openSettings() {
+    if (uiState.settingsOpen) return;
+    openSettingsWith();
+  }
+  function scrollToUpdatesSection() {
+    const run = function() {
+      try {
+        const heading = document.getElementById("oc-updates-title");
+        if (heading && typeof heading.scrollIntoView === "function") {
+          heading.scrollIntoView({ block: "start" });
+        } else if (sheetBody) {
+          sheetBody.scrollTop = sheetBody.scrollHeight;
+        }
+      } catch (_) {
+      }
+    };
+    try {
+      requestAnimationFrame(run);
+    } catch (_) {
+      setTimeout(run, 0);
+    }
+  }
+  function openSettingsHistory() {
+    openSettingsWith({ history: true, skipAutoCheck: true });
+  }
+  function openSettingsUpdates() {
+    openSettingsWith({ skipAutoCheck: true });
+    scrollToUpdatesSection();
+  }
+  function closeSettings(immediate) {
     if (!uiState.settingsOpen) return;
     blurSheetInputs();
     uiState.settingsOpen = false;
@@ -39207,6 +39795,11 @@ THE SOFTWARE.
     backdrop.classList.remove("oc-show");
     sheet.classList.remove("oc-show");
     clearTimeout(closeTimer2);
+    if (immediate) {
+      backdrop.hidden = true;
+      sheet.hidden = true;
+      return;
+    }
     closeTimer2 = setTimeout(function() {
       if (uiState.settingsOpen) return;
       backdrop.hidden = true;
@@ -39288,11 +39881,8 @@ THE SOFTWARE.
     if (now < resetArmedUntil) {
       clearTimeout(resetTimer);
       resetArmedUntil = 0;
-      try {
-        localStorage.removeItem(WORKBENCH_KEY);
-        localStorage.removeItem(SETTINGS_KEY);
-      } catch (_) {
-      }
+      safeStorageRemove(WORKBENCH_KEY);
+      safeStorageRemove(SETTINGS_KEY);
       setSettings(normalizeSettings(null));
       applyChromeTheme();
       applySystemBarsStyle();
@@ -39447,6 +40037,9 @@ THE SOFTWARE.
         break;
       case "install-update":
         installUpdate();
+        break;
+      case "save-apk":
+        saveUpdateApk();
         break;
       case "whats-new":
         uiState.whatsNewView = true;
@@ -39643,6 +40236,15 @@ THE SOFTWARE.
       target.style.setProperty("--fill", (value - 1) / 4 * 100 + "%");
       previewStrength();
     });
+    try {
+      window.addEventListener("pagehide", function() {
+        clearTimeout(closeTimer2);
+        clearTimeout(resetTimer);
+        clearTimeout(modelPrefsTimer);
+        clearTimeout(uiState.historyClearTimer);
+      });
+    } catch (_) {
+    }
   }
 
   // mobile/src/shell/navigation.ts
@@ -39724,6 +40326,160 @@ THE SOFTWARE.
     }
   }
 
+  // mobile/src/lib/shortcuts.ts
+  var ACTION_MAP = {
+    history: "history",
+    quick_switch: "quick_switch",
+    check_updates: "check_updates",
+    // Raw Android intent actions from res/xml/shortcuts.xml (also accepted in case
+    // a future shell receives the raw action string).
+    "app.opencalc.calculator.action.SHORTCUT_HISTORY": "history",
+    "app.opencalc.calculator.action.SHORTCUT_QUICK_SWITCH": "quick_switch",
+    "app.opencalc.calculator.action.SHORTCUT_CHECK_UPDATES": "check_updates"
+  };
+  function normalizeShortcutAction(value) {
+    if (typeof value !== "string") return null;
+    const raw = value.trim();
+    if (!raw) return null;
+    const direct = ACTION_MAP[raw];
+    if (direct) return direct;
+    const lower = raw.toLowerCase();
+    if (lower === "history" || lower === "quick_switch" || lower === "check_updates") {
+      return lower;
+    }
+    return null;
+  }
+  function extractShortcutAction(payload) {
+    if (typeof payload === "string") return normalizeShortcutAction(payload);
+    if (!payload || typeof payload !== "object") return null;
+    const obj = payload;
+    return normalizeShortcutAction(obj.action) || normalizeShortcutAction(obj.shortcut) || normalizeShortcutAction(obj.id);
+  }
+  function createShortcutDeduper(windowMs = 200) {
+    const windowSize = typeof windowMs === "number" && windowMs > 0 ? windowMs : 0;
+    let lastAction = null;
+    let lastAt = 0;
+    return function accept(action, now) {
+      if (!action) return false;
+      const t = typeof now === "number" ? now : Date.now();
+      const elapsed = t - lastAt;
+      if (action === lastAction && elapsed >= 0 && elapsed < windowSize) return false;
+      lastAction = action;
+      lastAt = t;
+      return true;
+    };
+  }
+
+  // mobile/src/shell/shortcuts.ts
+  var installed2 = false;
+  var acceptAction = createShortcutDeduper();
+  function dismissCalculatorOverlays() {
+    safeRun("shortcuts:dismiss-overlays", function() {
+      if (uiState.tipsOpen) closeTips();
+      if (uiState.resultBarOpen) closeResultBar(false);
+      try {
+        const dialog4 = document.getElementById("dialog");
+        if (dialog4 && dialog4.open) {
+          const close = document.getElementById("close-dialog");
+          if (close) close.click();
+          else {
+            try {
+              dialog4.close();
+            } catch (_) {
+            }
+          }
+        }
+      } catch (_) {
+      }
+      try {
+        const openMenu = document.querySelector(".dd-menu:not([hidden])");
+        if (openMenu && openMenu.parentElement) {
+          const trigger = openMenu.parentElement.querySelector(".dd-trigger");
+          if (trigger) trigger.click();
+        }
+      } catch (_) {
+      }
+      try {
+        const modals = [
+          ["shortcuts-modal", "shortcuts-close"],
+          ["backside-modal", "backside-close"]
+        ];
+        modals.forEach(function(pair) {
+          const modal = document.getElementById(pair[0]);
+          if (modal && !modal.hidden) {
+            const close = document.getElementById(pair[1]);
+            if (close) close.click();
+            else modal.hidden = true;
+          }
+        });
+      } catch (_) {
+      }
+    });
+  }
+  function handleShortcutAction(input) {
+    const action = extractShortcutAction(input);
+    if (!action) return false;
+    if (!acceptAction(action)) return false;
+    switch (action) {
+      case "history":
+        safeRun("shortcuts:history", function() {
+          if (uiState.quickSheetOpen) closeQuickSheet(false);
+          dismissCalculatorOverlays();
+          openSettingsHistory();
+        });
+        return true;
+      case "quick_switch":
+        safeRun("shortcuts:quick-switch", function() {
+          if (uiState.quickSheetOpen) return;
+          if (uiState.settingsOpen) closeSettings(true);
+          dismissCalculatorOverlays();
+          openQuickSheet();
+        });
+        return true;
+      case "check_updates":
+        safeRun("shortcuts:check-updates", function() {
+          if (uiState.quickSheetOpen) closeQuickSheet(false);
+          dismissCalculatorOverlays();
+          openSettingsUpdates();
+          whenAppInfoLoaded().then(function() {
+            safeRun("shortcuts:check-updates-run", function() {
+              checkForUpdates(true);
+            });
+          }).catch(function() {
+          });
+        });
+        return true;
+      default:
+        return false;
+    }
+  }
+  function installShortcuts() {
+    if (installed2) return;
+    installed2 = true;
+    try {
+      if (Cap && typeof Cap.addListener === "function") {
+        Cap.addListener("Shortcuts", "shortcut", function(data) {
+          safeRun("shortcuts:event", function() {
+            handleShortcutAction(data);
+          });
+        });
+      }
+    } catch (_) {
+    }
+    if (!NATIVE) return;
+    try {
+      nativeCall("Shortcuts", "getPendingAction", {}).then(function(res) {
+        if (res && res.action != null) {
+          safeRun("shortcuts:pending", function() {
+            handleShortcutAction(res.action);
+          });
+        }
+      }).catch(function() {
+      });
+    } catch (_) {
+    }
+  }
+
   // mobile/src/ui/chrome.ts
   var deviceEl = null;
   var gearBtn = null;
@@ -39788,17 +40544,52 @@ THE SOFTWARE.
   }
 
   // mobile/src/index.ts
+  function installSettingsObserver() {
+    try {
+      const observer = new MutationObserver(function() {
+        try {
+          mountBrandGear();
+        } catch (_) {
+        }
+        try {
+          syncUpdateIndicators();
+        } catch (_) {
+        }
+        if (!settings.rememberCalc) return;
+        try {
+          const st = getState();
+          if (!st) return;
+          if (settings.model !== st.model || settings.themes[st.model] !== st.theme) {
+            settings.model = st.model;
+            settings.themes[st.model] = st.theme;
+            saveSettings();
+          }
+        } catch (_) {
+        }
+      });
+      observer.observe(document.body, { attributes: true, attributeFilter: ["data-model", "data-theme"] });
+    } catch (_) {
+    }
+  }
   function boot() {
-    nativeCall("AppUpdater", "getAppVersion", {}).then(function(info) {
-      if (info && info.versionName) {
-        appInfo.versionName = String(info.versionName);
-        appInfo.versionCode = info.versionCode || 0;
-        if (uiState.settingsOpen) uiHooks.renderSettings();
+    safeRun("boot:app-version", function() {
+      let versionRequest;
+      try {
+        versionRequest = nativeCall("AppUpdater", "getAppVersion", {});
+      } catch (_) {
+        versionRequest = Promise.resolve(null);
       }
-    }).catch(function() {
-    }).then(function() {
-      syncUpdateIndicators();
-      maybeAutoCheckUpdates();
+      versionRequest.then(function(info) {
+        if (info && typeof info === "object") {
+          applyNativeAppInfo(info);
+          if (uiState.settingsOpen) uiHooks.renderSettings();
+        }
+      }).catch(function() {
+      }).then(function() {
+        markAppInfoLoaded();
+        safeRun("boot:update-indicators", syncUpdateIndicators);
+        safeRun("boot:auto-update-check", maybeAutoCheckUpdates);
+      });
     });
     perModelRuntime.busy = true;
     try {
@@ -39864,55 +40655,62 @@ THE SOFTWARE.
           }
         }
       }
+    } catch (_) {
     } finally {
       perModelRuntime.busy = false;
     }
-    initPerModelMemoryAtBoot();
-    if (!settings.rememberHistory) clearHistory();
-    applyImmersive();
-    applyKeepAwake();
-    syncWidgetTheme();
-    try {
-      const observer = new MutationObserver(function() {
-        mountBrandGear();
-        syncUpdateIndicators();
-        if (!settings.rememberCalc) return;
-        const st = getState();
-        if (!st) return;
-        if (settings.model !== st.model || settings.themes[st.model] !== st.theme) {
-          settings.model = st.model;
-          settings.themes[st.model] = st.theme;
-          saveSettings();
-        }
-      });
-      observer.observe(document.body, { attributes: true, attributeFilter: ["data-model", "data-theme"] });
-    } catch (_) {
+    scheduleIdle("boot:per-model-seeding", initPerModelMemoryAtBoot);
+    if (!settings.rememberHistory) {
+      safeRun("boot:clear-history", clearHistory);
     }
+    safeRun("boot:immersive", applyImmersive);
+    safeRun("boot:keep-awake", applyKeepAwake);
+    scheduleIdle("boot:widget-theme", function() {
+      syncWidgetTheme();
+    });
+    scheduleIdle("boot:settings-observer", installSettingsObserver);
     scheduleTipsAfterBoot();
   }
-  applyChromeTheme();
-  applyUiTextSize();
-  installWidgetThemeSync();
-  setSettingsSavedHook(maybeSyncWidgetTheme);
-  initA11y();
-  installHaptics();
-  installMotion();
-  initChrome();
-  initSettingsSheet();
-  installUpdateProgressListener();
-  initResultBar();
-  initQuickSheet();
-  initTips();
-  installNavigation();
-  installSheetModalKeyboard();
-  installTouchPolish();
-  installPerModelHooks();
-  installPerModelApi();
-  document.addEventListener("visibilitychange", function() {
-    if (document.hidden && !settings.rememberHistory) clearHistory();
-    else if (!document.hidden) requestWebWakeLock();
+  installGlobalErrorGuards();
+  safeRun("init:theme", applyChromeTheme);
+  safeRun("init:text-size", applyUiTextSize);
+  safeRun("init:widget-sync", installWidgetThemeSync);
+  safeRun("init:settings-hook", function() {
+    setSettingsSavedHook(maybeSyncWidgetTheme);
   });
-  boot();
+  safeRun("init:a11y", initA11y);
+  safeRun("init:haptics", installHaptics);
+  safeRun("init:motion", installMotion);
+  safeRun("init:chrome", initChrome);
+  safeRun("init:settings-sheet", initSettingsSheet);
+  safeRun("init:update-listener", installUpdateProgressListener);
+  safeRun("init:result-bar", initResultBar);
+  safeRun("init:quick-sheet", initQuickSheet);
+  safeRun("init:tips", initTips);
+  safeRun("init:navigation", installNavigation);
+  safeRun("init:sheet-keyboard", installSheetModalKeyboard);
+  safeRun("init:touch-polish", installTouchPolish);
+  safeRun("init:per-model-hooks", installPerModelHooks);
+  safeRun("init:per-model-api", installPerModelApi);
+  safeRun("init:visibility", function() {
+    document.addEventListener("visibilitychange", function() {
+      safeRun("visibility:change", function() {
+        if (document.hidden) {
+          if (!settings.rememberHistory) clearHistory();
+          releaseWebWakeLock();
+        } else {
+          requestWebWakeLock();
+        }
+      });
+    });
+    window.addEventListener("pagehide", function() {
+      safeRun("pagehide:cleanup", function() {
+        releaseWebWakeLock();
+      });
+    });
+  });
+  safeRun("boot", boot);
+  safeRun("init:shortcuts", installShortcuts);
 })();
 
     </script>

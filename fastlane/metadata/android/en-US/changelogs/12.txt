@@ -1,0 +1,7 @@
+OpenCalc 2.2.0 (versionCode 12)
+
+- Launcher app shortcuts: long-press the OpenCalc icon for History, Quick switch and Check for updates.
+- Package-conflict fix for the in-app updater: if the installed build is signed with a different key (for example a debug build), OpenCalc now explains the mismatch and guides you through backing up, saving the verified APK to Downloads, uninstalling, reinstalling and restoring. Release-to-release updates keep the one-tap flow.
+- Faster boot with deferred non-critical work, safer storage/error handling and cleanup on pause/exit.
+- Smaller release APK (resource shrinking, ~1.94 MB) and hardened Android plugins.
+- Under the hood: 68 Vitest tests + 57 JUnit tests; launcher shortcut and updater UI covered by Playwright.

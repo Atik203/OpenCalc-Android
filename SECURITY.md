@@ -40,6 +40,16 @@ What is relevant to this app:
 - **Signed updates** — Android only installs the downloaded APK if it is signed with the same release
   key as the installed app. The release keystore and its passwords are **not** committed to this
   repository; anyone can build their own APK with their own key.
+- **Signing-mismatch preflight (v2.2.0)** — `AppUpdaterPlugin` reports the installed package's
+  `debuggable` flag and signer certificate SHA-256 and, after the SHA-256 download check, compares
+  the downloaded APK's signer certificate with the installed app before launching the installer. A
+  mismatch resolves `{ ok:false, code:"SIGNATURE_MISMATCH" }` and never starts the installer; the
+  verified cached APK can only be copied to Downloads (`saveApkToDownloads`: MediaStore Downloads on
+  Android 10+, SAF document picker on Android 8–9) for the guided backup → uninstall → reinstall →
+  restore migration. The official release certificate SHA-256 is pinned in
+  `mobile/src/lib/signing.ts` (`3076a4b7470c7ac0c9da2b21755b9b3baa6875b9d5f03cc031973d2905694e8a`);
+  unknown signer information never blocks the normal flow. Debug builds cannot update in place to
+  release builds (Android signature enforcement).
 - **Permissions** — `INTERNET` (GitHub API + update download only), `VIBRATE` (haptics) and
   `REQUEST_INSTALL_PACKAGES` (in-app update installation, user-confirmed in the system dialog).
   Backup/restore uses Android's Storage Access Framework document picker and needs no storage

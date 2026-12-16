@@ -4,13 +4,26 @@ export function nativeMockInit(): void {
   const w = window as any;
   w.__nativeCalls = [];
   w.__nativeListeners = [];
+  w.__nativeEvents = {};
   w.__nativeResponses = {
-    "AppUpdater.getAppVersion": { versionName: "2.0.0", versionCode: 10 },
+    "AppUpdater.getAppVersion": {
+      versionName: "2.0.0",
+      versionCode: 10,
+      debuggable: false,
+      signerSha256: "3076a4b7470c7ac0c9da2b21755b9b3baa6875b9d5f03cc031973d2905694e8a",
+    },
     "AppUpdater.canInstall": { allowed: true },
+    "AppUpdater.downloadAndInstall": { ok: true, verified: true, bytes: 2100000 },
+    "AppUpdater.saveApkToDownloads": {
+      ok: true,
+      displayName: "OpenCalc-9.9.9-release.apk",
+      location: "Downloads",
+    },
     "Backup.exportJson": { ok: true, uri: "content://downloads/opencalc-backup.json" },
     "Share.shareText": { ok: true },
     "Share.copyText": { ok: true },
     "HapticEngine.play": { ok: true },
+    "Shortcuts.getPendingAction": { action: null },
   };
   w.Capacitor = {
     isNativePlatform: () => true,
@@ -22,9 +35,14 @@ export function nativeMockInit(): void {
     },
     addListener: (plugin: string, event: string, callback: (data?: unknown) => void) => {
       w.__nativeListeners.push(plugin + "." + event);
+      w.__nativeEvents[plugin + "." + event] = callback;
       if (plugin === "App" && event === "backButton") w.__emitBack = () => callback();
       return { remove() {} };
     },
+  };
+  w.__emitNative = (plugin: string, event: string, data?: unknown) => {
+    const callback = w.__nativeEvents[plugin + "." + event];
+    if (typeof callback === "function") callback(data);
   };
 }
 

@@ -59,6 +59,20 @@ web-mode fallbacks for sharing, clipboard, backup files and Keep awake).
   markdown **What's new** view, **Skip this version / Unskip**, and **Remind me later**. Fastlane
   metadata (title, descriptions, changelogs, 1080 px screenshots) and `scripts/bump-version.mjs` are
   included; README and the website document **Obtainium**.
+- **Package-conflict guidance (v2.2.0)** — the updater reads the installed build's `debuggable` flag
+  and signing-certificate SHA-256 and compares the downloaded APK's signer before launching the
+  installer. If the installed build is signed with a different key (e.g. a debug build vs the release
+  APK), Android cannot update it in place; instead of a cryptic “package conflict” failure the
+  Updates card explains the mismatch and guides you through: back up settings → **Save APK to
+  Downloads** (downloads/verifies the release APK without installing and copies it via MediaStore or
+  the document picker so it survives uninstall) → uninstall OpenCalc → install the saved APK from
+  Files/Downloads → restore the backup. Release-signed builds keep the normal one-tap update.
+- **Launcher app shortcuts (v2.2.0)** — long-press the OpenCalc launcher icon for **History**,
+  **Quick switch** and **Check for updates**. Cold and warm starts are routed through
+  `ShortcutsPlugin` to the same History view, quick switcher and manual update check.
+- **App optimization (v2.2.0)** — deferred non-critical boot work, guarded storage/JSON access,
+  isolated boot stages, timer/listener cleanup on pause/exit, defensive native plugins that never
+  throw into JS, and R8 resource shrinking (~1.94 MB release APK).
 - **History Browser (v1.2.0)** — **Settings → Storage → Browse** opens a searchable history screen:
   newest-first entries with expression, formatted result, angle/base chips; tap to replay exactly
   like the built-in ▲ recall, **Ans** to insert the result as current `Ans`, **Copy** (toast +
@@ -175,7 +189,9 @@ and the inlined, standalone updated web edition to `site/public/web/index.html`.
 ```powershell
 npm install
 npm run typecheck:shell  # TypeScript check of mobile/src
-npm run test:shell       # Vitest unit tests (settings, updater, backup, formatting)
+npm run test:shell       # Vitest unit tests (settings, updater, backup, formatting, shortcuts, signing)
+npx playwright install chromium
+npm run test:e2e         # builds web + site, runs Playwright specs (web, native mock, 11-model matrix, site)
 npm run build:web        # build:shell + OpenCalc 991-EX.html -> www/ and site/public/web/index.html
 npx cap sync android     # copies www/ and plugins into the Android project
 
@@ -227,7 +243,9 @@ site build needs only the `site/` package — no Android tooling or root depende
    and has no Google dependencies.
 
 Because release and debug builds use different signing keys, switching between them requires
-uninstalling the previous build first (this clears the saved settings).
+uninstalling the previous build first (this clears the saved settings). OpenCalc 2.2.0+ detects this
+in Settings → Updates and shows the guided **Package conflict** migration flow (back up settings,
+save the verified APK to Downloads, uninstall, install the saved APK, restore the backup).
 
 ### Install with Obtainium
 

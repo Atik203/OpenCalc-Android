@@ -803,9 +803,17 @@ test.describe("web shell (/web/index.html)", () => {
 
     await page.mouse.move(beforeBox7.x + beforeBox7.width / 2, beforeBox7.y + beforeBox7.height / 2);
     await page.mouse.down();
-    await page.waitForTimeout(40);
     await expect(key7).toHaveClass(/oc-key-press/);
-    expect(await key7.evaluate((el) => getComputedStyle(el).animationName)).toBe("oc-key-bounce-press");
+    await expect
+      .poll(() => key7.evaluate((el) => getComputedStyle(el).animationName))
+      .toBe("oc-key-bounce-press");
+    await expect
+      .poll(async () => {
+        const t = await key7.evaluate((el) => getComputedStyle(el).transform);
+        const m = /matrix\(([^,]+)/.exec(t);
+        return m ? Number(m[1]) : 1;
+      })
+      .toBeLessThan(0.99);
     const pressedTransform = await key7.evaluate((el) => getComputedStyle(el).transform);
     expect(pressedTransform).not.toBe("none");
     const pressedScale = Number(/matrix\(([^,]+)/.exec(pressedTransform)?.[1] || "1");
@@ -817,6 +825,9 @@ test.describe("web shell (/web/index.html)", () => {
     expect(duringKeypad).toEqual(beforeKeypad);
     expect(duringDevice).toEqual(beforeDevice);
     expect(await key8.boundingBox()).toEqual(beforeBox8);
+    await expect
+      .poll(async () => (await key7.boundingBox())!.width)
+      .toBeLessThan(beforeBox7.width * 0.99);
     const duringBox7 = (await key7.boundingBox())!;
     expect(duringBox7.width).toBeLessThan(beforeBox7.width * 0.99);
 
@@ -828,7 +839,7 @@ test.describe("web shell (/web/index.html)", () => {
     // Normal click still reached the calculator.
     await expect(page.locator("#expression")).toHaveValue("7");
 
-    await expect(key7).not.toHaveClass(/oc-key-(press|release)/, { timeout: 1500 });
+    await expect(key7).not.toHaveClass(/oc-key-(press|release)/, { timeout: 3000 });
     expect(await key7.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
     expect(await layout(key7)).toEqual(beforeLayout7);
     const afterBox7 = (await key7.boundingBox())!;
@@ -843,7 +854,7 @@ test.describe("web shell (/web/index.html)", () => {
     await expect(key8).toHaveClass(/oc-key-press/);
     expect(await layout(key8)).toEqual(beforeLayout8);
     await page.keyboard.up(" ");
-    await expect(key8).not.toHaveClass(/oc-key-(press|release)/, { timeout: 1500 });
+    await expect(key8).not.toHaveClass(/oc-key-(press|release)/, { timeout: 3000 });
     expect(await layout(key8)).toEqual(beforeLayout8);
   });
 });

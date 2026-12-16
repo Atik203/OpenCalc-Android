@@ -6,6 +6,58 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-16
+
+### Added
+
+- **Launcher app shortcuts:** long-press the OpenCalc icon for **History** (opens Settings → History
+  browser), **Quick switch** (opens the quick model/edition mini-sheet) and **Check for updates**
+  (opens Settings → Updates and runs a manual check). Static shortcuts XML + vector icons + string
+  resources; `MainActivity` captures cold-start intents only when `savedInstanceState == null` and
+  warm starts via `onNewIntent`; new `ShortcutsPlugin` (`getPendingAction` + `shortcut` listener
+  event) and JS `mobile/src/shell/shortcuts.ts` route validated actions to the existing flows.
+  `ShortcutAction.java` parses mapping (unit-tested); web mode is a safe no-op.
+- **Package-conflict / signing-mismatch updater flow** (fixes debug build → release APK installs
+  failing with “package conflict”):
+  - `AppUpdater.getAppVersion` now returns `debuggable` and `signerSha256` (installed package signer,
+    API 28+ `GET_SIGNING_CERTIFICATES`, API 26–27 `GET_SIGNATURES`). JS compares against the official
+    release certificate constant and shows an installed-build label (`Debug build` /
+    `Different signing key`).
+  - Before installing, the native plugin compares the downloaded APK's signing certificate with the
+    installed app. A mismatch returns structured `{ ok:false, code:"SIGNATURE_MISMATCH", ... }` and
+    never launches the installer; the verified cached APK is kept.
+  - Settings → Updates renders a theme-aware **Package conflict — different signing key** migration
+    card with five guided steps: back up settings → **Save APK to Downloads** → uninstall OpenCalc →
+    install the saved APK from Files/Downloads → restore the backup. **Save APK to Downloads**
+    downloads/verifies with `install:false` then copies the cached APK via MediaStore Downloads
+    (API 29+) or SAF (`ACTION_CREATE_DOCUMENT`, API 26–28) so it survives uninstall; failure codes
+    and package-conflict installer errors map to the same guidance. Normal release-signed builds
+    keep the existing one-tap Install update flow.
+  - New pure helpers `mobile/src/lib/signing.ts`, Java `UpdateSecurity.java` + JUnit tests.
+- **Playwright coverage for shortcuts + updater:** pending/warm shortcut events (History, Quick
+  switch, Check for updates), debug-build migration card + Save APK native calls, and normal
+  release update flow; 29 E2E tests total.
+
+### Changed
+
+- **Launch & memory optimization:** non-critical boot work (per-model seeding, widget theme sync and
+  settings observer) deferred with `requestIdleCallback`/`setTimeout`; each init/boot stage isolated
+  with `safeRun`; `pagehide`/visibility cleanup cancels transient timers and releases the web wake
+  lock; update progress listener guarded against duplicate registration; MainActivity sets the
+  WebView background before paint (no white flash) and wraps WebView/window setup defensively.
+- **Error handling & device robustness:** guarded localStorage reads/writes/removes and JSON parses
+  (`QuotaExceededError`/`SecurityError`/corruption); safe backup apply with rollback; global
+  conservative `error`/`unhandledrejection` guards; every native plugin method
+  (`AppUpdater`, `HapticEngine`, `Chrome`, `Share`, `OpenCalcWidget`, `Shortcuts`) resolves a JSON
+  object and never throws into JS; missing vibrator/context handled; update worker streams/connections
+  closed; SAF/MediaStore state cleaned on destroy.
+- Release build enables `shrinkResources true` (shortcuts, widget and provider resources verified
+  kept) — release APK ~1.94 MB vs 2.03 MB in 2.0.0.
+- New Vitest tests for shortcut mapping, error guards and signing helpers; **68 Vitest tests** and
+  **57 JUnit tests** (7 `ShortcutActionTest`, 6 `UpdateSecurityTest`, 43 `WidgetCalcTest`,
+  1 `ExampleUnitTest`). Version bump **2.2.0** (versionCode 12). Android CI ignores e2e-only changes.
+  `OpenCalc 991-EX.html` untouched.
+
 ## [2.1.0] - 2026-12-16
 
 ### Added
