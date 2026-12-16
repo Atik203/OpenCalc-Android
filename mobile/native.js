@@ -3527,7 +3527,7 @@
         } catch (_) {}
         return true;
       }
-      if (pendingRestore && !historyView) {
+      if (pendingRestore && !historyView && !whatsNewView) {
         pendingRestore = null;
         renderSettings();
         return true;
@@ -3616,7 +3616,7 @@
           } catch (_) {}
           return;
         }
-        if (pendingRestore && !historyView) {
+        if (pendingRestore && !historyView && !whatsNewView) {
           pendingRestore = null;
           renderSettings();
           return;
