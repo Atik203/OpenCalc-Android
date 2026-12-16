@@ -1,6 +1,7 @@
-// Generates optimized website assets (screenshots, icons) and Fastlane phone
-// screenshots. The hosted web edition (site/public/web/index.html) is built from the
-// updated app shell by scripts/build-web.mjs (`npm run build:web`).
+// Generates optimized website assets (screenshots, icons), PWA icons for the
+// hosted web calculator and Fastlane phone screenshots. The hosted web edition
+// (site/public/web/index.html) is built from the updated app shell by
+// scripts/build-web.mjs (`npm run build:web`).
 import sharp from "sharp";
 import { mkdirSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -68,4 +69,26 @@ for (const [src, out] of fastlaneJobs) {
   }
   await sharp(input).resize({ width: 1080 }).png({ compressionLevel: 9 }).toFile(resolve(fastlaneShots, out));
 }
+// PWA icons for the hosted web calculator (served under /web/icons/).
+const webIcons = resolve(root, "site", "public", "web", "icons");
+mkdirSync(webIcons, { recursive: true });
+const logoSvg = resolve(root, "assets", "logo.svg");
+await sharp(logoSvg).resize(192, 192).png().toFile(resolve(webIcons, "icon-192.png"));
+await sharp(logoSvg).resize(512, 512).png().toFile(resolve(webIcons, "icon-512.png"));
+// Apple touch icons are opaque: centre the logo on the app's dark background.
+await sharp(logoSvg)
+  .resize(180, 180)
+  .flatten({ background: "#0c1018" })
+  .png()
+  .toFile(resolve(webIcons, "apple-touch-icon.png"));
+// Maskable icon: keep the calculator inside the 80% safe zone on the app background.
+const maskableLogo = await sharp(logoSvg).resize(410, 410).png().toBuffer();
+await sharp({
+  create: { width: 512, height: 512, channels: 3, background: "#0c1018" },
+})
+  .composite([{ input: maskableLogo, gravity: "center" }])
+  .flatten({ background: "#0c1018" })
+  .removeAlpha()
+  .png()
+  .toFile(resolve(webIcons, "icon-maskable-512.png"));
 console.log("site assets generated");
