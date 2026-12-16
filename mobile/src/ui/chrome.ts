@@ -44,8 +44,9 @@ export function initChrome(): void {
   const btn = el("button", "oc-settings-btn");
   btn.type = "button";
   btn.id = "oc-settings-btn";
-  btn.setAttribute("aria-label", "Settings");
+  btn.setAttribute("aria-label", "Open settings");
   btn.setAttribute("aria-haspopup", "dialog");
+  btn.setAttribute("aria-controls", "oc-sheet");
   btn.setAttribute("aria-expanded", "false");
   btn.title = "Settings";
   btn.innerHTML = GEAR_SVG;

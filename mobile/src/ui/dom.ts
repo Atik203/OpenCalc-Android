@@ -80,6 +80,7 @@ export function showToast(message: string): void {
     toastEl.id = "oc-toast";
     toastEl.setAttribute("role", "status");
     toastEl.setAttribute("aria-live", "polite");
+    toastEl.setAttribute("aria-atomic", "true");
     document.body.append(toastEl);
   }
   toastEl.textContent = message;

@@ -199,6 +199,7 @@ export function initResultBar(): void {
   resultBackdrop = el("div", "oc-result-backdrop");
   resultBackdrop.id = "oc-result-backdrop";
   resultBackdrop.hidden = true;
+  resultBackdrop.setAttribute("aria-hidden", "true");
 
   resultBar = el("section", "oc-result-bar");
   resultBar.id = "oc-result-bar";

@@ -32,6 +32,7 @@ import {
   maybeAutoCheckUpdates,
   syncUpdateIndicators,
 } from "./shell/updates";
+import { initA11y } from "./ui/a11y";
 import { initChrome, mountBrandGear } from "./ui/chrome";
 import { initQuickSheet } from "./ui/quick-sheet";
 import { initResultBar } from "./ui/result-bar";
@@ -183,6 +184,7 @@ applyChromeTheme();
 installWidgetThemeSync();
 setSettingsSavedHook(maybeSyncWidgetTheme);
 
+initA11y();
 installHaptics();
 initChrome();
 initSettingsSheet();

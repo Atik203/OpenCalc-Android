@@ -117,6 +117,10 @@ function buildStrengthRow(): HTMLElement {
   slider.dataset.ocAction = "strength";
   slider.dataset.ocHaptic = "click";
   slider.setAttribute("aria-label", "Haptic strength");
+  slider.setAttribute("aria-valuemin", "1");
+  slider.setAttribute("aria-valuemax", "5");
+  slider.setAttribute("aria-valuenow", String(settings.hapticStrength));
+  slider.setAttribute("aria-valuetext", STRENGTH_LABELS[settings.hapticStrength] || "Standard");
   slider.style.setProperty("--fill", ((settings.hapticStrength - 1) / 4) * 100 + "%");
   const scale = el("div", "oc-scale");
   scale.append(el("span", "", "Light"), el("span", "", "Max"));
@@ -132,6 +136,8 @@ function buildAppearanceRow(): HTMLElement {
     el("span", "oc-value", chromeThemeLabel(settings.chromeTheme))
   );
   const grid = el("div", "oc-theme-grid");
+  grid.setAttribute("role", "group");
+  grid.setAttribute("aria-label", "Appearance");
   CHROME_THEME_OPTIONS.forEach(function (opt) {
     const selected = settings.chromeTheme === opt.id;
     const b = el("button", "oc-theme-opt" + (selected ? " oc-selected" : ""));
@@ -484,6 +490,7 @@ export function renderSettings(): void {
       b.dataset.ocHaptic = "click";
       b.setAttribute("aria-pressed", String(selected));
       const sw = el("span", "oc-swatch");
+      sw.setAttribute("aria-hidden", "true");
       sw.style.setProperty("--sw-body", c.body || "#222222");
       sw.style.setProperty("--sw-accent", c.accent || "#3d7fe0");
       const txt = el("span", "oc-edition-text");
@@ -1205,6 +1212,7 @@ export function initSettingsSheet(): void {
   backdrop = el("div", "oc-sheet-backdrop");
   backdrop.id = "oc-backdrop";
   backdrop.hidden = true;
+  backdrop.setAttribute("aria-hidden", "true");
 
   sheet = el("section", "oc-sheet");
   sheet.id = "oc-sheet";
@@ -1303,7 +1311,10 @@ export function initSettingsSheet(): void {
     saveSettings();
     const row = target.closest(".oc-row");
     const valueEl = row ? row.querySelector(".oc-value") : null;
-    if (valueEl) valueEl.textContent = STRENGTH_LABELS[value] || "Standard";
+    const label = STRENGTH_LABELS[value] || "Standard";
+    if (valueEl) valueEl.textContent = label;
+    target.setAttribute("aria-valuenow", String(value));
+    target.setAttribute("aria-valuetext", label);
     target.style.setProperty("--fill", ((value - 1) / 4) * 100 + "%");
     previewStrength();
   });

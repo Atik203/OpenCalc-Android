@@ -46,6 +46,7 @@ export function renderHistoryView(): void {
 
   const searchWrap = el("div", "oc-history-search");
   const searchIcon = el("span", "oc-history-search-icon");
+  searchIcon.setAttribute("aria-hidden", "true");
   searchIcon.innerHTML = SEARCH_SVG;
   const input = el("input", "oc-history-input");
   input.id = "oc-history-search";
@@ -71,6 +72,7 @@ export function renderHistoryView(): void {
 
   const meta = el("p", "oc-history-meta");
   meta.id = "oc-history-meta";
+  meta.setAttribute("aria-live", "polite");
   frag.append(meta);
 
   const list = el("div", "oc-history-list");
