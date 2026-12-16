@@ -32,6 +32,36 @@ export const updateState: UpdateState = {
 const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 // In-memory only: "Remind me later" hides the update dot until the next cold launch.
 let updateSnoozeVersion = "";
+// A manual check requested while a background check is in flight (e.g. the
+// "Check for updates" launcher shortcut right after boot) runs as soon as the
+// current check finishes, so the user still gets the manual result feedback.
+let pendingManualCheck = false;
+
+let appInfoLoaded = false;
+const appInfoWaiters: (() => void)[] = [];
+
+export function markAppInfoLoaded(): void {
+  appInfoLoaded = true;
+  const waiters = appInfoWaiters.splice(0);
+  waiters.forEach(function (resolve) {
+    try {
+      resolve();
+    } catch (_) {}
+  });
+}
+
+export function whenAppInfoLoaded(): Promise<void> {
+  if (appInfoLoaded) return Promise.resolve();
+  return new Promise(function (resolve) {
+    appInfoWaiters.push(resolve);
+  });
+}
+
+function runQueuedManualCheck(): void {
+  if (!pendingManualCheck) return;
+  pendingManualCheck = false;
+  checkForUpdates(true);
+}
 
 export function setUpdateSnoozeVersion(version: string): void {
   updateSnoozeVersion = version;
@@ -96,7 +126,10 @@ export function maybeAutoCheckUpdates(): void {
 }
 
 export function checkForUpdates(manual?: boolean): void {
-  if (updateBusy()) return;
+  if (updateBusy()) {
+    if (manual && updateState.status === "checking") pendingManualCheck = true;
+    return;
+  }
   const quiet = !manual;
   const previousStatus = updateState.status;
   const previousMessage = updateState.message;
@@ -152,6 +185,7 @@ export function checkForUpdates(manual?: boolean): void {
       }
       syncUpdateIndicators();
       if (uiState.settingsOpen) uiHooks.renderSettings();
+      runQueuedManualCheck();
     })
     .catch(function (err) {
       markUpdateCheckCompleted();
@@ -165,6 +199,7 @@ export function checkForUpdates(manual?: boolean): void {
       }
       syncUpdateIndicators();
       if (uiState.settingsOpen) uiHooks.renderSettings();
+      runQueuedManualCheck();
     });
 }
 
@@ -229,8 +264,11 @@ export function installUpdate(): void {
     });
 }
 
+let progressListenerInstalled = false;
+
 // Download progress events from the native updater plugin.
 export function installUpdateProgressListener(): void {
+  if (progressListenerInstalled) return;
   try {
     if (Cap && typeof Cap.addListener === "function") {
       Cap.addListener("AppUpdater", "downloadProgress", function (data: any) {
@@ -238,12 +276,14 @@ export function installUpdateProgressListener(): void {
         updateState.progress = percent;
         if (uiState.settingsOpen && updateState.status === "downloading") {
           const sheet = uiState.sheet as HTMLElement;
+          if (!sheet) return;
           const btn = sheet.querySelector('[data-oc-action="install-update"]') as HTMLElement | null;
           if (btn) btn.textContent = "Downloading… " + percent + "%";
           const bar = sheet.querySelector(".oc-update-bar > span") as HTMLElement | null;
           if (bar) bar.style.width = percent + "%";
         }
       });
+      progressListenerInstalled = true;
     }
   } catch (_) {}
 }

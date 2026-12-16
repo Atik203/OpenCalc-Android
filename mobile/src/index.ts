@@ -26,9 +26,11 @@ import {
   requestWebWakeLock,
   syncWidgetTheme,
 } from "./shell/theme";
+import { installShortcuts } from "./shell/shortcuts";
 import {
   appInfo,
   installUpdateProgressListener,
+  markAppInfoLoaded,
   maybeAutoCheckUpdates,
   syncUpdateIndicators,
 } from "./shell/updates";
@@ -54,6 +56,7 @@ function boot(): void {
     })
     .catch(function () {})
     .then(function () {
+      markAppInfoLoaded();
       syncUpdateIndicators();
       // Background check only after the installed version is known (silent, offline-safe).
       maybeAutoCheckUpdates();
@@ -198,3 +201,4 @@ document.addEventListener("visibilitychange", function () {
 });
 
 boot();
+installShortcuts();

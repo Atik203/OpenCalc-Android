@@ -632,6 +632,7 @@ export function renderSettings(): void {
 
   /* ---- Updates ---- */
   const updatesTitle = el("h3", "oc-sec-title oc-sec-title-update", "Updates");
+  updatesTitle.id = "oc-updates-title";
   const updatesDot = el("span", "oc-sec-dot");
   updatesDot.id = "oc-updates-dot";
   updatesDot.hidden = !hasUpdateToShow();
@@ -777,12 +778,28 @@ function blurSheetInputs(): void {
   } catch (_) {}
 }
 
-function openSettings(): void {
-  if (uiState.settingsOpen) return;
+interface OpenSettingsOptions {
+  history?: boolean;
+  skipAutoCheck?: boolean;
+}
+
+function openSettingsWith(options?: OpenSettingsOptions): void {
+  const wantHistory = !!(options && options.history);
+  if (uiState.settingsOpen) {
+    blurSheetInputs();
+    uiState.historyView = wantHistory;
+    uiState.whatsNewView = false;
+    uiState.historyQuery = "";
+    uiState.historyArmedClearUntil = 0;
+    clearTimeout(uiState.historyClearTimer);
+    if (wantHistory) sheetBody.dataset.view = "";
+    renderSettings();
+    return;
+  }
   closeResultBar(false);
   if (uiState.quickSheetOpen) closeQuickSheet(false);
   uiState.settingsOpen = true;
-  uiState.historyView = false;
+  uiState.historyView = wantHistory;
   uiState.whatsNewView = false;
   uiState.historyQuery = "";
   uiState.historyArmedClearUntil = 0;
@@ -790,6 +807,7 @@ function openSettings(): void {
   modelPrefsArmedUntil = 0;
   clearTimeout(modelPrefsTimer);
   clearTimeout(closeTimer);
+  if (wantHistory) sheetBody.dataset.view = "";
   renderSettings();
   backdrop.hidden = false;
   sheet.hidden = false;
@@ -803,10 +821,45 @@ function openSettings(): void {
     } catch (_) {}
   });
   // Quietly look for a newer GitHub release (respects the auto-check toggle and 24 h cache).
-  maybeAutoCheckUpdates();
+  if (!options || !options.skipAutoCheck) maybeAutoCheckUpdates();
 }
 
-export function closeSettings(): void {
+function openSettings(): void {
+  if (uiState.settingsOpen) return;
+  openSettingsWith();
+}
+
+function scrollToUpdatesSection(): void {
+  const run = function (): void {
+    try {
+      const heading = document.getElementById("oc-updates-title");
+      if (heading && typeof heading.scrollIntoView === "function") {
+        heading.scrollIntoView({ block: "start" });
+      } else if (sheetBody) {
+        sheetBody.scrollTop = sheetBody.scrollHeight;
+      }
+    } catch (_) {}
+  };
+  try {
+    requestAnimationFrame(run);
+  } catch (_) {
+    setTimeout(run, 0);
+  }
+}
+
+// Launcher shortcut: open Settings directly on the History browser.
+export function openSettingsHistory(): void {
+  openSettingsWith({ history: true, skipAutoCheck: true });
+}
+
+// Launcher shortcut: open Settings on the Updates section without kicking off
+// a quiet background check (the caller starts the manual check itself).
+export function openSettingsUpdates(): void {
+  openSettingsWith({ skipAutoCheck: true });
+  scrollToUpdatesSection();
+}
+
+export function closeSettings(immediate?: boolean): void {
   if (!uiState.settingsOpen) return;
   blurSheetInputs();
   uiState.settingsOpen = false;
@@ -814,6 +867,11 @@ export function closeSettings(): void {
   backdrop.classList.remove("oc-show");
   sheet.classList.remove("oc-show");
   clearTimeout(closeTimer);
+  if (immediate) {
+    backdrop.hidden = true;
+    sheet.hidden = true;
+    return;
+  }
   closeTimer = setTimeout(function () {
     if (uiState.settingsOpen) return;
     backdrop.hidden = true;
