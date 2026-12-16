@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(HapticEnginePlugin.class);
         registerPlugin(AppUpdaterPlugin.class);
+        registerPlugin(ChromePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 
