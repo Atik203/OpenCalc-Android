@@ -61,6 +61,20 @@
 
   const STRENGTH_LABELS = ["", "Light", "Gentle", "Standard", "Strong", "Max"];
 
+  // App chrome themes (v1.4.0). Only the page/sheet chrome changes; the
+  // calculator hardware colours (per model + edition) are never touched here.
+  const CHROME_THEMES = ["midnight", "oled", "light"];
+  const CHROME_THEME_OPTIONS = [
+    { id: "midnight", label: "Midnight" },
+    { id: "oled", label: "OLED Black" },
+    { id: "light", label: "Light" },
+  ];
+  const CHROME_THEME_META_COLOR = {
+    midnight: "#0c1018",
+    oled: "#000000",
+    light: "#eef1f7",
+  };
+
   function normalizeSettings(raw) {
     const src = raw && typeof raw === "object" ? raw : {};
     const bool = function (value, fallback) {
@@ -77,6 +91,8 @@
       hapticKeyboard: bool(src.hapticKeyboard, true),
       sound: bool(src.sound, true),
       immersive: bool(src.immersive, false),
+      chromeTheme: CHROME_THEMES.indexOf(src.chromeTheme) !== -1 ? src.chromeTheme : "midnight",
+      keepAwake: bool(src.keepAwake, false),
       rememberCalc: bool(src.rememberCalc, true),
       rememberHistory: bool(src.rememberHistory, true),
       model: typeof src.model === "string" ? src.model : "fx-991ex",
@@ -102,6 +118,65 @@
   }
 
   let settings = loadSettings();
+
+  /* ================================================================== *
+   * App chrome theme + native system bars (v1.4.0)
+   * ================================================================== */
+
+  function currentChromeTheme() {
+    return CHROME_THEMES.indexOf(settings.chromeTheme) !== -1 ? settings.chromeTheme : "midnight";
+  }
+
+  function chromeThemeLabel(id) {
+    for (let i = 0; i < CHROME_THEME_OPTIONS.length; i++) {
+      if (CHROME_THEME_OPTIONS[i].id === id) return CHROME_THEME_OPTIONS[i].label;
+    }
+    return "Midnight";
+  }
+
+  function applyChromeTheme() {
+    const theme = currentChromeTheme();
+    try {
+      document.documentElement.dataset.ocTheme = theme;
+    } catch (_) {}
+    try {
+      const color = CHROME_THEME_META_COLOR[theme] || CHROME_THEME_META_COLOR.midnight;
+      let meta = document.querySelector('meta[name="theme-color"]');
+      if (!meta && document.head) {
+        meta = document.createElement("meta");
+        meta.name = "theme-color";
+        document.head.appendChild(meta);
+      }
+      if (meta) meta.setAttribute("content", color);
+    } catch (_) {}
+  }
+
+  function systemBarStyle() {
+    // SystemBars style describes the bar CONTENT: LIGHT = dark icons for a
+    // light page, DARK = light icons for a dark page.
+    return currentChromeTheme() === "light" ? "LIGHT" : "DARK";
+  }
+
+  function applySystemBarsStyle() {
+    callNative("SystemBars", "setStyle", { style: systemBarStyle() });
+  }
+
+  function applyKeepAwake() {
+    callNative("Chrome", "setKeepAwake", { enabled: !!settings.keepAwake });
+  }
+
+  function selectChromeTheme(id) {
+    if (CHROME_THEMES.indexOf(id) === -1 || settings.chromeTheme === id) return;
+    settings.chromeTheme = id;
+    saveSettings();
+    applyChromeTheme();
+    applySystemBarsStyle();
+    renderSettings();
+  }
+
+  // Set the root attribute as early as possible (before the shell UI mounts
+  // and before first paint) so the saved theme never flashes the wrong palette.
+  applyChromeTheme();
 
   /* ================================================================== *
    * Access to the calculator app's own state (same-page globals)
@@ -385,6 +460,9 @@
     try {
       document.documentElement.classList.toggle("oc-immersive", !!settings.immersive);
     } catch (_) {}
+    // Keep the status/navigation bar icon style in sync with the chrome theme
+    // whenever the status bar is shown or hidden.
+    applySystemBarsStyle();
     if (settings.immersive) callNative("SystemBars", "hide", { bar: "StatusBar" });
     else callNative("SystemBars", "show", { bar: "StatusBar" });
   }
@@ -806,6 +884,36 @@
     const scale = el("div", "oc-scale");
     scale.append(el("span", "", "Light"), el("span", "", "Max"));
     row.append(head, slider, scale);
+    return row;
+  }
+
+  function buildAppearanceRow() {
+    const row = el("div", "oc-row oc-row-col");
+    const head = el("div", "oc-row-head");
+    head.append(
+      el("span", "oc-row-label", "Appearance"),
+      el("span", "oc-value", chromeThemeLabel(settings.chromeTheme))
+    );
+    const grid = el("div", "oc-theme-grid");
+    CHROME_THEME_OPTIONS.forEach(function (opt) {
+      const selected = settings.chromeTheme === opt.id;
+      const b = el("button", "oc-theme-opt" + (selected ? " oc-selected" : ""));
+      b.type = "button";
+      b.dataset.ocAction = "chrome-theme";
+      b.dataset.id = opt.id;
+      b.dataset.ocHaptic = "click";
+      b.setAttribute("aria-pressed", String(selected));
+      b.setAttribute("aria-label", opt.label + " appearance");
+      const sw = el("span", "oc-theme-preview");
+      sw.dataset.theme = opt.id;
+      sw.setAttribute("aria-hidden", "true");
+      const card = el("span", "oc-theme-preview-card");
+      card.append(el("span", "oc-theme-preview-row"), el("span", "oc-theme-preview-dot"));
+      sw.append(el("span", "oc-theme-preview-bg"), card);
+      b.append(sw, el("span", "oc-theme-opt-label", opt.label));
+      grid.append(b);
+    });
+    row.append(head, grid);
     return row;
   }
 
@@ -1812,8 +1920,17 @@
     /* ---- Display ---- */
     frag.append(el("h3", "oc-sec-title", "Display"));
     const dGroup = el("div", "oc-group");
+    dGroup.append(buildAppearanceRow());
     dGroup.append(
       buildSwitchRow("immersive", "Immersive full screen", "Hide the status bar while calculating", "tick")
+    );
+    dGroup.append(
+      buildSwitchRow(
+        "keepAwake",
+        "Keep screen awake",
+        "Prevent the screen from turning off while calculating",
+        "tick"
+      )
     );
     frag.append(dGroup);
 
@@ -1917,6 +2034,7 @@
     if (key === "rememberCalc" && next) rememberCurrentCalculator();
     saveSettings();
     if (key === "immersive") applyImmersive();
+    if (key === "keepAwake") applyKeepAwake();
 
     // Audible/tactile confirmation when enabling feedback.
     if ((key === "haptics" || key === "hapticKeyboard") && next) {
@@ -1977,6 +2095,9 @@
         localStorage.removeItem(SETTINGS_KEY);
       } catch (_) {}
       settings = normalizeSettings(null);
+      applyChromeTheme();
+      applySystemBarsStyle();
+      applyKeepAwake();
       try {
         location.reload();
       } catch (_) {}
@@ -2005,6 +2126,9 @@
         break;
       case "edition":
         selectEdition(actionEl.dataset.id);
+        break;
+      case "chrome-theme":
+        selectChromeTheme(actionEl.dataset.id);
         break;
       case "clear-history":
         clearHistory();
@@ -2350,6 +2474,7 @@
     if (!settings.rememberHistory) clearHistory();
 
     applyImmersive();
+    applyKeepAwake();
 
     // Keep settings in sync if the model/edition changes from anywhere else.
     try {
