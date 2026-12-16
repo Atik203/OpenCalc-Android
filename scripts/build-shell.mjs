@@ -28,6 +28,7 @@ const CSS_PARTS = [
   "10-tips.css",
   "11-a11y.css",
   "12-text-size.css",
+  "13-motion.css",
 ];
 
 // Header preserved from the original hand-written shell entry.

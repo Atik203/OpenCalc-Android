@@ -15,6 +15,7 @@ import {
   installPerModelHooks,
   perModelRuntime,
 } from "./shell/model-prefs";
+import { installMotion } from "./shell/motion";
 import { installNavigation } from "./shell/navigation";
 import { saveSettings, setSettingsSavedHook, settings } from "./shell/store";
 import {
@@ -188,6 +189,7 @@ setSettingsSavedHook(maybeSyncWidgetTheme);
 
 initA11y();
 installHaptics();
+installMotion();
 initChrome();
 initSettingsSheet();
 installUpdateProgressListener();
