@@ -41,7 +41,8 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
 ```
 
 Website only: `cd site && npm install && npm run dev` (or `npm run build` for the static export in
-`site/out/`; it first runs `../scripts/build-web.mjs` to refresh the hosted web edition).
+`site/out/`). Run the root `npm run build:web` after shell changes to refresh and commit
+`site/public/web/index.html`.
 
 Install on a connected device with `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`.
 

@@ -213,8 +213,10 @@ Working on the app shell: edit `mobile/src/**` (TypeScript modules) or `mobile/s
 CSS in cascade order), then run `npm run sync` before building — it rebuilds `mobile/dist/` via
 esbuild and bundles the web layer. `OpenCalc 991-EX.html` itself is never edited.
 
-Website development: `cd site && npm install && npm run dev` (Next.js on port 3000); the
-`site` build script first regenerates `site/public/web/index.html` via `../scripts/build-web.mjs`.
+Website development: `cd site && npm install && npm run dev` (Next.js on port 3000); `npm run build`
+in `site/` runs `next build` and exports to `site/out/`. The web edition `site/public/web/index.html`
+is refreshed by the root `npm run build:web` (which runs `build:shell` first) and committed, so the
+site build needs only the `site/` package — no Android tooling or root dependencies.
 
 ## Install on a phone (no Play Store)
 
