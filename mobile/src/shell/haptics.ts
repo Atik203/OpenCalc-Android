@@ -1,6 +1,7 @@
 import { NATIVE, callNative } from "./bridge";
 import { settings } from "./store";
 import { uiState } from "../ui/state";
+import { announceError, announceResult } from "../ui/a11y";
 
 const TICK_KEYS = new Set(["shift", "alpha", "up", "down", "left", "right", "menu", "optn"]);
 const HEAVY_KEYS = new Set(["ac", "on"]);
@@ -93,12 +94,37 @@ export function installHaptics(): void {
     return !!(answerEl && /ERROR/i.test(answerEl.textContent as string));
   }
 
+  // Spoken text for the finished result: prefer the calculator's readable
+  // aria-label/title (fractions, roots, base-N) over rendered notation.
+  function resultAnnouncementText(): string {
+    if (!answerEl) return "";
+    const aria = answerEl.getAttribute("aria-label");
+    if (aria && aria.trim()) return aria.trim();
+    const title = answerEl.title;
+    if (title && title.trim()) return title.trim();
+    return String(answerEl.textContent || "").trim();
+  }
+
+  function errorAnnouncementText(): string {
+    if (dialog && dialog.open) {
+      const titleEl = document.getElementById("dialog-title");
+      const title = titleEl ? String(titleEl.textContent || "").trim() : "";
+      if (title) return title;
+    }
+    return resultAnnouncementText() || "Error";
+  }
+
   function scheduleResultCheck(before: string): void {
     clearTimeout(resultTimer);
     resultTimer = setTimeout(function () {
       if (resultState() === before) return;
-      if (resultIsError()) haptic("reject");
-      else if (answerEl && (answerEl.textContent as string).trim()) haptic("confirm");
+      if (resultIsError()) {
+        haptic("reject");
+        announceError(errorAnnouncementText());
+      } else if (answerEl && (answerEl.textContent as string).trim()) {
+        haptic("confirm");
+        announceResult(resultAnnouncementText());
+      }
     }, 70);
   }
 

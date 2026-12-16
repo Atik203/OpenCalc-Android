@@ -184,7 +184,8 @@ function cancelLcdLongPress(): void {
 }
 
 function lcdLongPressAllowed(): boolean {
-  if (uiState.settingsOpen || uiState.resultBarOpen || uiState.quickSheetOpen) return false;
+  if (uiState.settingsOpen || uiState.resultBarOpen || uiState.quickSheetOpen || uiState.tipsOpen)
+    return false;
   const lcd = document.getElementById("lcd");
   if (!lcd || lcd.classList.contains("off")) return false;
   if (dialog && dialog.open) return false;
@@ -198,6 +199,7 @@ export function initResultBar(): void {
   resultBackdrop = el("div", "oc-result-backdrop");
   resultBackdrop.id = "oc-result-backdrop";
   resultBackdrop.hidden = true;
+  resultBackdrop.setAttribute("aria-hidden", "true");
 
   resultBar = el("section", "oc-result-bar");
   resultBar.id = "oc-result-bar";

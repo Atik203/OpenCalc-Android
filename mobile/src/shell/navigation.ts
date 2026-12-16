@@ -4,10 +4,15 @@ import { closeQuickSheet } from "../ui/quick-sheet";
 import { closeResultBar } from "../ui/result-bar";
 import { closeSettings, exitHistoryView, renderSettings } from "../ui/settings-sheet";
 import { uiState } from "../ui/state";
+import { closeTips } from "../ui/tips";
 
 let dialog: HTMLDialogElement | null = null;
 
 export function handleBack(): boolean {
+  if (uiState.tipsOpen) {
+    closeTips();
+    return true;
+  }
   if (uiState.resultBarOpen) {
     closeResultBar(true);
     return true;

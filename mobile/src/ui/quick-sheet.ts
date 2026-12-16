@@ -28,7 +28,7 @@ let gearPress: GearPressState | null = null;
 let dialog: HTMLDialogElement | null = null;
 
 function isOtherModalOpen(): boolean {
-  if (uiState.resultBarOpen) return true;
+  if (uiState.resultBarOpen || uiState.tipsOpen) return true;
   if (dialog && dialog.open) return true;
   if (isShown(document.getElementById("shortcuts-modal"))) return true;
   if (isShown(document.getElementById("backside-modal"))) return true;
@@ -96,6 +96,7 @@ function renderQuickEditions(active?: QuickActiveState): void {
     b.setAttribute("aria-label", name);
     b.title = c.caption || c.label || name;
     const dot = el("span", "oc-quick-dot");
+    dot.setAttribute("aria-hidden", "true");
     dot.style.setProperty("--sw-body", c.body || "#222222");
     dot.style.setProperty("--sw-accent", c.accent || "#3d7fe0");
     b.append(dot);
@@ -313,6 +314,7 @@ export function initQuickSheet(): void {
   quickBackdrop = el("div", "oc-quick-backdrop");
   quickBackdrop.id = "oc-quick-backdrop";
   quickBackdrop.hidden = true;
+  quickBackdrop.setAttribute("aria-hidden", "true");
 
   quickSheet = el("section", "oc-quick-sheet");
   quickSheet.id = "oc-quick-sheet";

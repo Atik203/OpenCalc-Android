@@ -8,6 +8,8 @@
     "build:web": "node scripts/build-shell.mjs && node scripts/build-web.mjs",
     "typecheck:shell": "tsc -p mobile/tsconfig.json --noEmit",
     "test:shell": "vitest run",
+    "test:e2e": "npm run build:web && npm --prefix site run build && playwright test",
+    "test:e2e:ui": "playwright test --ui",
     "sync": "npm run build:web && cap sync android",
     "assets": "capacitor-assets generate --android --iconBackgroundColor #0c1018 --iconBackgroundColorDark #0c1018 --splashBackgroundColor #0c1018 --splashBackgroundColorDark #0c1018 --logoSplashScale 0.34",
     "android": "npm run sync && cap open android",
@@ -24,6 +26,7 @@
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.2.0",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "sharp": "^0.35.6",

@@ -15,12 +15,14 @@ import {
   installPerModelHooks,
   perModelRuntime,
 } from "./shell/model-prefs";
+import { installMotion } from "./shell/motion";
 import { installNavigation } from "./shell/navigation";
 import { saveSettings, setSettingsSavedHook, settings } from "./shell/store";
 import {
   applyChromeTheme,
   applyImmersive,
   applyKeepAwake,
+  applyUiTextSize,
   installWidgetThemeSync,
   maybeSyncWidgetTheme,
   requestWebWakeLock,
@@ -32,6 +34,7 @@ import {
   maybeAutoCheckUpdates,
   syncUpdateIndicators,
 } from "./shell/updates";
+import { initA11y } from "./ui/a11y";
 import { initChrome, mountBrandGear } from "./ui/chrome";
 import { initQuickSheet } from "./ui/quick-sheet";
 import { initResultBar } from "./ui/result-bar";
@@ -41,6 +44,7 @@ import {
   installTouchPolish,
 } from "./ui/settings-sheet";
 import { uiHooks, uiState } from "./ui/state";
+import { initTips, scheduleTipsAfterBoot } from "./ui/tips";
 
 function boot(): void {
   // Real installed version/build straight from Android's PackageManager.
@@ -171,20 +175,27 @@ function boot(): void {
     });
     observer.observe(document.body, { attributes: true, attributeFilter: ["data-model", "data-theme"] });
   } catch (_) {}
+
+  // One-time tips card ~1.3 s after boot (skips this session if another modal is open).
+  scheduleTipsAfterBoot();
 }
 
 // --- Shell initialization (preserves the original top-level boot order) ---
 
 applyChromeTheme();
+applyUiTextSize();
 installWidgetThemeSync();
 setSettingsSavedHook(maybeSyncWidgetTheme);
 
+initA11y();
 installHaptics();
+installMotion();
 initChrome();
 initSettingsSheet();
 installUpdateProgressListener();
 initResultBar();
 initQuickSheet();
+initTips();
 installNavigation();
 installSheetModalKeyboard();
 installTouchPolish();

@@ -28,6 +28,7 @@ import {
   applyImmersive,
   applyKeepAwake,
   applySystemBarsStyle,
+  applyUiTextSize,
   chromeThemeLabel,
 } from "../shell/theme";
 import {
@@ -72,6 +73,7 @@ import { closeQuickSheet } from "./quick-sheet";
 import { closeResultBar } from "./result-bar";
 import { getGearButton, uiHooks, uiState } from "./state";
 import { renderWhatsNewView } from "./whats-new";
+import { openTips } from "./tips";
 
 let backdrop: HTMLDivElement;
 let sheet: HTMLElement;
@@ -84,8 +86,14 @@ let modelPrefsTimer = 0;
 
 /* ---------------- Settings rendering ---------------- */
 
-function buildSwitchRow(key: string, label: string, desc: string, hapticKind?: string): HTMLElement {
-  const on = !!settings[key];
+function buildSwitchRow(
+  key: string,
+  label: string,
+  desc: string,
+  hapticKind?: string,
+  checked?: boolean
+): HTMLElement {
+  const on = checked === undefined ? !!settings[key] : checked;
   const row = el("div", "oc-row");
   const text = el("div", "oc-row-text");
   text.append(el("span", "oc-row-label", label), el("span", "oc-row-desc", desc));
@@ -116,6 +124,10 @@ function buildStrengthRow(): HTMLElement {
   slider.dataset.ocAction = "strength";
   slider.dataset.ocHaptic = "click";
   slider.setAttribute("aria-label", "Haptic strength");
+  slider.setAttribute("aria-valuemin", "1");
+  slider.setAttribute("aria-valuemax", "5");
+  slider.setAttribute("aria-valuenow", String(settings.hapticStrength));
+  slider.setAttribute("aria-valuetext", STRENGTH_LABELS[settings.hapticStrength] || "Standard");
   slider.style.setProperty("--fill", ((settings.hapticStrength - 1) / 4) * 100 + "%");
   const scale = el("div", "oc-scale");
   scale.append(el("span", "", "Light"), el("span", "", "Max"));
@@ -131,6 +143,8 @@ function buildAppearanceRow(): HTMLElement {
     el("span", "oc-value", chromeThemeLabel(settings.chromeTheme))
   );
   const grid = el("div", "oc-theme-grid");
+  grid.setAttribute("role", "group");
+  grid.setAttribute("aria-label", "Appearance");
   CHROME_THEME_OPTIONS.forEach(function (opt) {
     const selected = settings.chromeTheme === opt.id;
     const b = el("button", "oc-theme-opt" + (selected ? " oc-selected" : ""));
@@ -483,6 +497,7 @@ export function renderSettings(): void {
       b.dataset.ocHaptic = "click";
       b.setAttribute("aria-pressed", String(selected));
       const sw = el("span", "oc-swatch");
+      sw.setAttribute("aria-hidden", "true");
       sw.style.setProperty("--sw-body", c.body || "#222222");
       sw.style.setProperty("--sw-accent", c.accent || "#3d7fe0");
       const txt = el("span", "oc-edition-text");
@@ -617,6 +632,15 @@ export function renderSettings(): void {
   frag.append(el("h3", "oc-sec-title", "Display"));
   const dGroup = el("div", "oc-group");
   dGroup.append(buildAppearanceRow());
+  dGroup.append(
+    buildSwitchRow(
+      "uiTextSize",
+      "Larger settings text",
+      "Scale Settings, history, sheets and toasts (calculator keys stay the same)",
+      "tick",
+      settings.uiTextSize === "large"
+    )
+  );
   dGroup.append(
     buildSwitchRow("immersive", "Immersive full screen", "Hide the status bar while calculating", "tick")
   );
@@ -762,6 +786,20 @@ export function renderSettings(): void {
   );
   aRow.append(aText);
   aGroup.append(aRow);
+
+  const tipsRow = el("div", "oc-row");
+  const tipsText = el("div", "oc-row-text");
+  tipsText.append(
+    el("span", "oc-row-label", "Tips & gestures"),
+    el("span", "oc-row-desc", "See the CASI⚙ and LCD shortcuts again")
+  );
+  const tipsBtn = el("button", "oc-btn", "Show tips");
+  tipsBtn.type = "button";
+  tipsBtn.dataset.ocAction = "tips-open";
+  tipsBtn.dataset.ocHaptic = "tick";
+  tipsBtn.setAttribute("aria-label", "Show tips & gestures");
+  tipsRow.append(tipsText, tipsBtn);
+  aGroup.append(tipsRow);
   frag.append(aGroup);
 
   sheetBody.replaceChildren(frag);
@@ -779,6 +817,7 @@ function blurSheetInputs(): void {
 
 function openSettings(): void {
   if (uiState.settingsOpen) return;
+  if (uiState.tipsOpen) return;
   closeResultBar(false);
   if (uiState.quickSheetOpen) closeQuickSheet(false);
   uiState.settingsOpen = true;
@@ -858,6 +897,13 @@ function selectChromeTheme(id: string | undefined): void {
 
 function toggleSetting(key: string): void {
   if (!(key in settings)) return;
+  if (key === "uiTextSize") {
+    settings.uiTextSize = settings.uiTextSize === "large" ? "normal" : "large";
+    saveSettings();
+    applyUiTextSize();
+    renderSettings();
+    return;
+  }
   const next = !settings[key];
   settings[key] = next;
 
@@ -1065,6 +1111,10 @@ function handleSheetAction(actionEl: HTMLElement): void {
       sheetBody.dataset.view = "";
       renderSettings();
       break;
+    case "tips-open":
+      closeSettings();
+      openTips();
+      break;
     case "remind-later": {
       const latest = updateState.latest;
       if (!latest) break;
@@ -1164,7 +1214,7 @@ export function installTouchPolish(): void {
     if (
       target &&
       target.closest(
-        "#keypad, .studio-bar, .screen-bezel, #lcd, .lcd, #dialog, #oc-sheet, #oc-result-bar, #oc-result-backdrop, #oc-settings-btn"
+        "#keypad, .studio-bar, .screen-bezel, #lcd, .lcd, #dialog, #oc-sheet, #oc-result-bar, #oc-result-backdrop, #oc-settings-btn, #oc-tips, #oc-tips-backdrop"
       )
     ) {
       event.preventDefault();
@@ -1185,6 +1235,7 @@ export function initSettingsSheet(): void {
   backdrop = el("div", "oc-sheet-backdrop");
   backdrop.id = "oc-backdrop";
   backdrop.hidden = true;
+  backdrop.setAttribute("aria-hidden", "true");
 
   sheet = el("section", "oc-sheet");
   sheet.id = "oc-sheet";
@@ -1283,7 +1334,10 @@ export function initSettingsSheet(): void {
     saveSettings();
     const row = target.closest(".oc-row");
     const valueEl = row ? row.querySelector(".oc-value") : null;
-    if (valueEl) valueEl.textContent = STRENGTH_LABELS[value] || "Standard";
+    const label = STRENGTH_LABELS[value] || "Standard";
+    if (valueEl) valueEl.textContent = label;
+    target.setAttribute("aria-valuenow", String(value));
+    target.setAttribute("aria-valuetext", label);
     target.style.setProperty("--fill", ((value - 1) / 4) * 100 + "%");
     previewStrength();
   });

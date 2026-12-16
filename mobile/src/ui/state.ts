@@ -15,6 +15,7 @@ export interface UiState {
 
   resultBarOpen: boolean;
   quickSheetOpen: boolean;
+  tipsOpen: boolean;
   suppressGearClick: boolean;
 }
 
@@ -33,6 +34,7 @@ export const uiState: UiState = {
 
   resultBarOpen: false,
   quickSheetOpen: false,
+  tipsOpen: false,
   suppressGearClick: false,
 };
 

@@ -2,8 +2,10 @@ import {
   CHROME_THEMES,
   PER_MODEL_FIELDS,
   PER_MODEL_VALIDATORS,
+  UI_TEXT_SIZES,
   type ChromeTheme,
   type PerModelField,
+  type UiTextSize,
 } from "./constants";
 import { isBool, isIntInRange, isPlainObject, isUnsafeKey } from "./guards";
 
@@ -30,6 +32,9 @@ export interface Settings {
   autoUpdateCheck: boolean;
   lastUpdateCheck: number;
   skippedVersion: string;
+  // v2.1.0 polish
+  tipsSeen: boolean;
+  uiTextSize: UiTextSize;
   [key: string]: any;
 }
 
@@ -106,5 +111,11 @@ export function normalizeSettings(raw: unknown): Settings {
   out.autoUpdateCheck = bool(src.autoUpdateCheck, true);
   out.lastUpdateCheck = lastCheck;
   out.skippedVersion = skipped;
+  // v2.1.0 polish: one-time tips + larger shell UI text
+  out.tipsSeen = bool(src.tipsSeen, false);
+  out.uiTextSize =
+    UI_TEXT_SIZES.indexOf(src.uiTextSize as UiTextSize) !== -1
+      ? (src.uiTextSize as UiTextSize)
+      : "normal";
   return out as Settings;
 }

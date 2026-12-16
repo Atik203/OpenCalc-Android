@@ -1,0 +1,217 @@
+/* ==========================================================================
+   21. Motion, bouncy presses & reduced motion (v2.1.0)
+   - Calculator keys: press scale-down + spring-back release (transform only,
+     layout boxes and key-face typography untouched).
+   - Shell controls: subtle :active press scale + spring release transition.
+   - prefers-reduced-motion: no key bounce, no shell animations/transitions.
+   ========================================================================== */
+
+:root {
+  --oc-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --oc-press-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---- Calculator keys (classes toggled by shell/motion.ts) ---------------- */
+
+@keyframes oc-key-bounce-press {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(0.93);
+  }
+}
+
+@keyframes oc-key-bounce-release {
+  0% {
+    transform: scale(0.93);
+  }
+  55% {
+    transform: scale(1.045);
+  }
+  78% {
+    transform: scale(0.985);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+#keypad button[data-key].oc-key-press {
+  animation: oc-key-bounce-press 85ms var(--oc-press-ease) forwards;
+  transform-origin: 50% 50%;
+}
+
+#keypad button[data-key].oc-key-release {
+  animation: oc-key-bounce-release 210ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+  transform-origin: 50% 50%;
+}
+
+/* ---- Shell controls: spring back on release ------------------------------ */
+
+.device-brand .oc-settings-btn {
+  transition: transform 0.22s var(--oc-spring), filter 0.14s ease;
+}
+
+.device-brand .oc-settings-btn:active {
+  transition: transform 0.08s var(--oc-press-ease), filter 0.14s ease;
+}
+
+.oc-icon-btn {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease;
+}
+
+.oc-icon-btn:active {
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease;
+}
+
+.oc-btn {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease;
+}
+
+.oc-btn:active {
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease;
+}
+
+.oc-switch {
+  transition: transform 0.22s var(--oc-spring), background 0.18s ease, border-color 0.18s ease;
+}
+
+.oc-switch:active {
+  transform: scale(0.94);
+  transition: transform 0.08s var(--oc-press-ease), background 0.18s ease, border-color 0.18s ease;
+}
+
+.oc-model,
+.oc-edition,
+.oc-theme-opt {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease, border-color 0.16s ease;
+}
+
+.oc-model:active,
+.oc-edition:active,
+.oc-theme-opt:active {
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease, border-color 0.16s ease;
+}
+
+.oc-quick-model {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease, border-color 0.16s ease;
+}
+
+.oc-quick-model:active {
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease, border-color 0.16s ease;
+}
+
+.oc-quick-edition {
+  transition: transform 0.22s var(--oc-spring), border-color 0.16s ease, background 0.16s ease;
+}
+
+.oc-quick-edition:active {
+  transition: transform 0.08s var(--oc-press-ease), border-color 0.16s ease, background 0.16s ease;
+}
+
+.oc-quick-done {
+  transition: transform 0.22s var(--oc-spring), filter 0.14s ease;
+}
+
+.oc-quick-done:active {
+  transition: transform 0.08s var(--oc-press-ease), filter 0.14s ease;
+}
+
+.oc-result-action {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease;
+}
+
+.oc-result-action:active {
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease;
+}
+
+.oc-hist-main {
+  transition: transform 0.22s var(--oc-spring), background 0.14s ease;
+}
+
+.oc-hist-main:active {
+  transform: scale(0.985);
+  transition: transform 0.08s var(--oc-press-ease), background 0.14s ease;
+}
+
+.oc-hist-act {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease;
+}
+
+.oc-hist-act:active {
+  transform: scale(0.92);
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease;
+}
+
+.oc-history-search-clear {
+  transition: transform 0.22s var(--oc-spring), background 0.16s ease;
+}
+
+.oc-history-search-clear:active {
+  transform: scale(0.9);
+  transition: transform 0.08s var(--oc-press-ease), background 0.16s ease;
+}
+
+/* ---- Reduced motion: no bounce, no shell animation ----------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  #keypad button[data-key],
+  #keypad button[data-key].oc-key-press,
+  #keypad button[data-key].oc-key-release {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  #keypad button[data-key]:active,
+  #keypad button[data-key].oc-key-press,
+  #keypad button[data-key].oc-key-release {
+    transform: none !important;
+  }
+
+  .device-brand .oc-settings-btn,
+  .oc-icon-btn,
+  .oc-btn,
+  .oc-switch,
+  .oc-switch-thumb,
+  .oc-model,
+  .oc-edition,
+  .oc-theme-opt,
+  .oc-quick-sheet,
+  .oc-quick-backdrop,
+  .oc-quick-model,
+  .oc-quick-edition,
+  .oc-quick-done,
+  .oc-result-bar,
+  .oc-result-backdrop,
+  .oc-result-action,
+  .oc-hist-main,
+  .oc-hist-act,
+  .oc-history-search-clear,
+  .oc-sheet,
+  .oc-sheet-backdrop,
+  .oc-toast,
+  .oc-tips,
+  .oc-tips-backdrop,
+  .oc-update-bar > span {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .device-brand .oc-settings-btn:active,
+  .oc-icon-btn:active,
+  .oc-btn:active,
+  .oc-switch:active,
+  .oc-model:active,
+  .oc-edition:active,
+  .oc-theme-opt:active,
+  .oc-quick-model:active,
+  .oc-quick-edition:active,
+  .oc-quick-done:active,
+  .oc-result-action:active,
+  .oc-hist-main:active,
+  .oc-hist-act:active,
+  .oc-history-search-clear:active {
+    transform: none !important;
+  }
+}

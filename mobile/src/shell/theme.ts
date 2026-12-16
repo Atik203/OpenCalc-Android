@@ -100,6 +100,14 @@ export function applyKeepAwake(): void {
   else releaseWebWakeLock();
 }
 
+// Larger shell UI text (v2.1.0): scales Settings/history/sheets/toasts only.
+// Calculator keys, LCD and legends are never touched.
+export function applyUiTextSize(): void {
+  try {
+    document.documentElement.dataset.ocText = settings.uiTextSize === "large" ? "large" : "normal";
+  } catch (_) {}
+}
+
 export function applyImmersive(): void {
   // CSS hook: in immersive mode the calculator is allowed to use the full
   // screen (edge-to-edge width + top cutout area, see native.css section 3).
