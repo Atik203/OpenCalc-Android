@@ -37,7 +37,13 @@ works on its own — original web design by
   - **Display** — Immersive full screen (hides the status bar; calculator fills the safe area
     without letting the notification/cutout zone cover it).
   - **About**.
-- **In-app GitHub updater** — Settings → **Updates** shows the installed version & build (read natively from PackageManager) and checks the latest [GitHub Release](https://github.com/Atik203/OpenCalc-Android/releases) when Settings opens (or on tapping *Check*; offline-safe). If a newer signed release exists it shows the release notes + size and an **Install update** button: the AppUpdater plugin downloads the APK over HTTPS (only URLs under https://github.com/Atik203/OpenCalc-Android/releases/download/, redirects restricted to GitHub hosts) with live progress, then opens Android's package installer via the app's FileProvider (with an *Install unknown apps* hint if the permission is missing). No Play Store needed.\n- **Hardware / gesture back** — closes the settings sheet, shortcuts popup, reference card,
+- **In-app GitHub updater** — Settings → **Updates** shows the installed version & build (read natively from PackageManager) and checks the latest [GitHub Release](https://github.com/Atik203/OpenCalc-Android/releases) when Settings opens (or on tapping *Check*; offline-safe). If a newer signed release exists it shows the release notes + size and an **Install update** button: the AppUpdater plugin downloads the APK over HTTPS (only URLs under https://github.com/Atik203/OpenCalc-Android/releases/download/, redirects restricted to GitHub hosts) with live progress, then opens Android's package installer via the app's FileProvider (with an *Install unknown apps* hint if the permission is missing). No Play Store needed.\n- **History Browser (v1.2.0)** — **Settings → Storage → Browse** opens a searchable history screen:
+  newest-first entries with expression, formatted result, angle/base chips; tap to replay exactly
+  like the built-in ▲ recall, **Ans** to insert the result as current `Ans`, **Copy** (toast +
+  confirm haptic), **Delete** per row, two-tap **Clear all**, empty & no-match states. Search shows
+  the system keyboard only while its field is focused (overlays the sheet without resizing; hidden
+  again on back/close).
+- **Hardware / gesture back** — closes the settings sheet, shortcuts popup, reference card,
   dropdowns and LCD dialogs first; on the home screen it minimizes the app (`@capacitor/app`).
 - **Full-screen safe-area layout** — toolbar removed; the calculator occupies the whole safe area
   at its 188:398 hardware aspect ratio (≈352×746 CSS px on a 1260×2800 vivo X300 Pro in immersive

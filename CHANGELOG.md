@@ -6,10 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-### Planned — see [ROADMAP.md](ROADMAP.md)
+### Planned - see [ROADMAP.md](ROADMAP.md)
 
-- **v1.2.0** — History Browser (search, tap to reuse, delete entries)
-- **v1.3.0** — Share / Copy result (native share sheet + long-press LCD)
+- **v1.3.0** - Share / Copy result (native share sheet + long-press LCD)
 - **v1.4.0** — App themes (OLED Black, Light) + Keep screen awake
 - **v1.5.0** — Long-press CASI⚙ quick model switcher
 - **v1.6.0** — Settings backup / restore + per-model memory
@@ -17,6 +16,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **v1.8.0** — Distribution & update polish (Fastlane/Obtainium metadata, SHA-256 verified updates, update badge, auto-check option)
 
 > Localization / haptic pattern presets were intentionally left out of this cycle.
+
+## [1.2.0] - 2026-12-16
+
+### Added
+
+- **History Browser** (Settings → Storage → **Browse**):
+  - full-height history screen inside the settings sheet, newest first — expression, formatted
+    result, angle (`DEG` / `RAD` / `GRA`) and non-decimal base chips, count meta line.
+  - tap an entry to replay it on the calculator exactly like the built-in ▲ history recall; entries
+    from another calculator mode are marked *Other mode* and cannot be replayed.
+  - search box filters expressions and results live (case-insensitive) with match counter, clear
+    button and no-match state. The Android system keyboard appears **only** while this search field
+    is focused (overlays without resizing thanks to `adjustNothing`, hidden again on blur/back/close).
+  - per-row actions: **Ans** (restores the entry's value as current `Ans` and inserts `Ans`),
+    **Copy result** (clipboard + toast pill + confirm haptic), **Delete entry**.
+  - two-tap **Clear all**, empty state, header back button; hardware/gesture back walks
+    History → Settings → closed.
+  - Storage row now shows **Browse** + **Clear** and stays in sync with deletions.
+- Version bumped to 1.2.0 (versionCode 3).
 
 ## [1.1.0] — 2026-12-16
 

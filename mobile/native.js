@@ -406,6 +406,31 @@
     '<path d="M6 6l12 12M18 6L6 18"/>' +
     "</svg>";
 
+  const BACK_SVG =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M14.5 5.5 8 12l6.5 6.5"/>' +
+    "</svg>";
+
+  const SEARCH_SVG =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<circle cx="11" cy="11" r="6.4"/><path d="m15.8 15.8 4.4 4.4"/>' +
+    "</svg>";
+
+  const COPY_SVG =
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<rect x="8.5" y="8.5" width="11" height="12" rx="2.2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/>' +
+    "</svg>";
+
+  const TRASH_SVG =
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M4.5 7h15M9.5 7V4.8h5V7M7 7l.8 12.2h8.4L17 7M10.2 11v4.5M13.8 11v4.5"/>' +
+    "</svg>";
+
+  const CLOCK_SVG =
+    '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.1 2"/>' +
+    "</svg>";
+
   function el(tag, cls, text) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -468,9 +493,14 @@
   sheet.setAttribute("aria-labelledby", "oc-sheet-title");
   sheet.innerHTML =
     '<header class="oc-sheet-head">' +
+    '<div class="oc-head-left">' +
+    '<button type="button" class="oc-icon-btn oc-back-btn" id="oc-history-back" aria-label="Back to settings" data-oc-action="history-back" data-oc-haptic="tick" hidden>' +
+    BACK_SVG +
+    "</button>" +
     "<div>" +
     '<h2 id="oc-sheet-title">Settings</h2>' +
-    '<p class="oc-sheet-sub">OpenCalc 991-EX</p>' +
+    '<p class="oc-sheet-sub" id="oc-sheet-sub">OpenCalc 991-EX</p>' +
+    "</div>" +
     "</div>" +
     '<button type="button" class="oc-icon-btn" id="oc-sheet-close" aria-label="Close settings" data-oc-action="close" data-oc-haptic="tick">' +
     CLOSE_SVG +
@@ -485,6 +515,11 @@
   let closeTimer = 0;
   let resetArmedUntil = 0;
   let resetTimer = 0;
+  // History browser (v1.2.0)
+  let historyView = false;
+  let historyQuery = "";
+  let historyArmedClearUntil = 0;
+  let historyClearTimer = 0;
 
   gearBtn.addEventListener("click", function (event) {
     event.stopPropagation();
@@ -495,9 +530,19 @@
     closeSettings();
   });
 
+  function blurSheetInputs() {
+    try {
+      const active = document.activeElement;
+      if (active && sheet.contains(active) && typeof active.blur === "function") active.blur();
+    } catch (_) {}
+  }
+
   function openSettings() {
     if (settingsOpen) return;
     settingsOpen = true;
+    historyView = false;
+    historyQuery = "";
+    historyArmedClearUntil = 0;
     clearTimeout(closeTimer);
     renderSettings();
     backdrop.hidden = false;
@@ -517,6 +562,7 @@
 
   function closeSettings() {
     if (!settingsOpen) return;
+    blurSheetInputs();
     settingsOpen = false;
     gearBtn.setAttribute("aria-expanded", "false");
     backdrop.classList.remove("oc-show");
@@ -532,13 +578,32 @@
     } catch (_) {}
   }
 
+  function exitHistoryView() {
+    if (!historyView) return;
+    blurSheetInputs();
+    historyView = false;
+    historyQuery = "";
+    historyArmedClearUntil = 0;
+    clearTimeout(historyClearTimer);
+    renderSettings();
+  }
+
+  function leaveHistoryForCalculator() {
+    blurSheetInputs();
+    historyView = false;
+    historyQuery = "";
+    historyArmedClearUntil = 0;
+    clearTimeout(historyClearTimer);
+    closeSettings();
+  }
+
   /* ================================================================== *
    * App version & GitHub release updater
    * ================================================================== */
 
   const UPDATE_REPO = (typeof window.__OC_UPDATE_REPO__ === "string" && window.__OC_UPDATE_REPO__) || "Atik203/OpenCalc-Android";
   const appInfo = {
-    versionName: (typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__) || "1.1.0",
+    versionName: (typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__) || "1.2.0",
     versionCode: 0,
   };
   const updateState = {
@@ -800,7 +865,386 @@
     return card;
   }
 
+  /* ================================================================== *
+   * History browser (v1.2.0)
+   * ================================================================== */
+
+  let toastEl = null;
+  let toastTimer = 0;
+
+  function showToast(message) {
+    if (!toastEl) {
+      toastEl = el("div", "oc-toast");
+      toastEl.id = "oc-toast";
+      toastEl.setAttribute("role", "status");
+      toastEl.setAttribute("aria-live", "polite");
+      document.body.append(toastEl);
+    }
+    toastEl.textContent = message;
+    toastEl.classList.add("oc-show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toastEl.classList.remove("oc-show");
+    }, 1900);
+  }
+
+  function legacyCopy(value) {
+    return new Promise(function (resolve, reject) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = value;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        if (ok) resolve();
+        else reject(new Error("Copy failed"));
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  function copyToClipboard(text) {
+    const value = String(text == null ? "" : text);
+    if (!value) return Promise.reject(new Error("Nothing to copy"));
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      return navigator.clipboard.writeText(value).catch(function () {
+        return legacyCopy(value);
+      });
+    }
+    return legacyCopy(value);
+  }
+
+  function getHistoryEntries() {
+    const st = getState();
+    return st && Array.isArray(st.history) ? st.history : [];
+  }
+
+  function updateHistoryHeader() {
+    const count = getHistoryCount();
+    const titleEl = document.getElementById("oc-sheet-title");
+    const subEl = document.getElementById("oc-sheet-sub");
+    const backBtn = document.getElementById("oc-history-back");
+    if (titleEl) titleEl.textContent = "History";
+    if (subEl) {
+      subEl.textContent = count
+        ? count + " saved " + (count === 1 ? "calculation" : "calculations")
+        : "No saved calculations";
+    }
+    if (backBtn) backBtn.hidden = false;
+  }
+
+  function renderHistoryView() {
+    sheetBody.dataset.view = "history";
+    updateHistoryHeader();
+
+    const total = getHistoryEntries().length;
+    const frag = document.createDocumentFragment();
+
+    const searchWrap = el("div", "oc-history-search");
+    const searchIcon = el("span", "oc-history-search-icon");
+    searchIcon.innerHTML = SEARCH_SVG;
+    const input = el("input", "oc-history-input");
+    input.id = "oc-history-search";
+    input.type = "search";
+    input.inputMode = "search";
+    input.enterKeyHint = "search";
+    input.placeholder = "Search expression or result";
+    input.autocomplete = "off";
+    input.autocapitalize = "off";
+    input.spellcheck = false;
+    input.setAttribute("aria-label", "Search history");
+    input.value = historyQuery;
+    const clearSearch = el("button", "oc-history-search-clear");
+    clearSearch.type = "button";
+    clearSearch.id = "oc-history-search-clear";
+    clearSearch.setAttribute("aria-label", "Clear search");
+    clearSearch.dataset.ocAction = "history-search-clear";
+    clearSearch.dataset.ocHaptic = "tick";
+    clearSearch.innerHTML = CLOSE_SVG;
+    if (!historyQuery) clearSearch.hidden = true;
+    searchWrap.append(searchIcon, input, clearSearch);
+    frag.append(searchWrap);
+
+    const meta = el("p", "oc-history-meta");
+    meta.id = "oc-history-meta";
+    frag.append(meta);
+
+    const list = el("div", "oc-history-list");
+    list.id = "oc-history-list";
+    frag.append(list);
+
+    const foot = el("div", "oc-history-foot");
+    foot.id = "oc-history-foot";
+    const hint = el("span", "oc-history-hint", "Tap an entry to put it back on the calculator.");
+    const clearAll = el("button", "oc-btn", "Clear all");
+    clearAll.type = "button";
+    clearAll.id = "oc-history-clear-all";
+    clearAll.dataset.ocAction = "history-clear-all";
+    clearAll.dataset.ocHaptic = "tick";
+    clearAll.disabled = total === 0;
+    foot.append(hint, clearAll);
+    frag.append(foot);
+
+    sheetBody.replaceChildren(frag);
+    sheetBody.scrollTop = 0;
+    renderHistoryList();
+  }
+
+  function renderHistoryList() {
+    const list = document.getElementById("oc-history-list");
+    if (!list) return;
+    const st = getState();
+    const entries = getHistoryEntries();
+    const currentMode = st ? st.mode : 0;
+    const q = historyQuery.trim().toLowerCase();
+
+    const filtered = [];
+    entries.forEach(function (h, index) {
+      if (!h) return;
+      const label = String(h.label || h.replay || "");
+      const result = String(h.text || "");
+      if (q && label.toLowerCase().indexOf(q) === -1 && result.toLowerCase().indexOf(q) === -1) return;
+      filtered.push({ h: h, index: index });
+    });
+
+    const meta = document.getElementById("oc-history-meta");
+    if (meta) {
+      if (!entries.length) {
+        meta.hidden = true;
+      } else if (q) {
+        meta.hidden = false;
+        meta.textContent =
+          filtered.length + " of " + entries.length + (filtered.length === 1 ? " match" : " matches");
+      } else {
+        meta.hidden = false;
+        meta.textContent = entries.length + (entries.length === 1 ? " calculation · newest first" : " calculations · newest first");
+      }
+    }
+
+    const clearSearch = document.getElementById("oc-history-search-clear");
+    if (clearSearch) clearSearch.hidden = !historyQuery;
+
+    const foot = document.getElementById("oc-history-foot");
+    if (foot) foot.hidden = entries.length === 0;
+    const clearAll = document.getElementById("oc-history-clear-all");
+    if (clearAll) {
+      const armed = Date.now() < historyArmedClearUntil;
+      clearAll.disabled = entries.length === 0;
+      clearAll.textContent = armed ? "Tap again to clear all" : "Clear all";
+      clearAll.classList.toggle("oc-armed", armed);
+      clearAll.classList.toggle("oc-btn-danger", armed);
+    }
+
+    list.replaceChildren();
+
+    if (!filtered.length) {
+      const empty = el("div", "oc-hist-empty");
+      const icon = el("div", "oc-hist-empty-icon");
+      icon.innerHTML = CLOCK_SVG;
+      empty.append(icon);
+      if (!entries.length) {
+        empty.append(
+          el("strong", "", "No calculations yet"),
+          el(
+            "span",
+            "",
+            "Results you calculate on the keypad appear here. Tap an entry later to put it back on the calculator."
+          )
+        );
+      } else {
+        empty.append(
+          el("strong", "", "No matches"),
+          el("span", "", "No history entry contains “" + historyQuery.trim().slice(0, 40) + "”.")
+        );
+      }
+      list.append(empty);
+      return;
+    }
+
+    filtered.forEach(function (item) {
+      const h = item.h;
+      const replayable = typeof h.replay === "string" && h.mode === currentMode;
+      const row = el("div", "oc-hist-row" + (replayable ? "" : " oc-hist-static"));
+      row.dataset.index = String(item.index);
+
+      const main = el("button", "oc-hist-main");
+      main.type = "button";
+      main.dataset.ocAction = replayable ? "history-recall" : "history-noop";
+      main.dataset.index = String(item.index);
+      main.dataset.ocHaptic = replayable ? "click" : "tick";
+      if (!replayable) main.setAttribute("aria-disabled", "true");
+      main.setAttribute(
+        "aria-label",
+        "Replay " + String(h.label || h.replay || "calculation") + ", result " + String(h.text || "")
+      );
+
+      main.append(
+        el("span", "oc-hist-expr", String(h.label || h.replay || "—")),
+        el("span", "oc-hist-result", String(h.text || ""))
+      );
+
+      const chips = el("span", "oc-hist-chips");
+      if (h.angle) chips.append(el("span", "oc-chip", String(h.angle)));
+      if (h.base != null && Number(h.base) !== 10) chips.append(el("span", "oc-chip", "Base " + h.base));
+      if (!replayable) chips.append(el("span", "oc-chip oc-chip-warn", "Other mode"));
+      if (chips.childNodes.length) main.append(chips);
+
+      const side = el("div", "oc-hist-side");
+
+      const ansBtn = el("button", "oc-hist-act oc-hist-ans", "Ans");
+      ansBtn.type = "button";
+      ansBtn.title = "Insert result as Ans";
+      ansBtn.setAttribute("aria-label", "Insert result as Ans");
+      ansBtn.dataset.ocAction = "history-ans";
+      ansBtn.dataset.index = String(item.index);
+      ansBtn.dataset.ocHaptic = "click";
+      if (h.value === undefined || h.value === null) ansBtn.disabled = true;
+
+      const copyBtn = el("button", "oc-hist-act");
+      copyBtn.type = "button";
+      copyBtn.title = "Copy result";
+      copyBtn.setAttribute("aria-label", "Copy result");
+      copyBtn.dataset.ocAction = "history-copy";
+      copyBtn.dataset.index = String(item.index);
+      copyBtn.dataset.ocHaptic = "tick";
+      copyBtn.innerHTML = COPY_SVG;
+
+      const delBtn = el("button", "oc-hist-act oc-hist-del");
+      delBtn.type = "button";
+      delBtn.title = "Delete entry";
+      delBtn.setAttribute("aria-label", "Delete entry");
+      delBtn.dataset.ocAction = "history-delete";
+      delBtn.dataset.index = String(item.index);
+      delBtn.dataset.ocHaptic = "tick";
+      delBtn.innerHTML = TRASH_SVG;
+
+      side.append(ansBtn, copyBtn, delBtn);
+      row.append(main, side);
+      list.append(row);
+    });
+  }
+
+  // Replays an entry exactly like the calculator's own ▲ history recall.
+  function recallHistoryEntry(index) {
+    const st = getState();
+    const h = st && Array.isArray(st.history) ? st.history[index] : null;
+    if (!h) return false;
+    if (typeof h.replay !== "string" || h.mode !== st.mode) return false;
+    try {
+      const exprEl = document.getElementById("expression");
+      if (
+        !exprEl ||
+        typeof replayableHistory !== "function" ||
+        typeof entryNotation !== "function" ||
+        typeof writeScreen !== "function"
+      ) {
+        return false;
+      }
+      const list = replayableHistory();
+      const pos = list.indexOf(h);
+      if (pos >= 0) {
+        try {
+          historyPos = pos;
+        } catch (_) {}
+      }
+      exprEl.value = entryNotation(h.replay);
+      try {
+        lastValue = h.value;
+      } catch (_) {}
+      try {
+        done = true;
+      } catch (_) {}
+      try {
+        exInputBase = null;
+      } catch (_) {}
+      try {
+        pendingSegments = [];
+      } catch (_) {}
+      if (st.mode === 2 && Number.isInteger(h.value)) {
+        if (h.base != null) st.base = h.base;
+        if (typeof showValue === "function") showValue(h.value);
+      } else {
+        writeScreen(h.text, true, h.base);
+      }
+      if (typeof setCaret === "function") setCaret(exprEl.value.length);
+      if (typeof indicators === "function") indicators();
+      saveAppState();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function insertHistoryAns(index) {
+    const st = getState();
+    const h = st && Array.isArray(st.history) ? st.history[index] : null;
+    if (!h) return;
+    try {
+      st.ans = h.value;
+      saveAppState();
+    } catch (_) {}
+    leaveHistoryForCalculator();
+    setTimeout(function () {
+      try {
+        const ansBtn = document.querySelector('#keypad button[data-key="ans"], #keypad button[data-key="es_ans"]');
+        if (ansBtn) ansBtn.click();
+      } catch (_) {}
+    }, 40);
+  }
+
+  function deleteHistoryEntry(index) {
+    const st = getState();
+    if (!st || !Array.isArray(st.history) || index < 0 || index >= st.history.length) return;
+    st.history.splice(index, 1);
+    saveAppState();
+    renderSettings();
+  }
+
+  function handleHistoryClearAll() {
+    const now = Date.now();
+    if (now < historyArmedClearUntil) {
+      clearTimeout(historyClearTimer);
+      historyArmedClearUntil = 0;
+      clearHistory();
+      historyQuery = "";
+      const input = document.getElementById("oc-history-search");
+      if (input) input.value = "";
+      renderSettings();
+      showToast("History cleared");
+      return;
+    }
+    historyArmedClearUntil = now + 3200;
+    renderHistoryList();
+    clearTimeout(historyClearTimer);
+    historyClearTimer = setTimeout(function () {
+      historyArmedClearUntil = 0;
+      if (settingsOpen && historyView) renderHistoryList();
+    }, 3300);
+  }
+
   function renderSettings() {
+    // Header switches between Settings and the History browser (v1.2.0).
+    const titleEl = document.getElementById("oc-sheet-title");
+    const subEl = document.getElementById("oc-sheet-sub");
+    const backBtn = document.getElementById("oc-history-back");
+    if (historyView) {
+      if (sheetBody.dataset.view === "history" && document.getElementById("oc-history-list")) {
+        updateHistoryHeader();
+        renderHistoryList();
+        return;
+      }
+      renderHistoryView();
+      return;
+    }
+    if (titleEl) titleEl.textContent = "Settings";
+    if (subEl) subEl.textContent = "OpenCalc 991-EX";
+    if (backBtn) backBtn.hidden = true;
+    sheetBody.dataset.view = "settings";
+
     const scroll = sheetBody.scrollTop;
     const frag = document.createDocumentFragment();
     const models = getModels();
@@ -902,12 +1346,19 @@
           : "No entries saved"
       )
     );
+    const hActions = el("div", "oc-row-actions");
+    const browseBtn = el("button", "oc-btn", "Browse");
+    browseBtn.type = "button";
+    browseBtn.dataset.ocAction = "browse-history";
+    browseBtn.dataset.ocHaptic = "click";
+    hActions.append(browseBtn);
     const hBtn = el("button", "oc-btn", "Clear");
     hBtn.type = "button";
     hBtn.dataset.ocAction = "clear-history";
     hBtn.dataset.ocHaptic = "click";
     hBtn.disabled = historyCount === 0;
-    hRow.append(hText, hBtn);
+    hActions.append(hBtn);
+    hRow.append(hText, hActions);
     stGroup.append(hRow);
 
     const resetArmed = Date.now() < resetArmedUntil;
@@ -1130,6 +1581,66 @@
         clearHistory();
         renderSettings();
         break;
+      case "browse-history":
+        historyView = true;
+        historyQuery = "";
+        historyArmedClearUntil = 0;
+        sheetBody.dataset.view = "";
+        renderSettings();
+        break;
+      case "history-back":
+        exitHistoryView();
+        break;
+      case "history-recall": {
+        const idx = parseInt(actionEl.dataset.index, 10);
+        if (recallHistoryEntry(idx)) leaveHistoryForCalculator();
+        break;
+      }
+      case "history-noop":
+        showToast("This entry belongs to another calculator mode");
+        break;
+      case "history-ans": {
+        const idx = parseInt(actionEl.dataset.index, 10);
+        insertHistoryAns(idx);
+        break;
+      }
+      case "history-copy": {
+        const idx = parseInt(actionEl.dataset.index, 10);
+        const entries = getHistoryEntries();
+        const h = entries[idx];
+        if (h) {
+          copyToClipboard(h.text)
+            .then(function () {
+              showToast("Copied “" + String(h.text).slice(0, 42) + "”");
+              lastHapticAt = -1e9;
+              haptic("confirm");
+            })
+            .catch(function () {
+              showToast("Couldn't copy to clipboard");
+            });
+        }
+        break;
+      }
+      case "history-delete": {
+        const idx = parseInt(actionEl.dataset.index, 10);
+        deleteHistoryEntry(idx);
+        break;
+      }
+      case "history-clear-all":
+        handleHistoryClearAll();
+        break;
+      case "history-search-clear": {
+        historyQuery = "";
+        const input = document.getElementById("oc-history-search");
+        if (input) {
+          input.value = "";
+          try {
+            input.focus({ preventScroll: true });
+          } catch (_) {}
+        }
+        renderHistoryList();
+        break;
+      }
       case "reset-data":
         handleResetClick();
         break;
@@ -1176,6 +1687,11 @@
 
   sheet.addEventListener("input", function (event) {
     const target = event.target;
+    if (target instanceof HTMLInputElement && target.id === "oc-history-search") {
+      historyQuery = target.value || "";
+      renderHistoryList();
+      return;
+    }
     if (!(target instanceof HTMLInputElement) || !target.classList.contains("oc-slider")) return;
     const value = Math.max(1, Math.min(5, parseInt(target.value, 10) || 3));
     if (value === settings.hapticStrength) return;
@@ -1198,7 +1714,16 @@
 
   function handleBack() {
     if (settingsOpen) {
-      closeSettings();
+      // First back hides the search keyboard (scoped IME) without leaving History.
+      const active = document.activeElement;
+      if (active && active.id === "oc-history-search") {
+        try {
+          active.blur();
+        } catch (_) {}
+        return true;
+      }
+      if (historyView) exitHistoryView();
+      else closeSettings();
       return true;
     }
 
@@ -1274,7 +1799,15 @@
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        closeSettings();
+        const activeEsc = document.activeElement;
+        if (activeEsc && activeEsc.id === "oc-history-search") {
+          try {
+            activeEsc.blur();
+          } catch (_) {}
+          return;
+        }
+        if (historyView) exitHistoryView();
+        else closeSettings();
         return;
       }
       if (event.key === "Tab") {

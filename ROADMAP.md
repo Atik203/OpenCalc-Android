@@ -10,7 +10,7 @@ v1.1.0) and the landing page, with no Play Store involved.
 
 | Release | versionCode | Feature | Area | Est. effort |
 | --- | --- | --- | --- | --- |
-| **v1.2.0** | 3 | History Browser — search, tap to reuse, delete entries | Native JS + sheet UI | M |
+| **v1.2.0** ✅ | 3 | History Browser - search, tap to reuse, delete entries | Native JS + sheet UI | M |
 | **v1.3.0** | 4 | Share / copy result — native share sheet + long-press LCD | Native plugin + JS | S |
 | **v1.4.0** | 5 | App themes (OLED Black, Light) + Keep screen awake | CSS tokens + native flag | M |
 | **v1.5.0** | 6 | Long-press CASI⚙ quick model switcher | Native JS + mini sheet | S |
@@ -32,7 +32,12 @@ v1.1.0) and the landing page, with no Play Store involved.
 
 ---
 
-## v1.2.0 — History Browser
+## v1.2.0 - History Browser — ✅ Shipped (versionCode 3)
+
+> **Delivered:** history view inside the settings sheet (header back button), live search with
+> scoped IME, angle/base chips, replay via the app's own ▲ path, Ans insert, copy + toast, per-row
+> delete, two-tap clear all, empty/no-match states. Verified in Playwright and on-device (vivo X300
+> Pro / OriginOS 7) including keyboard show/hide behaviour.
 
 **Goal:** make the calculator's 100-entry history usable instead of only replayable with ▲/▼.
 
