@@ -1,8 +1,10 @@
 # Roadmap — OpenCalc for Android
 
-OpenCalc ships through GitHub Releases and the in-app updater (no Play Store). The first roadmap
-cycle (v1.2.0 → v1.8.0) is complete; 1.9.0 restructures the website and 2.0.0 restructures the app
-shell without changing behavior. Full per-release details live in [CHANGELOG.md](CHANGELOG.md).
+OpenCalc ships through GitHub Releases and the in-app updater (no Play Store). Releases v1.2.0 →
+v2.3.0 are delivered: the original roadmap cycle, the Next.js website rebuild (1.9.0), the modular
+TypeScript app shell (2.0.0), polish/motion + Playwright E2E (2.1.0), launcher shortcuts +
+optimization + signing-mismatch migration (2.2.0) and the installable offline web app (2.3.0).
+Full per-release details live in [CHANGELOG.md](CHANGELOG.md).
 
 ## Shipped
 
@@ -17,48 +19,25 @@ shell without changing behavior. Full per-release details live in [CHANGELOG.md]
 | **v1.8.0** | 9 | Distribution & update polish — Fastlane/Obtainium metadata, SHA-256 verified updates, update dot, auto-check, What's new, skip/remind |
 | **v1.9.0** | — | Website rebuilt on Next.js + TypeScript + Tailwind; hosted `/web/index.html` preserved (no app version bump) |
 | **v2.0.0** | 10 | App shell modularized: TypeScript modules + esbuild + split CSS + Vitest; behavior-preserving |
-
-## Recently shipped
-
-- **1.9.0 — website:** self-contained Next.js + TypeScript + Tailwind static export under `site/`,
-  typed content/components, same design and copy, hosted `/web/index.html` preserved via
-  `site/public/web/index.html` + `vercel.json` rewrite.
-- **2.0.0 — app shell:** `mobile/src/` TypeScript modules and `mobile/styles/` CSS parts bundled by
-  esbuild into the same `native.js` / byte-identical `native.css`; 39 Vitest tests in Android CI;
-  `OpenCalc 991-EX.html` stays untouched.
-- Design and plans: `docs/superpowers/specs/2026-12-16-v1.9.0-site-nextjs-v2.0.0-app-modules-design.md`.
+| **v2.1.0** | 11 | Tips & gestures, accessibility + live regions, Larger settings text, bouncy press motion, Playwright E2E + CI |
+| **v2.2.0** | 12 | Launcher shortcuts, launch/memory/error-handling hardening, R8 resource shrinking, package-conflict / signing-mismatch migration flow |
+| **v2.3.0** | 13 | Installable offline web edition (PWA manifest + service worker + icons), feature tour to v2.3 |
 
 ## Release rules
 
 1. Bump `package.json`, `android/app/build.gradle` (`versionName`, `versionCode + 1`), update
    `CHANGELOG.md`, tag `vX.Y.Z`, and attach signed release + debug APKs to the GitHub Release.
    `scripts/bump-version.mjs <x.y.z>` does the version fields and prints the checklist.
-2. Android CI and site CI must be green on `main` before tagging.
-3. 11-model test gate (see [CONTRIBUTING.md](CONTRIBUTING.md)) plus the web-mode / native-mock
-   Playwright regression for shell or site changes.
+2. Android CI, Site CI and E2E CI must be green on `main` before tagging.
+3. 11-model test gate (see [CONTRIBUTING.md](CONTRIBUTING.md)) plus the automated Playwright suite
+   (`npm run test:e2e`: web mode, native mock, model matrix, shortcuts/updater, PWA offline, site)
+   and JUnit tests (`gradlew testDebugUnitTest`) for app changes.
 4. Keep the updater contract: assets named `OpenCalc-<version>-release.apk` / `-debug.apk` under
    `releases/download/vX.Y.Z/`; the landing page and web edition read the latest release at runtime.
-5. **Release notes:** Download table, What's new, SHA-256 and Verified. Do **not** add separate
-   Roadmap or Credits sections to the release notes — attribution stays in README / NOTICE.
-
-## Next (post-2.0.0)
-
-- **2.1.0 — Polish & motion:** one-time "Tips & gestures" card (CASI⚙ settings, long-press
-  CASI⚙ quick switch, long-press LCD share/copy); TalkBack labels + result/toast live regions;
-  `prefers-reduced-motion` support and a larger shell-text option; **bouncy press animations** for
-  calculator keys and shell controls (compositor-only transform/opacity, haptic-synced, zero layout
-  shift, keeps the authentic key faces and 11-model collision matrix).
-- **2.2.0 — Launcher shortcuts & app optimization:** long-press app icon → History, Quick switch,
-  Check for updates. App-wide optimization pass: faster cold/warm launch (defer non-critical boot
-  work, unblock first paint), lower memory footprint (trim listeners/DOM/timers, pause/resume cleanup,
-  R8/resource shrinking), hardened error handling (defensive bridge calls, graceful fallbacks,
-  recovery instead of crashes), and Android edge-case coverage across devices (Android 8–17, OEM
-  skins/launchers, cutouts, split-screen, varied screen sizes and densities, low-memory and
-  software-keyboard/IME edge cases).
-- **2.3.0 — Installable offline web edition (PWA):** manifest + service worker so the hosted web
-  calculator installs and runs offline.
-- **Engineering (continuous):** automated Playwright E2E in CI — web-mode + native-mock regressions,
-  the 11 model × edition collision/overflow matrix, and site smoke checks.
+   Release keystore/cert stays unchanged (`3076a4b7…94e8a`); debug→release updates go through the
+   signing-mismatch migration card.
+5. **Release notes:** Download table, What's new, Under the hood, SHA-256 and Verified. Do **not**
+   add separate Roadmap or Credits sections to the release notes — attribution stays in README / NOTICE.
 
 ## Backlog
 
@@ -66,6 +45,8 @@ shell without changing behavior. Full per-release details live in [CHANGELOG.md]
 - iOS port (needs macOS + Xcode; Capacitor layer is portable)
 - Cloud sync / accounts (conflicts with offline-by-design goal)
 - Landscape-specific extra scientific pad
+- On-device verification checklist (launcher shortcuts, MediaStore/SAF saves, real update journey,
+  rotation/split-screen) whenever a device is connected
 
 ## Engineering notes
 
@@ -75,6 +56,9 @@ shell without changing behavior. Full per-release details live in [CHANGELOG.md]
   objects and never throw into the UI; register new plugins in `MainActivity.onCreate` and keep
   ProGuard rules (`-keep class app.opencalc.calculator.**`).
 - **IME rule:** system keyboard stays hidden everywhere except the dedicated history search field.
-- **Signing:** release keystore and certificate fingerprint stay unchanged (see [SECURITY.md](SECURITY.md)).
-- **Testing:** Playwright 11-model collision/layout audit, shell unit tests (`npm run test:shell`),
-  site typecheck/lint/build, and an on-device smoke test before tagging.
+- **Shell sources:** edit `mobile/src/**` (TypeScript modules) + `mobile/styles/**`; `npm run
+  build:shell` bundles `mobile/dist/native.{js,css}` (never edit `OpenCalc 991-EX.html`).
+- **Website:** Next.js app under `site/`; run root `npm run build:web` after shell changes to refresh
+  `site/public/web/index.html`, then `cd site && npm run build`. Bump `CACHE_NAME` in
+  `site/public/web/sw.js` when changing precached PWA files.
+- **Motion:** press animations are transform-only and must honor `prefers-reduced-motion`.

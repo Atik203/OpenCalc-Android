@@ -15,12 +15,13 @@ follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 | `mobile/styles/` | Split shell stylesheets (`01-base.css` … `09-updates.css`), concatenated in order to `native.css` (layout, CASI⚙ wordmark gear, typography & per-model sizing, themes, sheet chrome) |
 | `mobile/tests/` | Vitest unit tests for settings sanitization, updater helpers, backup validation/merge and formatting |
 | `scripts/build-shell.mjs` | esbuild bundles `mobile/src/index.ts` → `mobile/dist/native.js` (classic IIFE) and concatenates `mobile/styles/` → `mobile/dist/native.css` |
-| `scripts/build-web.mjs` | Builds `www/` (hashed `native.css` / `native.js` hooks) and the standalone hosted `site/public/web/index.html` with inline shell assets |
-| `scripts/site-assets.mjs` | Generates optimized website screenshots/icons (`site/public/assets`) and Fastlane phone screenshots (`sharp`); does not overwrite the web edition |
+| `scripts/build-web.mjs` | Builds `www/` (hashed `native.css` / `native.js` hooks) and the standalone hosted `site/public/web/index.html` with inline shell assets + PWA hooks (manifest/SW only in the web edition) |
+| `scripts/site-assets.mjs` | Generates optimized website screenshots/icons (`site/public/assets`), PWA icons (`site/public/web/icons`) and Fastlane phone screenshots (`sharp`); does not overwrite the web edition |
+| `e2e/` | Playwright specs: web shell, native-mock shell, 11-model layout matrix, launcher shortcuts + signing-mismatch updater, PWA offline, site smoke; `playwright.config.ts` + dependency-free static server |
 | `android/` | Native Android project (Gradle 9.8.2, AGP 9.4.1, SDK 37 / Android 17) |
-| `android/app/src/main/java/app/opencalc/calculator/` | `MainActivity`, `HapticEnginePlugin`, `AppUpdaterPlugin`, `SharePlugin`, `ChromePlugin`, `BackupPlugin`, `OpenCalcWidget*` / `Widget*` |
-| `site/` | Next.js 16 + TypeScript + Tailwind CSS static-export landing page (`src/app`, `src/components`, `src/content`, `src/lib`, `public/assets/feature-*.webp`) and the hosted web calculator (`public/web/index.html`); `vercel.json` rewrites `/web/index.html` |
-| `fastlane/` | Fastlane metadata tree (title, descriptions, changelogs for versionCodes 3–10, 1080 px phone screenshots) |
+| `android/app/src/main/java/app/opencalc/calculator/` | `MainActivity`, `HapticEnginePlugin`, `AppUpdaterPlugin`, `SharePlugin`, `ChromePlugin`, `BackupPlugin`, `OpenCalcWidget*` / `Widget*`, `ShortcutsPlugin` + `ShortcutAction`, `UpdateSecurity`; `res/xml/shortcuts.xml` static launcher shortcuts |
+| `site/` | Next.js 16 + TypeScript + Tailwind CSS static-export landing page (`src/app`, `src/components`, `src/content`, `src/lib`, `public/assets/feature-*.webp`) and the hosted web calculator PWA (`public/web/index.html`, `manifest.webmanifest`, `sw.js`, `icons/`, root `web-entry-sw.js`); `vercel.json` rewrites `/web/index.html` and sets SW/manifest headers |
+| `fastlane/` | Fastlane metadata tree (title, descriptions, changelogs for versionCodes 3–13, 1080 px phone screenshots) |
 | `scripts/bump-version.mjs` | Updates version fields consistently (incl. `mobile/src/shell/updates.ts` fallback), adds the next Fastlane changelog stub and prints the release checklist |
 | `assets/logo.svg` | App icon / splash source for `@capacitor/assets` |
 
@@ -71,12 +72,18 @@ Install on a connected device with `adb install -r android/app/build/outputs/apk
   calculator-global access (`typeof state !== "undefined"`, etc.) intact.
 - Minimum touch target: ~40 dp. Haptic feedback should stay on `pointerdown`.
 - Updater URLs must stay restricted to `https://github.com/Atik203/OpenCalc-Android/releases/download/`.
+  Never bypass the SHA-256 digest check or the signing-certificate preflight; debug/differently
+  signed builds must use the package-conflict migration flow (`saveApkToDownloads`), never the
+  in-place installer path.
+- Press animations are transform-only and must respect `prefers-reduced-motion`; shell text scaling
+  (`html[data-oc-text="large"]`) must never touch calculator key faces or legends.
 - Match the existing formatting: 2-space indent, double quotes in JS, 4-space indent in Java.
 
 ## Test checklist for UI / model changes
 
 Before opening a PR that touches `mobile/src/` or `mobile/styles/`, please run
-`npm run typecheck:shell && npm run test:shell` and verify **all 11 model × edition combinations** (fx-991EX Black/Blue/Pink, fx-991CW Black/Pink, fx-991ES PLUS
+`npm run typecheck:shell && npm run test:shell && npm run test:e2e` and verify
+**all 11 model × edition combinations** (fx-991EX Black/Blue/Pink, fx-991CW Black/Pink, fx-991ES PLUS
 Black/Blue/Pink/Classic, fx-100MS Black/Classic):
 
 1. No text-on-text or text-on-key collisions; legends centred on keys (CW labels aligned to the
@@ -96,8 +103,9 @@ Screenshots or a short screen recording in the PR are very helpful.
 - One logical change per PR; describe what you tested and on which device/emulator.
 - Update `CHANGELOG.md` under `Unreleased` for user-facing changes.
 - Link the related issue (`Fixes #123`).
-- PRs must pass the Android CI workflow (shell typecheck/tests + debug build + R8 release build) and,
-  when `site/` changes, the Site CI workflow (typecheck, lint, static export + asset checks).
+- PRs must pass the Android CI workflow (shell typecheck/tests + debug build + R8 release build), the
+  Playwright E2E workflow when `mobile/`, `site/`, `scripts/`, `e2e/` or test config changes, and the
+  Site CI workflow when `site/` changes (typecheck, lint, static export + asset checks).
 
 ## Release notes (maintainers)
 

@@ -72,6 +72,22 @@ export const features: Feature[] = [
   {
     icon: "back",
     title: "Modern Android details",
-    body: "Back gesture closes Settings, pop-ups and LCD dialogs step by step then minimizes the app. Adaptive + monochrome themed icon, dark splash screen, immersive mode, keep-screen-awake, local persistence for model, edition, per-model preferences and history — plus a two-tap data reset.",
+    body: "Back gesture closes Settings, pop-ups and LCD dialogs step by step then minimizes the app. Adaptive + monochrome themed icon, dark splash screen, immersive mode, keep-screen-awake, local persistence for model, edition, per-model preferences and history - plus a two-tap data reset.",
+  },
+  {
+    icon: "haptic",
+    title: "Tips, accessibility & bouncy motion",
+    body: "One-time Tips & gestures card (reopen from About), TalkBack labels and live-region result announcements, a Larger settings text option that scales the shell only, and springy press animations for keys and controls that respect Reduce motion. Calculator key faces stay authentic.",
+  },
+  {
+    icon: "download",
+    title: "Launcher shortcuts & safe updates",
+    body: "Long-press the OpenCalc icon for History, Quick switch and Check for updates. The updater checks the downloaded APK's signer before installing: a debug or differently signed build gets a clear Package conflict card that walks through backup, saving the verified APK to Downloads, uninstall, reinstall and restore. Release builds keep one-tap updates.",
+    gold: true,
+  },
+  {
+    icon: "shield",
+    title: "Installable offline web calculator",
+    body: "The hosted web edition at /web/index.html ships a web app manifest, icons and a service worker. Install it as a standalone window from a supported browser and keep using the calculator, history, themes and backup with no connection after the first load.",
   },
 ];

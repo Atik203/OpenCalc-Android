@@ -41,6 +41,9 @@ const featureJobs = [
   ["feat-widget.png", "feature-widget.webp"],
   ["feat-updates.png", "feature-updates.webp"],
   ["feat-whatsnew.png", "feature-whatsnew.webp"],
+  ["feat-tips-2.1.png", "feature-tips.webp"],
+  ["feat-shortcuts-2.2.png", "feature-shortcuts.webp"],
+  ["feat-pwa-2.3.png", "feature-pwa.webp"],
 ];
 for (const [src, out] of featureJobs) {
   const input = resolve(tmp, src);

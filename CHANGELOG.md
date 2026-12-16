@@ -6,6 +6,44 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-16
+
+### Added
+
+- **Installable offline web edition (PWA)** for the hosted web calculator at `/web/index.html`:
+  - `site/public/web/manifest.webmanifest`: name, short name "OpenCalc", `id`/`start_url`
+    `/web/index.html`, `scope` `/web/`, `display: "standalone"`, theme/background `#05070c`,
+    192/512 + maskable 512 + apple-touch icons, categories utilities/education.
+  - `site/public/web/sw.js`: versioned cache (`opencalc-web-v1`) precaching the web edition,
+    manifest and icons; `skipWaiting`/`clients.claim`; navigation requests network-first with cached
+    `/web/index.html` fallback (works offline with query strings); `/web/` assets cache-first;
+    cross-origin/GitHub API requests skipped. Companion `site/public/web-entry-sw.js` covers the bare
+    `/web` scope offline.
+  - Icons generated from `assets/logo.svg` (`icon-192.png`, `icon-512.png`,
+    `icon-maskable-512.png`, `apple-touch-icon.png`) via `scripts/site-assets.mjs`.
+  - `scripts/build-web.mjs` injects manifest/apple-touch links and a guarded service-worker
+    registration snippet into the hosted web edition only — the Android `www/` bundle stays free of
+    PWA tags.
+  - `site/vercel.json` keeps the `/web/index.html` rewrite and adds no-cache + `Service-Worker-Allowed:
+    /web/` headers for `/web/sw.js`, no-cache for `/web-entry-sw.js`, and manifest content-type/cache
+    headers.
+  - Web section on the landing page gained an "Installable · works offline" badge and offline note.
+- **Website feature tour extended to v2.3:** 3 new screenshot cards (v2.1 Tips & gestures real
+  screenshot, v2.2 launcher shortcuts illustration, v2.3 installable web app illustration;
+  `site/public/assets/feature-{tips,shortcuts,pwa}.webp`) and 3 new feature cards (16 total);
+  hero note and tour heading updated; `scripts/site-assets.mjs` regenerates the new WebPs;
+  Site CI checks all 15 feature/screenshot assets.
+- **Playwright PWA specs:** manifest/icons/headers files served, web edition tags present and
+  Android bundle PWA-free, service worker activates/caches, offline reload + offline settings/math
+  work, offline bare `/web` navigation via companion worker. **31 E2E tests total.**
+
+### Changed
+
+- Docs refreshed for 2.1–2.3 (README feature list, build/E2E steps, website/PWA section, CONTRIBUTING
+  layout & release notes, SECURITY signing-mismatch/updater notes, ROADMAP shipped rows, Fastlane
+  changelogs 11–13 and full description). `OpenCalc 991-EX.html` remains untouched.
+- Version bump **2.3.0** (versionCode 13). Android app behavior is unchanged from 2.2.0.
+
 ## [2.2.0] - 2026-12-16
 
 ### Added

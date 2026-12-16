@@ -21,7 +21,7 @@ export const hero = {
     "Android 8+ · Android 17 ready",
     "No ads, accounts or trackers",
     "100% offline · no Google services",
-    "All 7 feature releases shipped · v1.2 → v1.8",
+    "Feature releases v1.2 → v2.3 · installable offline web app",
   ],
   stats: [
     { value: "4", label: "Casio models" },

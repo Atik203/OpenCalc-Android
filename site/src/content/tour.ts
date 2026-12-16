@@ -1,9 +1,9 @@
 import type { TourCard } from "./types";
 
 export const tourSection = {
-  eyebrow: "Feature tour · v1.2.0 → v1.8.0",
-  title: "Seven releases. Every new screen, up close.",
-  lead: "Real screens from the latest app — from the searchable history browser and long-press sharing to OLED/Light themes, backup & restore, the home-screen widget and SHA-256 verified updates.",
+  eyebrow: "Feature tour · v1.2.0 → v2.3.0",
+  title: "Ten releases. Every new screen, up close.",
+  lead: "Real screens from the latest app — from the searchable history browser and long-press sharing to OLED/Light themes, the home-screen widget, verified updates, tips & bouncy motion, launcher shortcuts and the installable offline web app.",
   hint: "Scroll or swipe to explore",
   railLabel: "Feature tour screenshots",
 } as const;
@@ -82,5 +82,34 @@ export const tourCards: TourCard[] = [
     image: "/assets/feature-whatsnew.webp",
     alt: "OpenCalc What's new view rendering OpenCalc 1.8.0 release notes with headings, bullets and a quote",
     openLabel: "Open full What's New release notes screenshot",
+  },
+  {
+    version: "v2.1.0 · Tips & motion",
+    title: "Tips, gestures & bouncy keys",
+    body: "A one-time Tips & gestures card teaches tap CASI⚙ for Settings, long-press CASI⚙ for Quick switch and long-press the LCD to copy or share — reopen it from About anytime. Keys and shell controls get subtle spring press feedback, TalkBack labels and live regions announce results, and Larger settings text scales the shell without touching key faces.",
+    where: "First launch · Settings → About → Tips & gestures",
+    image: "/assets/feature-tips.webp",
+    alt: "OpenCalc Tips & gestures dialog explaining tap CASI gear, long-press CASI gear and long-press LCD shortcuts",
+    openLabel: "Open full Tips & gestures screenshot",
+    gold: true,
+  },
+  {
+    version: "v2.2.0 · Shortcuts & safe updates",
+    title: "Launcher shortcuts & package-conflict guidance",
+    body: "Long-press the OpenCalc icon for History, Quick switch and Check for updates. If your installed build is signed with a different key (like a debug build), Android can't update it in place — the updater now detects this, explains the package conflict and guides you through backing up, saving the verified APK to Downloads, uninstalling, reinstalling and restoring. Release builds keep one-tap updates.",
+    where: "Long-press launcher icon · Settings → Updates",
+    image: "/assets/feature-shortcuts.webp",
+    alt: "Illustrative launcher shortcut menu for OpenCalc showing History, Quick switch and Check for updates",
+    openLabel: "Open full launcher shortcuts illustration",
+  },
+  {
+    version: "v2.3.0 · Installable web app",
+    title: "Install the web calculator, use it offline",
+    body: "The hosted web edition now ships a web app manifest, icons and a service worker. Install it from a supported browser as a standalone OpenCalc window and keep calculating, searching history and switching themes with no connection after the first load — the APK and Android shell are untouched.",
+    where: "opencalc-android.vercel.app/web/index.html",
+    image: "/assets/feature-pwa.webp",
+    alt: "Illustrative OpenCalc installable web app prompt with Install app button and offline-ready note",
+    openLabel: "Open full installable web app illustration",
+    gold: true,
   },
 ];

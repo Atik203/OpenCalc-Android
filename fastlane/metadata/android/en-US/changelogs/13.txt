@@ -1,0 +1,6 @@
+OpenCalc 2.3.0 (versionCode 13)
+
+- Hosted web calculator (opencalc-android.vercel.app/web/index.html) is now an installable offline web app: web app manifest, icons and a service worker. Install it as a standalone window from supported browsers and keep calculating offline after the first load.
+- Website feature tour now covers every release through v2.3 with new screenshot cards (Tips & gestures, launcher shortcuts, installable web app) and 16 feature cards.
+- Android app: same features as 2.2.0 (launcher shortcuts, package-conflict migration guidance, performance and error-handling improvements); no Android UI changes in this release.
+- Under the hood: PWA offline checks added to the Playwright E2E suite (31 tests).

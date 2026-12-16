@@ -1,4 +1,4 @@
-OpenCalc 991-EX is a fast, fully offline scientific calculator for Android, built from the open-source OpenCalc web calculator and wrapped in a native shell with real haptics, in-app settings and a calculator that fills the screen.
+OpenCalc 991-EX is a fast, fully offline scientific calculator for Android wrapped in a native shell with real haptics, in-app settings and a full-screen calculator.
 
 FOUR CALCULATOR MODELS, ELEVEN FINISHES
 Choose between CASIO-style fx-991EX, fx-991CW, fx-991ES PLUS and fx-100MS layouts across 11 colour and edition combinations - from Classic Black & White and Pastel Slate Blue to Obsidian & Gold and Classic Silver. Every key, LCD glass and SHIFT/ALPHA legend is sized per model so labels stay crisp and never overlap.
@@ -7,25 +7,25 @@ NATIVE HAPTICS
 A custom Android haptic engine plays amplitude-scaled waveform pulses tuned for calculator keys. Regular keys click, ON/AC feel heavier, SHIFT/ALPHA and arrows tick, confirming a result uses Android's CONFIRM feedback and errors use REJECT. Choose from five strength levels, turn haptics off, or keep keyboard haptics for physical and Bluetooth keyboards.
 
 SETTINGS INSIDE THE WORDMARK
-The final "O" of the CASIO wordmark is a solid settings cog that inherits each model's brand colour and finish. Tap it for themes (Midnight, OLED Black, Light), keep screen awake, immersive mode, haptics, sound, per-model memory, JSON backup/restore and data reset. Long-press it for a quick model/edition switcher.
+The final "O" of the CASIO wordmark is a solid settings cog that inherits each model's brand colour and finish. Tap it for themes (Midnight, OLED Black, Light), keep screen awake, immersive mode, haptics, sound, per-model memory, JSON backup/restore and data reset. Long-press it for a quick model/edition switcher. Includes a one-time Tips & gestures card, larger shell text, TalkBack labels and springy key animations.
 
 SHARE ANY RESULT
 Long-press the LCD for Copy result, Copy expression and Share result - exact on-screen values including fractions, complex numbers and base-N results - shared as plain text. History rows can also be shared.
 
 HOME-SCREEN WIDGET AND THEMED ICON
-Add the 4x2 resizable calculator widget (down to 3x2) for chained arithmetic, percent and sign without opening the app; it follows the app themes and remembers its state. Android 13+ monochrome launcher icons are supported.
+Add the 4x2 resizable calculator widget (down to 3x2) for chained arithmetic, percent and sign without opening the app; it follows the app themes and remembers its state. Android 13+ monochrome launcher icons are supported. Long-press the app icon for History, Quick switch and Check for updates shortcuts.
 
 HISTORY BROWSER
 Open Settings > Storage > Browse to see recent calculations newest first. Search expressions and results live, tap an entry to replay it exactly like the built-in history recall, insert a result as Ans, copy a result, delete entries or clear everything with a two-tap confirmation. The system keyboard appears only while the history search field is focused.
 
 BUILT-IN GITHUB UPDATES
-Settings > Updates shows the installed version and build, checks GitHub Releases for a newer release (once a day automatically when enabled, or manually at any time), shows what's new in a readable release-notes view, and lets you skip a version or be reminded later. When you choose to install, the APK is downloaded over HTTPS from the project's GitHub Releases and its SHA-256 digest is verified before Android's package installer opens. You can also install and update through Obtainium using the GitHub Releases repository.
+Settings > Updates shows the installed version and build, checks GitHub Releases for a newer release (once a day automatically when enabled, or manually at any time), shows what's new in a readable release-notes view, and lets you skip a version or be reminded later. When you choose to install, the APK is downloaded over HTTPS from the project's GitHub Releases and its SHA-256 digest is verified before Android's package installer opens. If your installed build uses a different signing key (e.g. a debug build), the updater detects the package conflict and guides you through saving the verified APK, reinstalling and restoring your data. Obtainium is supported.
 
 PRIVACY AND OFFLINE BY DESIGN
 The calculator, math engine, fonts and QR support are bundled in the app. No ads, no accounts, no analytics and no Google Play Services are required, so OpenCalc works offline and on devices without Google services.
 
 OPEN SOURCE AND CREDITS
-The native Android shell, plugins, scripts and website are open source under the MIT License. The original OpenCalc web design and single-file calculator implementation are by Azizul Haque Nafis:
+The Android shell, plugins, scripts and website are MIT-licensed open source. The original OpenCalc web design and single-file calculator implementation are by Azizul Haque Nafis:
 https://github.com/azizulhaquenafis
 https://nafis.is-a.dev/projects/opencalc/
 

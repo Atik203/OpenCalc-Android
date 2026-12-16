@@ -67,7 +67,7 @@ jobs:
           grep -q 'data-apk-size' out/index.html
           grep -q 'oc-settings-btn' out/web/index.html
           grep -q '__OC_APP_VERSION__' out/web/index.html
-          for img in shot-ex shot-cw shot-es shot-ms feature-history feature-share feature-themes feature-quick feature-backup feature-widget feature-updates feature-whatsnew; do
+          for img in shot-ex shot-cw shot-es shot-ms feature-history feature-share feature-themes feature-quick feature-backup feature-widget feature-updates feature-whatsnew feature-tips feature-shortcuts feature-pwa; do
             test -f "out/assets/${img}.webp"
           done
           test -f out/assets/favicon.png

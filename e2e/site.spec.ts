@@ -102,7 +102,7 @@ test.describe("landing page and hosted web calculator", () => {
     await expect(nav).toBeHidden();
   });
 
-  test("feature tour has 8 cards with loaded images in a scrollable rail and 13 feature cards", async ({
+  test("feature tour has 11 cards with loaded images in a scrollable rail and 16 feature cards", async ({
     page,
   }) => {
     await mockReleaseApi(page, RELEASE_SUCCESS);
@@ -110,14 +110,14 @@ test.describe("landing page and hosted web calculator", () => {
     await page.goto("/");
 
     await page.locator("#features").scrollIntoViewIfNeeded();
-    await expect(page.locator("#features article")).toHaveCount(13);
+    await expect(page.locator("#features article")).toHaveCount(16);
 
     const tour = page.locator("#tour");
     await tour.scrollIntoViewIfNeeded();
     const cards = tour.locator('[role="listitem"]');
-    await expect(cards).toHaveCount(8);
+    await expect(cards).toHaveCount(11);
     const images = tour.locator("img");
-    await expect(images).toHaveCount(8);
+    await expect(images).toHaveCount(11);
 
     const rails = await tour.locator(".tour-rail").evaluate((rail) => ({
       overflow: rail.scrollWidth > rail.clientWidth,
@@ -134,7 +134,7 @@ test.describe("landing page and hosted web calculator", () => {
     await expect.poll(() => rail.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
 
     // Every lazy image loads once its card is brought into view.
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 11; i++) {
       const img = images.nth(i);
       expect(await img.getAttribute("src")).toMatch(/^\/assets\/feature-[\w-]+\.webp$/);
       await cards.nth(i).scrollIntoViewIfNeeded();

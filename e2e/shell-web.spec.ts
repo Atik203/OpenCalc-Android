@@ -831,10 +831,18 @@ test.describe("web shell (/web/index.html)", () => {
     const duringBox7 = (await key7.boundingBox())!;
     expect(duringBox7.width).toBeLessThan(beforeBox7.width * 0.99);
 
+    // Record animationstart events on the key so the short release animation
+    // cannot be missed under CI load between two round-trips.
+    await key7.evaluate((el) => {
+      (window as any).__ocAnim = [];
+      el.addEventListener("animationstart", (event) => {
+        (window as any).__ocAnim.push((event as AnimationEvent).animationName);
+      });
+    });
     await page.mouse.up();
-    await expect(key7).not.toHaveClass(/oc-key-press/);
-    await expect(key7).toHaveClass(/oc-key-release/);
-    expect(await key7.evaluate((el) => getComputedStyle(el).animationName)).toBe("oc-key-bounce-release");
+    await expect
+      .poll(() => page.evaluate(() => ((window as any).__ocAnim as string[]).slice()))
+      .toContain("oc-key-bounce-release");
     expect(await layout(key7)).toEqual(beforeLayout7);
     // Normal click still reached the calculator.
     await expect(page.locator("#expression")).toHaveValue("7");
