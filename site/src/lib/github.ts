@@ -6,7 +6,7 @@ export const RELEASES_LATEST_URL = `https://github.com/${REPO}/releases/latest`;
 export const FALLBACK_APK = RELEASES_LATEST_URL;
 export const LATEST_RELEASE_API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
 
-export const INITIAL_VERSION = "v1.8.0";
+export const INITIAL_VERSION = "v2.0.0";
 export const INITIAL_HERO_APK_SIZE = "· 1.97 MB";
 export const INITIAL_INSTALL_APK_SIZE = "≈ 2 MB";
 

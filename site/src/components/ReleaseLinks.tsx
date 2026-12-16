@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useRelease } from "./ReleaseProvider";
 
-/** Version label; initial static markup is v1.8.0 until the release fetch resolves. */
+/** Version label; initial static markup is v2.0.0 until the release fetch resolves. */
 export function LatestVersion() {
   const { version } = useRelease();
   return <span data-latest-version>{version}</span>;

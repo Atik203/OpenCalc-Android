@@ -4,8 +4,8 @@
 
 | Version | Supported |
 | --- | --- |
-| 1.1.x | ✅ current release |
-| < 1.1.0 | ❌ please update |
+| 2.0.x | ✅ current release |
+| < 2.0.0 | ❌ please update |
 
 ## Reporting a vulnerability
 

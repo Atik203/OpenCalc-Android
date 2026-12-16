@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "OpenCalc for Android — native offline scientific calculator",
     description:
-      "Native haptics, history browser, themes, share, backup, home-screen widget and verified updates — 4 Casio models, 11 finishes, fully offline. Download the v1.8.0 APK or try the updated web calculator.",
+      "Native haptics, history browser, themes, share, backup, home-screen widget and verified updates - 4 Casio models, 11 finishes, fully offline. Download the latest APK or try the updated web calculator.",
     type: "website",
     url: SITE_URL,
     siteName: "OpenCalc for Android",

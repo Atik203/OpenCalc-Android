@@ -11,15 +11,17 @@ follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 | Path | What it is |
 | --- | --- |
 | `OpenCalc 991-EX.html` | Original single-file web app by Azizul Haque Nafis (source of truth, kept unmodified) |
-| `mobile/native.css` | Shared shell styles: layout, CASI⚙ wordmark gear, typography & per-model sizing, themes, settings/history/quick-sheet/result-bar chrome |
-| `mobile/native.js` | Shared shell: raw Capacitor bridge + web-mode fallbacks (settings, history, share/copy, themes, quick switch, per-model memory, backup/restore, updater UI, back handling) |
-| `scripts/build-web.mjs` | Builds `www/` (hashed `native.css` / `native.js` hooks) and the standalone hosted `site/web/index.html` with inline shell assets |
-| `scripts/site-assets.mjs` | Generates optimized website screenshots/icons and Fastlane phone screenshots (`sharp`); does not overwrite `site/web` |
+| `mobile/src/` | Shared shell TypeScript source: `lib/` (pure settings/updater/backup/format logic), `shell/` (bridge, store, theme, haptics, updates, backup I/O, model prefs, navigation), `ui/` (DOM, gear/chrome, settings sheet, history, result bar, What's new, quick sheet), `index.ts` boot |
+| `mobile/styles/` | Split shell stylesheets (`01-base.css` … `09-updates.css`), concatenated in order to `native.css` (layout, CASI⚙ wordmark gear, typography & per-model sizing, themes, sheet chrome) |
+| `mobile/tests/` | Vitest unit tests for settings sanitization, updater helpers, backup validation/merge and formatting |
+| `scripts/build-shell.mjs` | esbuild bundles `mobile/src/index.ts` → `mobile/dist/native.js` (classic IIFE) and concatenates `mobile/styles/` → `mobile/dist/native.css` |
+| `scripts/build-web.mjs` | Builds `www/` (hashed `native.css` / `native.js` hooks) and the standalone hosted `site/public/web/index.html` with inline shell assets |
+| `scripts/site-assets.mjs` | Generates optimized website screenshots/icons (`site/public/assets`) and Fastlane phone screenshots (`sharp`); does not overwrite the web edition |
 | `android/` | Native Android project (Gradle 9.8.2, AGP 9.4.1, SDK 37 / Android 17) |
 | `android/app/src/main/java/app/opencalc/calculator/` | `MainActivity`, `HapticEnginePlugin`, `AppUpdaterPlugin`, `SharePlugin`, `ChromePlugin`, `BackupPlugin`, `OpenCalcWidget*` / `Widget*` |
-| `site/` | Vercel landing page + feature tour (`site/index.html`, `site/assets/feature-*.webp`) and the updated hosted web calculator (`site/web/index.html`) |
-| `fastlane/` | Fastlane metadata tree (title, descriptions, changelogs for versionCodes 3–9, 1080 px phone screenshots) |
-| `scripts/bump-version.mjs` | Updates version fields consistently, adds the next Fastlane changelog stub and prints the release checklist |
+| `site/` | Next.js 16 + TypeScript + Tailwind CSS static-export landing page (`src/app`, `src/components`, `src/content`, `src/lib`, `public/assets/feature-*.webp`) and the hosted web calculator (`public/web/index.html`); `vercel.json` rewrites `/web/index.html` |
+| `fastlane/` | Fastlane metadata tree (title, descriptions, changelogs for versionCodes 3–10, 1080 px phone screenshots) |
+| `scripts/bump-version.mjs` | Updates version fields consistently (incl. `mobile/src/shell/updates.ts` fallback), adds the next Fastlane changelog stub and prints the release checklist |
 | `assets/logo.svg` | App icon / splash source for `@capacitor/assets` |
 
 ## Development setup
@@ -29,17 +31,22 @@ Requirements: Node.js 24+, JDK 21, Android SDK with `platforms/android-37.0` and
 
 ```powershell
 npm install
-npm run build:web        # OpenCalc 991-EX.html + mobile/* -> www/ and standalone site/web/index.html
+npm run typecheck:shell  # TypeScript check of mobile/src
+npm run test:shell       # Vitest unit tests
+npm run build:web        # build:shell + OpenCalc 991-EX.html -> www/ and site/public/web/index.html
 npx cap sync android
 cd android
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'
 .\gradlew.bat assembleDebug
 ```
 
+Website only: `cd site && npm install && npm run dev` (or `npm run build` for the static export in
+`site/out/`; it first runs `../scripts/build-web.mjs` to refresh the hosted web edition).
+
 Install on a connected device with `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`.
 
-> Do not commit `android/keystore.properties`, `*.jks`, `android/local.properties`, `www/`, `dist/`
-> or `node_modules/` — they are git-ignored.
+> Do not commit `android/keystore.properties`, `*.jks`, `android/local.properties`, `www/`, `dist/`,
+> `mobile/dist/`, `site/out/`, `site/.next/` or `node_modules/` — they are git-ignored.
 
 ## Where should my change go?
 
@@ -52,20 +59,23 @@ Install on a connected device with `adb install -r android/app/build/outputs/apk
 
 ## Coding guidelines
 
-- Keep the web app untouched; put overrides in `mobile/native.css` / `mobile/native.js`.
+- Keep the web app untouched; put overrides in `mobile/src/` (TypeScript modules) and
+  `mobile/styles/` (split CSS). **Never edit `OpenCalc 991-EX.html`.**
 - The calculator scales every element in container-query units (`cqw`). Add sizes in `cqw`, never
   fixed `px`, so phones, tablets and landscape stay proportional.
 - Never hard-code credentials, signing material or private URLs.
-- Native JS calls go through `callNative` / `nativeCall` (raw Capacitor bridge) — there is no
-  bundler. Guard everything so the page stays a no-op in a normal browser.
+- Native JS calls go through `callNative` / `nativeCall` (raw Capacitor bridge). esbuild only
+  bundles `mobile/src/` at build time into a classic IIFE — no runtime framework or bundler in the
+  WebView. Guard everything so the page stays a no-op in a normal browser, and keep the guarded
+  calculator-global access (`typeof state !== "undefined"`, etc.) intact.
 - Minimum touch target: ~40 dp. Haptic feedback should stay on `pointerdown`.
 - Updater URLs must stay restricted to `https://github.com/Atik203/OpenCalc-Android/releases/download/`.
 - Match the existing formatting: 2-space indent, double quotes in JS, 4-space indent in Java.
 
 ## Test checklist for UI / model changes
 
-Before opening a PR that touches `mobile/native.css` or `native.js`, please verify **all 11 model ×
-edition combinations** (fx-991EX Black/Blue/Pink, fx-991CW Black/Pink, fx-991ES PLUS
+Before opening a PR that touches `mobile/src/` or `mobile/styles/`, please run
+`npm run typecheck:shell && npm run test:shell` and verify **all 11 model × edition combinations** (fx-991EX Black/Blue/Pink, fx-991CW Black/Pink, fx-991ES PLUS
 Black/Blue/Pink/Classic, fx-100MS Black/Classic):
 
 1. No text-on-text or text-on-key collisions; legends centred on keys (CW labels aligned to the
@@ -85,7 +95,8 @@ Screenshots or a short screen recording in the PR are very helpful.
 - One logical change per PR; describe what you tested and on which device/emulator.
 - Update `CHANGELOG.md` under `Unreleased` for user-facing changes.
 - Link the related issue (`Fixes #123`).
-- PRs must pass the Android CI workflow (debug build + R8 release build).
+- PRs must pass the Android CI workflow (shell typecheck/tests + debug build + R8 release build) and,
+  when `site/` changes, the Site CI workflow (typecheck, lint, static export + asset checks).
 
 ## Release notes (maintainers)
 

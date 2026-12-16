@@ -18,12 +18,14 @@ shell without changing behavior. Full per-release details live in [CHANGELOG.md]
 | **v1.9.0** | — | Website rebuilt on Next.js + TypeScript + Tailwind; hosted `/web/index.html` preserved (no app version bump) |
 | **v2.0.0** | 10 | App shell modularized: TypeScript modules + esbuild + split CSS + Vitest; behavior-preserving |
 
-## Current cycle
+## Recently shipped
 
-- **1.9.0 — website:** self-contained Next.js static export under `site/`, typed content/components,
-  same design and copy, Vercel Root Directory `site`.
-- **2.0.0 — app shell:** `mobile/src/` TypeScript modules and `mobile/styles/` CSS parts bundled into
-  the same `native.js` / `native.css`; `OpenCalc 991-EX.html` stays untouched.
+- **1.9.0 — website:** self-contained Next.js + TypeScript + Tailwind static export under `site/`,
+  typed content/components, same design and copy, hosted `/web/index.html` preserved via
+  `site/public/web/index.html` + `vercel.json` rewrite.
+- **2.0.0 — app shell:** `mobile/src/` TypeScript modules and `mobile/styles/` CSS parts bundled by
+  esbuild into the same `native.js` / byte-identical `native.css`; 39 Vitest tests in Android CI;
+  `OpenCalc 991-EX.html` stays untouched.
 - Design and plans: `docs/superpowers/specs/2026-12-16-v1.9.0-site-nextjs-v2.0.0-app-modules-design.md`.
 
 ## Release rules

@@ -13,9 +13,9 @@ others — full credit and thanks to everyone below.
 
 All credit for the web calculator design, Casio-style rendering, math engine integration and web UI
 concept belongs to him. The MIT license in this repository covers the native Android additions and
-the shared shell overlays (`mobile/native.css`, `mobile/native.js`) made on top of that file — and
-used by the hosted web edition — not the original web app itself. `OpenCalc 991-EX.html` itself is
-kept unmodified.
+the shared shell (`mobile/src/`, `mobile/styles/`, bundled into `native.css` / `native.js`) made on
+top of that file - and used by the hosted web edition - not the original web app itself.
+`OpenCalc 991-EX.html` itself is kept unmodified.
 
 ## Product design & reference
 
@@ -49,3 +49,12 @@ See the `#third-party-notices` block in `OpenCalc 991-EX.html` for full license 
 | Capacitor (core / CLI / Android / App / Splash Screen) | MIT |
 | AndroidX (AppCompat, Core, Core-Splashscreen, FileProvider) | Apache-2.0 |
 | Java / OpenJDK (build toolchain) | GPLv2 with Classpath Exception |
+| esbuild, TypeScript, Vitest (build/test tooling, dev-only) | MIT / Apache-2.0 / MIT |
+
+## Website
+
+| Component | License |
+| --- | --- |
+| Next.js (static export) | MIT |
+| React / React DOM | MIT |
+| Tailwind CSS | MIT |

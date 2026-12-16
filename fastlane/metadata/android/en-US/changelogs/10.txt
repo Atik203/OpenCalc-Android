@@ -1,0 +1,5 @@
+OpenCalc 2.0.0 (versionCode 10)
+
+- Under the hood: the shared app shell is now split into typed TypeScript modules with esbuild bundling and 39 unit tests. No UI or behavior changes, same settings, history, themes, backup/restore, share, widget and verified updates.
+- Website rebuilt on Next.js + TypeScript + Tailwind CSS with the same design, faster static export and the updated web calculator at /web/index.html.
+- OpenCalc 991-EX.html remains untouched; 100% offline, no trackers, no Google services.

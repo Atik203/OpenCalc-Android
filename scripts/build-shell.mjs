@@ -40,7 +40,7 @@ const BANNER = `/*!
  *  - Android back gesture/button: closes sheet/overlays/menus/dialogs, then minimizes.
  *  - Touch polish (long-press menu suppressed on controls).
  *
- * The same shell also powers the hosted web edition (site/web/index.html).
+ * The same shell also powers the hosted web edition (site/public/web/index.html).
  * When window.Capacitor is absent it runs in web mode: settings, themes,
  * history browser, quick switcher, per-model memory, share/copy and
  * backup/restore work with browser APIs (navigator.share / clipboard /

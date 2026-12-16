@@ -6,35 +6,77 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-### Added
-
-- **Website feature tour with real screenshots** (`site/index.html`, `site/assets/feature-*.webp`):
-  eight scroll-snap cards with real 520×1156 WebP screenshots covering every release — History
-  Browser (v1.2), Share & Copy Result (v1.3), Midnight/OLED Black/Light themes + Keep awake (v1.4),
-  Quick switch mini-sheet (v1.5), Backup/Restore + per-model storage (v1.6), home-screen widget +
-  themed icon illustration (v1.7), SHA-256 verified updates and What's new/skip controls (v1.8).
-- Refreshed hero copy/meta description, feature cards, "What's new" nav link and updated web-app
-  section on the landing page.
-- **Updated hosted web calculator** at `site/web/index.html`: no longer a copy of the original web
-  app — it is compiled by `npm run build:web` from `OpenCalc 991-EX.html` + `mobile/native.css` +
-  `mobile/native.js` into one standalone HTML file, so the hosted page runs our updated full-screen
-  shell with CASI⚙ settings, history browser, share/copy, themes, quick switch, per-model memory
-  and JSON backup/restore.
+## [2.0.0] - 2026-12-16
 
 ### Changed
 
-- `mobile/native.js` now runs in **web mode** when the Capacitor bridge is absent (the Android path
-  is unchanged): `navigator.share` with clipboard fallback, Blob download + file-input backup
-  restore, Screen Wake Lock for Keep awake, `navigator.vibrate` best-effort haptics, GitHub release
-  page link instead of the native installer, and no-op native-only plugins.
-- `scripts/build-web.mjs` emits both `www/` and the inline `site/web/index.html`; original
-  `OpenCalc 991-EX.html` stays untouched. `scripts/site-assets.mjs` no longer overwrites
-  `site/web/index.html` with the old single-file copy; `sharp` is declared as a dev dependency.
+- **App shell modularized (behavior-preserving, no user-facing changes):**
+  - `mobile/native.js` split into typed TypeScript modules under `mobile/src/`: `lib/` (constants,
+    guards, settings sanitization, updater helpers, backup validation/merge, formatting), `shell/`
+    (Capacitor bridge, settings store, theme/system bars/wake lock, calculator access, haptics,
+    updater flow, backup I/O, per-model memory, navigation), `ui/` (DOM/toast/copy, brand gear/chrome,
+    settings sheet, history, result bar, What's new, quick sheet) and `index.ts` boot wiring.
+  - `mobile/native.css` split into ordered section files under `mobile/styles/` (`01-base.css` …
+    `09-updates.css`) concatenated in the original cascade order.
+  - `scripts/build-shell.mjs` bundles `mobile/src/index.ts` with esbuild into the same classic IIFE
+    `mobile/dist/native.js` and emits a byte-identical `mobile/dist/native.css`; `npm run build:web`
+    runs the shell build first, then assembles `www/` and `site/public/web/index.html`.
+  - `scripts/bump-version.mjs` now updates the `appInfo` version fallback in
+    `mobile/src/shell/updates.ts`.
+  - Added 39 Vitest unit tests (`mobile/tests/`, `npm run test:shell`) and `npm run typecheck:shell`;
+    Android CI runs both before building APKs.
+  - Parity verified: identical DOM/state snapshots for settings, history, result bar and quick
+    sheet, identical native-plugin call sequence in mocked Capacitor mode, all original string
+    literals retained, zero page errors in web-mode + native-mock Playwright regressions.
+- **Website rebuilt on Next.js 16 + TypeScript + Tailwind CSS 4 (1.9.0):**
+  - `site/index.html` replaced by a self-contained Next.js App Router app (`site/src/app`,
+    `site/src/components`, typed `site/src/content`, `site/src/lib/github.ts`) statically exported to
+    `site/out/` (`output: "export"`), visually identical to the previous page (zero significant
+    pixel differences at desktop and mobile).
+  - Metadata API (title, description, Open Graph, icons, theme color), `sitemap.xml`, `robots.txt`.
+  - Assets moved to `site/public/assets/`; hosted web calculator generated at
+    `site/public/web/index.html`; `site/vercel.json` rewrites `/web/index.html` to the exported
+    `/web` page. Vercel keeps Root Directory `site` with Framework Preset **Next.js**.
+  - New Site CI workflow `.github/workflows/site-ci.yml` (typecheck, lint, static export + asset
+    checks).
+- **Hosted web edition runs the updated shell** at `/web/index.html`: compiled by
+  `npm run build:web` from `OpenCalc 991-EX.html` + shell into one standalone HTML file, so the
+  hosted page has CASI⚙ settings, history browser, share/copy, Midnight/OLED/Light themes, quick
+  switch, per-model memory and JSON backup/restore. Web-mode fallbacks cover `navigator.share` →
+  clipboard, Blob download + file-input restore, Screen Wake Lock, `navigator.vibrate` and GitHub
+  release links; native-only plugins degrade gracefully.
+- Docs refreshed (README, CONTRIBUTING, SECURITY, NOTICE, ROADMAP, PR template); ROADMAP shortened
+  and updated with the 2.1–2.3 plan. `OpenCalc 991-EX.html` remains untouched.
+- Version bump: **2.0.0** (versionCode 10). 1.9.0 was the website-only release (app stayed 1.8.0).
+
+## [1.9.0] - 2026-12-16
+
+### Added
+
+- **Website feature tour with real screenshots** (`site/public/assets/feature-*.webp`): eight
+  scroll-snap cards with real 520×1156 WebP screenshots covering v1.2–v1.8 — History Browser
+  (v1.2), Share & Copy Result (v1.3), Midnight/OLED Black/Light themes + Keep awake (v1.4), Quick
+  switch mini-sheet (v1.5), Backup/Restore + per-model storage (v1.6), home-screen widget + themed
+  icon illustration (v1.7), SHA-256 verified updates and What's new/skip controls (v1.8).
+- Refreshed hero copy/meta description, 13 feature cards, "What's new" nav link, Obtainium pill and
+  updated web-app section on the landing page.
+- **Updated hosted web calculator** at `site/public/web/index.html` (canonical URL
+  `/web/index.html`): compiled by `npm run build:web` from `OpenCalc 991-EX.html` + the shared shell
+  into one standalone HTML file.
+
+### Changed
+
+- `mobile/native.js` runs in **web mode** when the Capacitor bridge is absent (Android path
+  unchanged): `navigator.share` with clipboard fallback, Blob download + file-input backup restore,
+  Screen Wake Lock for Keep awake, `navigator.vibrate` best-effort haptics, GitHub release page
+  link instead of the native installer, and no-op native-only plugins.
+- `scripts/build-web.mjs` emits both `www/` and the inline `site/public/web/index.html`;
+  `scripts/site-assets.mjs` writes assets to `site/public/assets/` and no longer overwrites the web
+  edition; `sharp` is declared as a dev dependency.
 - README, CONTRIBUTING, SECURITY, ROADMAP and NOTICE updated for v1.2–v1.8 features, verified
   updates, web-mode shell, feature screenshots and the updated hosted web edition.
 
-The v1.2.0 – v1.8.0 roadmap is complete; see the backlog in [ROADMAP.md](ROADMAP.md) (localization /
-haptic pattern presets, iOS, etc.). No app version bump is needed for these website/docs changes.
+Website-only release — the app version remained **1.8.0** (versionCode 9) until 2.0.0.
 
 ## [1.8.0] - 2026-12-16
 
