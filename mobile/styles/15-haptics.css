@@ -28,6 +28,6 @@
   color: var(--oc-warn-text, #f0dfa4);
 }
 
-html[data-oc-perf="lite"] .oc-btn-warn {
+html[data-oc-static="true"] .oc-btn-warn {
   border-radius: 12px;
 }

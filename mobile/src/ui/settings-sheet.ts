@@ -214,10 +214,16 @@ function buildSystemHapticsWarning(): HTMLElement | null {
   return row;
 }
 
+function effectiveTierLabel(tier: string): string {
+  if (tier === "lite") return "Lite";
+  if (tier === "balanced") return "Balanced";
+  return "High";
+}
+
 function buildPerformanceRow(): HTMLElement {
   const row = el("div", "oc-row oc-row-col");
   const head = el("div", "oc-row-head");
-  const effective = effectivePerformanceTier() === "lite" ? "Lite" : "Full";
+  const effective = effectiveTierLabel(effectivePerformanceTier());
   const valueText =
     settings.performanceMode === "auto"
       ? "Auto (" + effective + ")"
@@ -244,7 +250,7 @@ function buildPerformanceRow(): HTMLElement {
     el(
       "span",
       "oc-row-desc oc-perf-desc",
-      "Auto reduces blur, shadows and animations on slower phones."
+      "Auto picks Lite, Balanced or High from your phone's RAM, CPU, GPU and WebView. Lite is the fastest; High keeps full effects."
     )
   );
   return row;

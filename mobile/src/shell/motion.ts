@@ -2,9 +2,10 @@
 // Delegates pointer + keyboard events on #keypad button[data-key] and plays
 // transform-only Web Animations API animations. WAAPI avoids the forced
 // synchronous layout (offsetWidth) the old CSS-class restart needed, and is
-// skipped entirely in Lite mode / prefers-reduced-motion.
+// skipped entirely in Balanced/Lite static-chassis modes (the key faces are
+// part of the baked bitmap) and for prefers-reduced-motion.
 
-import { isLiteMode } from "./performance";
+import { isStaticChassis } from "./performance";
 
 const PRESS_MS = 85;
 const RELEASE_MS = 210;
@@ -24,7 +25,7 @@ export function prefersReducedMotion(): boolean {
 }
 
 function animationsDisabled(): boolean {
-  return isLiteMode() || prefersReducedMotion();
+  return isStaticChassis() || prefersReducedMotion();
 }
 
 function keyFromEvent(target: EventTarget | null): HTMLElement | null {

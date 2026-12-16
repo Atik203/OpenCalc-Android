@@ -19,7 +19,16 @@ const siteWebDir = resolve(root, "site", "public", "web");
 mkdirSync(outDir, { recursive: true });
 mkdirSync(siteWebDir, { recursive: true });
 
-const cssSource = readFileSync(resolve(mobileDir, "dist", "native.css"), "utf8");
+const cssSourceRaw = readFileSync(resolve(mobileDir, "dist", "native.css"), "utf8");
+// v2.6.0: minify the shell stylesheet for both Android (external native.css)
+// and the hosted PWA (inlined) to cut parse/transfer cost on low-end WebViews.
+const cssMin = await transform(cssSourceRaw, {
+  loader: "css",
+  minify: true,
+  legalComments: "none",
+  charset: "utf8",
+});
+const cssSource = cssMin.code.trim();
 const js = readFileSync(resolve(mobileDir, "dist", "native.js"));
 const shortHash = (buf) => createHash("sha1").update(buf).digest("hex").slice(0, 8);
 if (!cssSource.includes("__OC_LITE_BASE__")) {

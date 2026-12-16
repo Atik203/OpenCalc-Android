@@ -1,12 +1,13 @@
 # Roadmap — OpenCalc for Android
 
 OpenCalc ships through GitHub Releases and the in-app updater (no Play Store). Releases v1.2.0 →
-v2.5.0 are delivered: the original roadmap cycle, the Next.js website rebuild (1.9.0), the modular
+v2.6.0 are delivered: the original roadmap cycle, the Next.js website rebuild (1.9.0), the modular
 TypeScript app shell (2.0.0), polish/motion + Playwright E2E (2.1.0), launcher shortcuts +
 optimization + signing-mismatch migration (2.2.0), the installable offline web app (2.3.0),
 universal cross-OEM/CN-ROM haptics + device-tier performance scaling (2.4.0), Lite Flat
-GPU-flattened rendering + system Touch-feedback guidance (2.4.1), and Ultra-Lite static chassis
-bitmap + minified generated startup payload (2.5.0).
+GPU-flattened rendering + system Touch-feedback guidance (2.4.1), Ultra-Lite static chassis
+bitmap + minified generated startup payload (2.5.0), and Lite/Balanced/High Auto tiers with
+GPU-aware classification + composited chassis/LCD layers (2.6.0).
 Full per-release details live in [CHANGELOG.md](CHANGELOG.md).
 
 ## Shipped
@@ -28,6 +29,7 @@ Full per-release details live in [CHANGELOG.md](CHANGELOG.md).
 | **v2.4.0** | 14 | Universal capability-based haptics across OEM + Chinese ROMs (primitives / scaled one-shot / full-strength ERM pulse / semantic fallback), Auto/Lite/Full device-tier performance mode, WAAPI key bounce without forced layout, minified shell, shorter splash; in-app credit removed |
 | **v2.4.1** | 15 | Lite Flat GPU-flattened rendering (solid colors, no gradient/shadow layers), 8 GB budget-SoC auto-Lite threshold, system Touch-feedback-off guidance + Open sound settings, direct haptics off UI thread |
 | **v2.5.0** | 16 | Ultra-Lite static chassis bitmap (one WebP texture replaces hundreds of DOM paint ops), global Lite motion trim, build-time minified generated HTML, offline-cached Lite assets |
+| **v2.6.0** | 17 | Auto resolves to Lite/Balanced/High (new Balanced tier), GPU-aware capability classifier (EGL renderer/vendor probe), composited `.device::before` chassis + isolated LCD layers, cached Auto tier for first frame, minified shell CSS |
 
 ## Release rules
 
@@ -68,9 +70,10 @@ Full per-release details live in [CHANGELOG.md](CHANGELOG.md).
   `site/public/web/index.html`, then `cd site && npm run build`. Bump `CACHE_NAME` in
   `site/public/web/sw.js` when changing precached PWA files.
 - **Motion:** press animations use Web Animations API transform-only keyframes; they must honor
-  `prefers-reduced-motion` and be skipped in Lite mode.
+  `prefers-reduced-motion` and be skipped in balanced/lite static-chassis modes (High keeps bounce).
 - **Haptics:** all paths go through `HapticPolicy` (capability-driven, no brand/region hacks) and
   resolve JSON objects with `USAGE_TOUCH`/sonification attributes; never bypass system policy.
-- **Performance mode:** keep `performanceMode` normalized (`auto`/`lite`/`full`) in settings and
-  backups; Lite CSS lives in `14-performance.css`; native profile comes from
-  `Chrome.getDeviceProfile` / `DeviceTier`.
+- **Performance mode:** keep `performanceMode` normalized (`auto`/`lite`/`balanced`/`high`, legacy
+  `full` → `high`, `mid` → `balanced`) in settings and backups; mode CSS lives in
+  `14-performance.css` (`data-oc-perf` = tier, `data-oc-static` = true for Balanced/Lite); native
+  profile comes from `Chrome.getDeviceProfile` / `DeviceTier` + `GpuProbe`.

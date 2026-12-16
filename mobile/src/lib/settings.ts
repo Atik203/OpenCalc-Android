@@ -1,5 +1,6 @@
 import {
   CHROME_THEMES,
+  LEGACY_PERFORMANCE_MODE_MAP,
   PERFORMANCE_MODES,
   PER_MODEL_FIELDS,
   PER_MODEL_VALIDATORS,
@@ -121,9 +122,13 @@ export function normalizeSettings(raw: unknown): Settings {
     UI_TEXT_SIZES.indexOf(src.uiTextSize as UiTextSize) !== -1
       ? (src.uiTextSize as UiTextSize)
       : "normal";
+  const rawPerf = typeof src.performanceMode === "string" ? src.performanceMode : "";
+  const legacyPerf = Object.prototype.hasOwnProperty.call(LEGACY_PERFORMANCE_MODE_MAP, rawPerf)
+    ? LEGACY_PERFORMANCE_MODE_MAP[rawPerf]
+    : undefined;
   out.performanceMode =
-    PERFORMANCE_MODES.indexOf(src.performanceMode as PerformanceMode) !== -1
-      ? (src.performanceMode as PerformanceMode)
-      : "auto";
+    PERFORMANCE_MODES.indexOf(rawPerf as PerformanceMode) !== -1
+      ? (rawPerf as PerformanceMode)
+      : legacyPerf || "auto";
   return out as Settings;
 }

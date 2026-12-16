@@ -23,9 +23,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * JS API:
  *   Chrome.setKeepAwake({ enabled: boolean })
  *   Chrome.getDeviceProfile()
- *     -> { performanceTier: "lite" | "standard", lite, lowRam, totalMemMb,
- *          memoryClassMb, cores, sdkInt, mediaPerformanceClass, socModel,
- *          socManufacturer, hardware, webViewMajor }
+ *     -> { performanceTier: "lite" | "balanced" | "high", lite, lowRam,
+ *          totalMemMb, memoryClassMb, cores, sdkInt, mediaPerformanceClass,
+ *          socModel, socManufacturer, hardware, webViewMajor,
+ *          gpuRenderer, gpuVendor, touchFeedbackEnabled }
  *
  * Adds/clears FLAG_KEEP_SCREEN_ON on the activity window so the screen stays on
  * while the user is calculating. Always resolves with a JSON object and never
@@ -85,15 +86,16 @@ public class ChromePlugin extends Plugin {
 
     /**
      * Returns a compact device performance profile used by the web shell's
-     * automatic lite mode. Capability/spec signals only; no brand allowlists
-     * and no region checks, so global and Chinese ROMs with identical hardware
-     * classify the same. Never throws into JS.
+     * Auto performance tier (Lite / Balanced / High). Capability/spec signals
+     * only (RAM, cores, API, WebView, GPU renderer/vendor, soft SoC hints); no
+     * brand allowlists and no region checks, so global and Chinese ROMs with
+     * identical hardware classify the same. Never throws into JS.
      */
     @PluginMethod
     public void getDeviceProfile(PluginCall call) {
         if (call == null) return;
         JSObject out = new JSObject();
-        boolean lite = false;
+        String tier = DeviceTier.TIER_HIGH;
         try {
             Context context = getContext();
             boolean lowRam = false;
@@ -106,6 +108,8 @@ public class ChromePlugin extends Plugin {
             String socManufacturer = "";
             String hardware = "";
             int webViewMajor = 0;
+            String gpuRenderer = "";
+            String gpuVendor = "";
 
             if (context != null) {
                 try {
@@ -141,6 +145,11 @@ public class ChromePlugin extends Plugin {
                     webViewMajor = DeviceTier.parseMajorVersion(webViewPkg.versionName);
                 }
             } catch (Throwable ignored) {}
+            try {
+                String[] gpu = GpuProbe.probe();
+                gpuRenderer = gpu[0] == null ? "" : gpu[0];
+                gpuVendor = gpu[1] == null ? "" : gpu[1];
+            } catch (Throwable ignored) {}
 
             DeviceTier.Signals signals = new DeviceTier.Signals(
                     lowRam,
@@ -152,12 +161,14 @@ public class ChromePlugin extends Plugin {
                     socModel,
                     socManufacturer,
                     hardware,
-                    webViewMajor
+                    webViewMajor,
+                    gpuRenderer,
+                    gpuVendor
             );
-            lite = DeviceTier.isLite(signals);
+            tier = DeviceTier.tier(signals);
 
-            out.put("performanceTier", lite ? "lite" : "standard");
-            out.put("lite", lite);
+            out.put("performanceTier", tier);
+            out.put("lite", DeviceTier.TIER_LITE.equals(tier));
             out.put("lowRam", lowRam);
             out.put("totalMemMb", totalMemMb);
             out.put("memoryClassMb", memoryClassMb);
@@ -168,6 +179,8 @@ public class ChromePlugin extends Plugin {
             out.put("socManufacturer", socManufacturer);
             out.put("hardware", hardware);
             out.put("webViewMajor", webViewMajor);
+            out.put("gpuRenderer", gpuRenderer);
+            out.put("gpuVendor", gpuVendor);
 
             // System "Vibrate on tap" / Touch feedback state. Android's
             // VibratorManager ignores USAGE_TOUCH feedback while this is 0
@@ -187,7 +200,7 @@ public class ChromePlugin extends Plugin {
         } catch (Throwable t) {
             try {
                 out = new JSObject();
-                out.put("performanceTier", "standard");
+                out.put("performanceTier", DeviceTier.TIER_HIGH);
                 out.put("lite", false);
                 out.put("touchFeedbackEnabled", true);
                 out.put("error", "profile-unavailable");

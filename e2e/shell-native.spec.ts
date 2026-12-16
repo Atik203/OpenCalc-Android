@@ -185,6 +185,7 @@ test.describe("native shell with Capacitor mock (/www/index.html)", () => {
       .poll(async () => (await callsFor(page, "Chrome", "getDeviceProfile")).length)
       .toBe(1);
     await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "lite");
+    await expect(page.locator("html")).toHaveAttribute("data-oc-static", "true");
 
     // Haptics still call the native engine in Lite mode.
     await pressKey(page, "7");
@@ -202,12 +203,20 @@ test.describe("native shell with Capacitor mock (/www/index.html)", () => {
     await expect(perfRow.locator(".oc-value")).toHaveText("Auto (Lite)");
     await expect(perfGrid.locator('.oc-perf-opt[data-id="auto"]')).toHaveAttribute("aria-pressed", "true");
 
-    // Manual Full override applies immediately and persists.
-    await perfGrid.locator('.oc-perf-opt[data-id="full"]').click();
-    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "standard");
-    expect((await readStoredSettings(page)).performanceMode).toBe("full");
+    // Manual Balanced / High / Lite overrides apply immediately and persist.
+    await perfGrid.locator('.oc-perf-opt[data-id="balanced"]').click();
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "balanced");
+    await expect(page.locator("html")).toHaveAttribute("data-oc-static", "true");
+    await expect(perfRow.locator(".oc-value")).toHaveText("Balanced");
+    expect((await readStoredSettings(page)).performanceMode).toBe("balanced");
+    await perfGrid.locator('.oc-perf-opt[data-id="high"]').click();
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "high");
+    await expect(page.locator("html")).toHaveAttribute("data-oc-static", "false");
+    await expect(perfRow.locator(".oc-value")).toHaveText("High");
+    expect((await readStoredSettings(page)).performanceMode).toBe("high");
     await perfGrid.locator('.oc-perf-opt[data-id="lite"]').click();
     await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "lite");
+    await expect(page.locator("html")).toHaveAttribute("data-oc-static", "true");
     expect((await readStoredSettings(page)).performanceMode).toBe("lite");
 
     // In-app About text no longer carries the design credit (kept on site/repo).
@@ -224,15 +233,15 @@ test.describe("native shell with Capacitor mock (/www/index.html)", () => {
     await page.addInitScript(() => {
       const w = window as any;
       w.__nativeResponses["Chrome.getDeviceProfile"] = {
-        performanceTier: "standard",
+        performanceTier: "balanced",
         lite: false,
         lowRam: false,
         totalMemMb: 8192,
         cores: 8,
         sdkInt: 36,
-        socModel: "MT6789",
+        socModel: "MT6878",
         socManufacturer: "Mediatek",
-        hardware: "mt6789",
+        hardware: "mt6878",
         webViewMajor: 158,
         touchFeedbackEnabled: false,
       };
@@ -241,9 +250,13 @@ test.describe("native shell with Capacitor mock (/www/index.html)", () => {
     const tracker = trackPageErrors(page);
     await page.goto(NATIVE_URL);
     await expect(page.locator("#oc-settings-btn")).toBeVisible();
-    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "standard");
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "balanced");
+    await expect(page.locator("html")).toHaveAttribute("data-oc-static", "true");
 
     await openSettings(page);
+    await expect(page.locator(".oc-perf-grid").locator("xpath=..").locator(".oc-value")).toHaveText(
+      "Auto (Balanced)"
+    );
     const warning = page.locator(".oc-haptics-warning");
     await scrollIntoView(warning);
     await expect(warning).toBeVisible();

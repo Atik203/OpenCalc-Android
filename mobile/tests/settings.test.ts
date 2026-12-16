@@ -82,11 +82,16 @@ describe("normalizeSettings", () => {
     expect(out.performanceMode).toBe("auto");
   });
 
-  it("normalizes performanceMode strictly and keeps it through backups", () => {
+  it("normalizes performanceMode strictly, migrates legacy names and keeps it through backups", () => {
     expect(normalizeSettings({ performanceMode: "lite" }).performanceMode).toBe("lite");
-    expect(normalizeSettings({ performanceMode: "full" }).performanceMode).toBe("full");
+    expect(normalizeSettings({ performanceMode: "balanced" }).performanceMode).toBe("balanced");
+    expect(normalizeSettings({ performanceMode: "high" }).performanceMode).toBe("high");
     expect(normalizeSettings({ performanceMode: "auto" }).performanceMode).toBe("auto");
-    for (const bad of ["LITE", "Full", "turbo", "", 1, true, null, {}, []]) {
+    // v2.4.x/2.5.0 legacy values migrate cleanly.
+    expect(normalizeSettings({ performanceMode: "full" }).performanceMode).toBe("high");
+    expect(normalizeSettings({ performanceMode: "mid" }).performanceMode).toBe("balanced");
+    expect(normalizeSettings({ performanceMode: "standard" }).performanceMode).toBe("high");
+    for (const bad of ["LITE", "High", "Balanced", "turbo", "", 1, true, null, {}, []]) {
       expect(normalizeSettings({ performanceMode: bad }).performanceMode).toBe("auto");
     }
     const current = normalizeSettings({ performanceMode: "lite" });
@@ -96,7 +101,11 @@ describe("normalizeSettings", () => {
     const incoming = normalizeSettings(
       mergeBackupSettings(current, { performanceMode: "full" })
     );
-    expect(incoming.performanceMode).toBe("full");
+    expect(incoming.performanceMode).toBe("high");
+    const balanced = normalizeSettings(
+      mergeBackupSettings(current, { performanceMode: "balanced" })
+    );
+    expect(balanced.performanceMode).toBe("balanced");
   });
 
   it("normalizes tipsSeen and uiTextSize strictly", () => {

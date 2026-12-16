@@ -15,16 +15,24 @@ export const CHROME_THEMES: ChromeTheme[] = ["midnight", "oled", "light"];
 export type UiTextSize = "normal" | "large";
 export const UI_TEXT_SIZES: UiTextSize[] = ["normal", "large"];
 
-// Performance mode (v2.4.0). Auto turns off expensive effects on lower-end
-// devices; Lite/Full are manual overrides. Global and Chinese ROMs use the
-// same capability-based detection (no brand/region allowlists).
-export type PerformanceMode = "auto" | "lite" | "full";
-export const PERFORMANCE_MODES: PerformanceMode[] = ["auto", "lite", "full"];
+// Performance mode (v2.4.0; Balanced/High naming in v2.6.0). Auto resolves to
+// Lite, Balanced or High from the phone's RAM/CPU/GPU/WebView specs; the other
+// three are manual overrides. Global and Chinese ROMs use the same capability-
+// based detection (no brand/region allowlists). Legacy v2.4.x/2.5.0 values
+// ("full" -> "high", "mid" -> "balanced") are migrated in normalizeSettings().
+export type PerformanceMode = "auto" | "lite" | "balanced" | "high";
+export const PERFORMANCE_MODES: PerformanceMode[] = ["auto", "lite", "balanced", "high"];
 export const PERFORMANCE_MODE_OPTIONS: Array<{ id: PerformanceMode; label: string }> = [
   { id: "auto", label: "Auto" },
   { id: "lite", label: "Lite" },
-  { id: "full", label: "Full" },
+  { id: "balanced", label: "Balanced" },
+  { id: "high", label: "High" },
 ];
+export const LEGACY_PERFORMANCE_MODE_MAP: Record<string, PerformanceMode> = {
+  full: "high",
+  mid: "balanced",
+  standard: "high",
+};
 export interface ChromeThemeOption {
   id: ChromeTheme;
   label: string;

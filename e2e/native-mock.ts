@@ -32,7 +32,7 @@ export function nativeMockInit(): void {
       recommendedPath: "view",
     },
     "Chrome.getDeviceProfile": {
-      performanceTier: "standard",
+      performanceTier: "high",
       lite: false,
       lowRam: false,
       totalMemMb: 8192,

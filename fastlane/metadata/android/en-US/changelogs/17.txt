@@ -1,0 +1,5 @@
+OpenCalc 2.6.0 (versionCode 17)
+- Performance mode now has Auto / Lite / Balanced / High. Auto picks Lite on 4 GB, budget or older devices, High on modern flagship phones, and Balanced for midrange/older flagships using RAM, CPU, GPU, WebView and SoC capability signals.
+- New Balanced tier uses the fast static chassis texture + isolated live LCD with normal shell transitions and no full-screen blur; Lite stays the fastest fully flat, no-motion mode; High keeps the glossy live DOM and key bounce.
+- Chassis texture moved to its own composited layer and the LCD is isolated so key taps repaint only the LCD; Auto tier is cached for a correct first frame on cold start; shell CSS is minified (~30% smaller).
+- Version 2.6.0 (versionCode 17).

@@ -874,29 +874,32 @@ test.describe("web shell (/web/index.html)", () => {
     expect(await layout(key8)).toEqual(beforeLayout8);
   });
 
-  test("Performance mode Lite disables heavy effects and bounce; Full restores them and persists", async ({
+  test("Performance modes Lite / Balanced / High switch rendering, motion and persist", async ({
     page,
   }) => {
     await mockReleaseApi(page);
     await seedSettings(page, {
       tipsSeen: true,
-      performanceMode: "full",
+      performanceMode: "high",
       autoUpdateCheck: false,
     });
     const tracker = trackPageErrors(page);
     await page.goto(SHELL_URL);
     await expect(page.locator("#oc-settings-btn")).toBeVisible();
-    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "standard");
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "high");
+    await expect(page.locator("html")).toHaveAttribute("data-oc-static", "false");
 
     // Switch to Lite from Settings -> Display -> Performance mode.
     await openSettings(page);
     const perfGrid = page.locator(".oc-perf-grid");
     await scrollIntoView(perfGrid);
     const perfRow = perfGrid.locator("xpath=..");
-    await expect(perfRow.locator(".oc-value")).toHaveText("Full");
-    await expect(perfGrid.locator('.oc-perf-opt[data-id="full"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(perfRow.locator(".oc-value")).toHaveText("High");
+    await expect(perfGrid.locator('.oc-perf-opt[data-id="high"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(perfGrid.locator(".oc-perf-opt")).toHaveCount(4);
     await perfGrid.locator('.oc-perf-opt[data-id="lite"]').click();
     await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "lite");
+    await expect(page.locator("html")).toHaveAttribute("data-oc-static", "true");
     await expect(perfGrid.locator('.oc-perf-opt[data-id="lite"]')).toHaveAttribute("aria-pressed", "true");
     await expect(perfRow.locator(".oc-value")).toHaveText("Lite");
     expect((await readStoredSettings(page)).performanceMode).toBe("lite");
@@ -922,17 +925,19 @@ test.describe("web shell (/web/index.html)", () => {
     expect(liteStyles.sheetTransition.split(",").every((v) => v.trim() === "0s")).toBe(true);
     expect(liteStyles.keyTransition.split(",").every((v) => v.trim() === "0s")).toBe(true);
 
-    // Ultra-Lite (v2.5.0): static pre-rendered chassis bitmap loads for the
-    // current model/theme instead of painting Gradients/shadows in the DOM.
-    const liteChassis = await page.locator(".device").evaluate(async (el) => {
-      const raw = getComputedStyle(el).backgroundImage;
-      const url = /url\("([^"]+)"\)/.exec(raw)?.[1] || "";
-      if (!url) return { url, width: 0 };
-      const img = new Image();
-      img.src = url;
-      await img.decode().catch(() => {});
-      return { url, width: img.naturalWidth };
-    });
+    // v2.5.0/v2.6.0: static pre-rendered chassis bitmap loads on .device::before
+    // for the current model/theme instead of painting gradients/shadows in DOM.
+    const readChassis = async () =>
+      page.locator(".device").evaluate(async (el) => {
+        const raw = getComputedStyle(el, "::before").backgroundImage;
+        const url = /url\("([^"]+)"\)/.exec(raw)?.[1] || "";
+        if (!url) return { url, width: 0, content: getComputedStyle(el, "::before").content };
+        const img = new Image();
+        img.src = url;
+        await img.decode().catch(() => {});
+        return { url, width: img.naturalWidth, content: getComputedStyle(el, "::before").content };
+      });
+    const liteChassis = await readChassis();
     expect(liteChassis.url).toContain("/web/lite/");
     expect(liteChassis.width).toBe(900);
 
@@ -950,15 +955,56 @@ test.describe("web shell (/web/index.html)", () => {
     await page.reload();
     await expect(page.locator("#oc-settings-btn")).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "lite");
+    await expect(page.locator("html")).toHaveAttribute("data-oc-static", "true");
 
-    // Switching back to Full restores normal effects and WAAPI bounce.
+    // Balanced: static chassis bitmap + no full-screen blur, but shell motion
+    // stays enabled; key-face bounce stays off (baked into the bitmap).
+    await openSettings(page);
+    const perfGridBalanced = page.locator(".oc-perf-grid");
+    await scrollIntoView(perfGridBalanced);
+    await perfGridBalanced.locator('.oc-perf-opt[data-id="balanced"]').click();
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "balanced");
+    await expect(page.locator("html")).toHaveAttribute("data-oc-static", "true");
+    await expect(perfGridBalanced.locator("xpath=..").locator(".oc-value")).toHaveText("Balanced");
+    expect((await readStoredSettings(page)).performanceMode).toBe("balanced");
+    const balancedChassis = await readChassis();
+    expect(balancedChassis.url).toContain("/web/lite/");
+    expect(balancedChassis.width).toBe(900);
+    const balancedStyles = await page.evaluate(() => {
+      const backdrop = document.querySelector(".oc-sheet-backdrop") as HTMLElement;
+      const sheet = document.querySelector("#oc-sheet") as HTMLElement;
+      return {
+        backdropFilter: getComputedStyle(backdrop).backdropFilter,
+        sheetTransition: getComputedStyle(sheet).transitionDuration,
+      };
+    });
+    expect(balancedStyles.backdropFilter).toBe("none");
+    expect(
+      balancedStyles.sheetTransition.split(",").some((v) => parseFloat(v) > 0)
+    ).toBe(true);
+    await closeSettings(page);
+    // Clear the expression restored from the previous reload before pressing 7.
+    await page.locator('#keypad button[data-key="ac"]').click();
+    await expect(page.locator("#expression")).toHaveValue("");
+    const key7Balanced = page.locator('#keypad button[data-key="7"]');
+    const boxBalanced = (await key7Balanced.boundingBox())!;
+    await page.mouse.move(boxBalanced.x + boxBalanced.width / 2, boxBalanced.y + boxBalanced.height / 2);
+    await page.mouse.down();
+    expect(await key7Balanced.evaluate((el) => el.getAnimations().length)).toBe(0);
+    await page.mouse.up();
+    await expect(page.locator("#expression")).toHaveValue("7");
+
+    // Switching back to High restores live-DOM effects and WAAPI bounce.
     await openSettings(page);
     const perfGrid2 = page.locator(".oc-perf-grid");
     await scrollIntoView(perfGrid2);
-    await perfGrid2.locator('.oc-perf-opt[data-id="full"]').click();
-    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "standard");
+    await perfGrid2.locator('.oc-perf-opt[data-id="high"]').click();
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "high");
+    await expect(page.locator("html")).toHaveAttribute("data-oc-static", "false");
     const fullBackdrop = await page.locator(".oc-sheet-backdrop").evaluate((el) => getComputedStyle(el).backdropFilter);
     expect(fullBackdrop).toContain("blur");
+    const highChassis = await readChassis();
+    expect(highChassis.url).toBe("");
     await closeSettings(page);
     const key7Again = page.locator('#keypad button[data-key="7"]');
     const box2 = (await key7Again.boundingBox())!;

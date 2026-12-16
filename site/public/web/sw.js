@@ -4,7 +4,7 @@
 // calculator keeps working offline after the first load.
 // Bump CACHE_NAME whenever the precache list or cached asset contents change.
 const CACHE_PREFIX = "opencalc-web-";
-const CACHE_NAME = CACHE_PREFIX + "v4";
+const CACHE_NAME = CACHE_PREFIX + "v5";
 const INDEX_URL = "/web/index.html";
 const PRECACHE_URLS = [
   "/web/index.html",

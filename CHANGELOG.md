@@ -6,6 +6,42 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-17
+
+### Added / Changed
+
+- **Auto resolves to Lite / Balanced / High (new Balanced tier):** Performance mode in Settings →
+  Display is now a four-option selector — **Auto · Lite · Balanced · High** (stored values
+  `auto`/`lite`/`balanced`/`high`; legacy `full` migrates to `high`, `mid` migrates to `balanced`).
+  - **Lite:** absolute optimization — static chassis texture, flat shell, zero animations/transitions,
+    no blur/shadows/gradients; for 4 GB / old / budget devices.
+  - **Balanced:** the same static pre-rendered chassis texture + isolated live LCD (fast GPU path),
+    with normal shell transitions/springs restored and heavy full-screen backdrop blurs removed;
+    key-face bounce stays off (baked into the texture). For midrange and older flagship phones.
+  - **High:** original glossy live-DOM calculator with full effects and WAAPI keycap bounce.
+- **Smarter capability-based Auto classification (`DeviceTier.java` + `GpuProbe.java`):**
+  `Chrome.getDeviceProfile` now also probes the GPU renderer/vendor with a safe cached offscreen
+  EGL/GLES call. Auto returns Lite for hard low-end signals (low-RAM, ≤4 GB RAM, ≤4 cores, API ≤30,
+  old WebView/memory class, weak/old GPU families, budget SoC families up to 8 GB); High for
+  modern flagship-class devices (≥8 GB usable RAM, 8 cores, Android 13+, WebView 110+, recent GPU,
+  flagship SoC family or Android 14+ performance class); Balanced for everything else. Still no
+  brand or region allowlists — global and Chinese ROMs with the same specs classify identically.
+- **Rendering layer isolation (Balanced + Lite):** the static chassis texture now lives on
+  `.device::before` as its own composited layer behind interactive content, and the live LCD gets
+  `contain: layout paint style` + its own layer so key taps repaint only the small LCD cell instead
+  of invalidating the full calculator texture.
+- **Faster first frame on low-end devices:** the last Auto tier resolved on the device is cached in
+  localStorage, so a cold start paints the correct static-chassis tier immediately instead of
+  painting the live DOM and switching once the native profile resolves.
+- **Smaller shell stylesheet:** `build-web.mjs` now minifies the generated shell CSS with esbuild for
+  both the Android `native.css` (108.6 KB → 76.3 KB) and the inlined hosted PWA. PWA service worker
+  cache bumped to `opencalc-web-v5`.
+- **Motion:** WAAPI key bounce is skipped in both Balanced and Lite (baked key faces) and still
+  honors `prefers-reduced-motion`; High keeps the full bounce.
+- Docs/version: release notes/changelog/ROADMAP/Fastlane `17.txt`, version bump **2.6.0**
+  (versionCode 17). Tests: 69 Vitest, 79 JUnit (`DeviceTierTest` expanded for Lite/Balanced/High,
+  GPU signals and legacy migration), 34 Playwright E2E (Lite/Balanced/High rendering + motion).
+
 ## [2.5.0] - 2026-12-17
 
 ### Changed

@@ -1,9 +1,10 @@
-// Generates Ultra-Lite static chassis bitmaps (v2.5.0).
+// Generates static chassis bitmaps (v2.5.0; shared by Lite + Balanced in v2.6.0).
 //
-// In Lite mode the calculator hardware (case, key faces, legends, brand and
-// solar panel) is painted as ONE pre-rendered WebP background texture, while
-// only the live LCD and transparent hit buttons stay in the DOM. This removes
-// hundreds of DOM paint operations/layers from weak WebView GPUs.
+// In Balanced and Lite modes the calculator hardware (case, key faces, legends,
+// brand and solar panel) is painted as ONE pre-rendered WebP texture on
+// .device::before, while only the live LCD and transparent hit buttons stay in
+// the DOM. This removes hundreds of DOM paint operations/layers from weak
+// WebView GPUs.
 //
 // Requires `npm run build:web` first (loads www/index.html in Full mode).
 // Output: site/public/web/lite/<model>-<theme>.webp (build-web copies these
@@ -77,7 +78,7 @@ try {
               tipsSeen: true,
               autoUpdateCheck: false,
               rememberCalc: true,
-              performanceMode: "full",
+              performanceMode: "high",
               chromeTheme: "midnight",
               model: m,
               themes: { [m]: t },
