@@ -39,9 +39,22 @@ shell without changing behavior. Full per-release details live in [CHANGELOG.md]
 5. **Release notes:** Download table, What's new, SHA-256 and Verified. Do **not** add separate
    Roadmap or Credits sections to the release notes — attribution stays in README / NOTICE.
 
+## Next (post-2.0.0)
+
+- **2.1.0 — Polish & motion:** one-time "Tips & gestures" card (CASI⚙ settings, long-press
+  CASI⚙ quick switch, long-press LCD share/copy); TalkBack labels + result/toast live regions;
+  `prefers-reduced-motion` support and a larger shell-text option; **bouncy press animations** for
+  calculator keys and shell controls (compositor-only transform/opacity, haptic-synced, zero layout
+  shift, keeps the authentic key faces and 11-model collision matrix).
+- **2.2.0 — Launcher app shortcuts:** long-press app icon → History, Quick switch, Check for updates.
+- **2.3.0 — Installable offline web edition (PWA):** manifest + service worker so the hosted web
+  calculator installs and runs offline.
+- **Engineering (continuous):** automated Playwright E2E in CI — web-mode + native-mock regressions,
+  the 11 model × edition collision/overflow matrix, and site smoke checks.
+
 ## Backlog
 
-- Localization (Bengali first) + haptic pattern presets
+- Localization (Bengali first) + haptic pattern presets — deferred
 - iOS port (needs macOS + Xcode; Capacitor layer is portable)
 - Cloud sync / accounts (conflicts with offline-by-design goal)
 - Landscape-specific extra scientific pad
