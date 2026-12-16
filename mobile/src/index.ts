@@ -8,6 +8,7 @@ import {
   setThemeSafe,
   switchModelSafe,
 } from "./shell/calculator";
+import { installGlobalErrorGuards, safeRun, scheduleIdle } from "./shell/error-guards";
 import { installHaptics } from "./shell/haptics";
 import {
   initPerModelMemoryAtBoot,
@@ -16,6 +17,7 @@ import {
   perModelRuntime,
 } from "./shell/model-prefs";
 import { installNavigation } from "./shell/navigation";
+import { installShortcuts } from "./shell/shortcuts";
 import { saveSettings, setSettingsSavedHook, settings } from "./shell/store";
 import {
   applyChromeTheme,
@@ -23,10 +25,10 @@ import {
   applyKeepAwake,
   installWidgetThemeSync,
   maybeSyncWidgetTheme,
+  releaseWebWakeLock,
   requestWebWakeLock,
   syncWidgetTheme,
 } from "./shell/theme";
-import { installShortcuts } from "./shell/shortcuts";
 import {
   appInfo,
   installUpdateProgressListener,
@@ -44,23 +46,58 @@ import {
 } from "./ui/settings-sheet";
 import { uiHooks, uiState } from "./ui/state";
 
+// Keep the model/theme settings in sync if they change from anywhere else.
+// Deferred until after first paint so it never competes with boot.
+function installSettingsObserver(): void {
+  try {
+    const observer = new MutationObserver(function () {
+      // Safety net: if anything rewrote #brand-text, put the gear back as the "O".
+      try {
+        mountBrandGear();
+      } catch (_) {}
+      try {
+        syncUpdateIndicators();
+      } catch (_) {}
+      if (!settings.rememberCalc) return;
+      try {
+        const st = getState();
+        if (!st) return;
+        if (settings.model !== st.model || settings.themes[st.model] !== st.theme) {
+          settings.model = st.model;
+          settings.themes[st.model] = st.theme;
+          saveSettings();
+        }
+      } catch (_) {}
+    });
+    observer.observe(document.body, { attributes: true, attributeFilter: ["data-model", "data-theme"] });
+  } catch (_) {}
+}
+
 function boot(): void {
   // Real installed version/build straight from Android's PackageManager.
-  nativeCall("AppUpdater", "getAppVersion", {})
-    .then(function (info: any) {
-      if (info && info.versionName) {
-        appInfo.versionName = String(info.versionName);
-        appInfo.versionCode = info.versionCode || 0;
-        if (uiState.settingsOpen) uiHooks.renderSettings();
-      }
-    })
-    .catch(function () {})
-    .then(function () {
-      markAppInfoLoaded();
-      syncUpdateIndicators();
-      // Background check only after the installed version is known (silent, offline-safe).
-      maybeAutoCheckUpdates();
-    });
+  safeRun("boot:app-version", function () {
+    let versionRequest: Promise<any>;
+    try {
+      versionRequest = nativeCall("AppUpdater", "getAppVersion", {});
+    } catch (_) {
+      versionRequest = Promise.resolve(null);
+    }
+    versionRequest
+      .then(function (info: any) {
+        if (info && info.versionName) {
+          appInfo.versionName = String(info.versionName);
+          appInfo.versionCode = info.versionCode || 0;
+          if (uiState.settingsOpen) uiHooks.renderSettings();
+        }
+      })
+      .catch(function () {})
+      .then(function () {
+        markAppInfoLoaded();
+        safeRun("boot:update-indicators", syncUpdateIndicators);
+        // Background check only after the installed version is known (silent, offline-safe).
+        safeRun("boot:auto-update-check", maybeAutoCheckUpdates);
+      });
+  });
 
   // Suppress per-model snapshots while restoring the model/edition so workbench
   // settings from the previous session aren't attributed to the wrong model.
@@ -143,62 +180,72 @@ function boot(): void {
         }
       }
     }
+  } catch (_) {
+    // Keep booting with the calculator defaults if restoring fails.
   } finally {
     perModelRuntime.busy = false;
   }
 
-  initPerModelMemoryAtBoot();
+  // Per-model preference seeding can run after the first paint.
+  scheduleIdle("boot:per-model-seeding", initPerModelMemoryAtBoot);
 
-  if (!settings.rememberHistory) clearHistory();
+  if (!settings.rememberHistory) {
+    safeRun("boot:clear-history", clearHistory);
+  }
 
-  applyImmersive();
-  applyKeepAwake();
+  safeRun("boot:immersive", applyImmersive);
+  safeRun("boot:keep-awake", applyKeepAwake);
 
-  // Push the saved chrome theme to the home-screen widget (defaults to midnight).
-  syncWidgetTheme();
+  // Push the saved chrome theme to the home-screen widget (defaults to midnight)
+  // after first paint; widget sync is optional and must not delay launch.
+  scheduleIdle("boot:widget-theme", function () {
+    syncWidgetTheme();
+  });
 
-  // Keep settings in sync if the model/edition changes from anywhere else.
-  try {
-    const observer = new MutationObserver(function () {
-      // Safety net: if anything rewrote #brand-text, put the gear back as the "O".
-      mountBrandGear();
-      syncUpdateIndicators();
-      if (!settings.rememberCalc) return;
-      const st = getState();
-      if (!st) return;
-      if (settings.model !== st.model || settings.themes[st.model] !== st.theme) {
-        settings.model = st.model;
-        settings.themes[st.model] = st.theme;
-        saveSettings();
-      }
-    });
-    observer.observe(document.body, { attributes: true, attributeFilter: ["data-model", "data-theme"] });
-  } catch (_) {}
+  // Post-paint: keep settings synced on external model/theme changes.
+  scheduleIdle("boot:settings-observer", installSettingsObserver);
 }
 
 // --- Shell initialization (preserves the original top-level boot order) ---
 
-applyChromeTheme();
-installWidgetThemeSync();
-setSettingsSavedHook(maybeSyncWidgetTheme);
+installGlobalErrorGuards();
 
-installHaptics();
-initChrome();
-initSettingsSheet();
-installUpdateProgressListener();
-initResultBar();
-initQuickSheet();
-installNavigation();
-installSheetModalKeyboard();
-installTouchPolish();
-
-installPerModelHooks();
-installPerModelApi();
-
-document.addEventListener("visibilitychange", function () {
-  if (document.hidden && !settings.rememberHistory) clearHistory();
-  else if (!document.hidden) requestWebWakeLock();
+safeRun("init:theme", applyChromeTheme);
+safeRun("init:widget-sync", installWidgetThemeSync);
+safeRun("init:settings-hook", function () {
+  setSettingsSavedHook(maybeSyncWidgetTheme);
 });
 
-boot();
-installShortcuts();
+safeRun("init:haptics", installHaptics);
+safeRun("init:chrome", initChrome);
+safeRun("init:settings-sheet", initSettingsSheet);
+safeRun("init:update-listener", installUpdateProgressListener);
+safeRun("init:result-bar", initResultBar);
+safeRun("init:quick-sheet", initQuickSheet);
+safeRun("init:navigation", installNavigation);
+safeRun("init:sheet-keyboard", installSheetModalKeyboard);
+safeRun("init:touch-polish", installTouchPolish);
+
+safeRun("init:per-model-hooks", installPerModelHooks);
+safeRun("init:per-model-api", installPerModelApi);
+
+safeRun("init:visibility", function () {
+  document.addEventListener("visibilitychange", function () {
+    safeRun("visibility:change", function () {
+      if (document.hidden) {
+        if (!settings.rememberHistory) clearHistory();
+        releaseWebWakeLock();
+      } else {
+        requestWebWakeLock();
+      }
+    });
+  });
+  window.addEventListener("pagehide", function () {
+    safeRun("pagehide:cleanup", function () {
+      releaseWebWakeLock();
+    });
+  });
+});
+
+safeRun("boot", boot);
+safeRun("init:shortcuts", installShortcuts);

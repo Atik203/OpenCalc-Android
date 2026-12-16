@@ -317,6 +317,13 @@ export function initResultBar(): void {
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) cancelLcdLongPress();
   });
+  window.addEventListener("pagehide", function () {
+    cancelLcdLongPress();
+    if (resultBarCloseTimer) {
+      clearTimeout(resultBarCloseTimer);
+      resultBarCloseTimer = 0;
+    }
+  });
 
   // While the result action bar is open it behaves like a modal: Esc / back
   // dismisses it, calculator shortcuts behind it are blocked, Tab stays inside.

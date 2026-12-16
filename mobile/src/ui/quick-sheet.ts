@@ -431,6 +431,20 @@ export function initQuickSheet(): void {
   });
   window.addEventListener("scroll", cancelGearPress, true);
   window.addEventListener("blur", cancelGearPress);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) cancelGearPress();
+  });
+  window.addEventListener("pagehide", function () {
+    cancelGearPress();
+    if (quickCloseTimer) {
+      clearTimeout(quickCloseTimer);
+      quickCloseTimer = 0;
+    }
+    if (!uiState.quickSheetOpen) {
+      quickBackdrop.hidden = true;
+      quickSheet.hidden = true;
+    }
+  });
 
   window.addEventListener(
     "keydown",

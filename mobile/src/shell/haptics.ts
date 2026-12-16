@@ -164,4 +164,11 @@ export function installHaptics(): void {
     },
     true
   );
+
+  try {
+    window.addEventListener("pagehide", function () {
+      clearTimeout(previewTimer);
+      clearTimeout(resultTimer);
+    });
+  } catch (_) {}
 }

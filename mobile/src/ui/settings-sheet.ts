@@ -20,6 +20,7 @@ import {
   setThemeSafe,
   storageBytes,
 } from "../shell/calculator";
+import { safeStorageRemove } from "../shell/error-guards";
 import { haptic, previewStrength, resetHapticThrottle } from "../shell/haptics";
 import { captureActiveModelPrefs, rememberCurrentCalculator } from "../shell/model-prefs";
 import { saveSettings, setSettings, settings } from "../shell/store";
@@ -958,10 +959,8 @@ function handleResetClick(): void {
   if (now < resetArmedUntil) {
     clearTimeout(resetTimer);
     resetArmedUntil = 0;
-    try {
-      localStorage.removeItem(WORKBENCH_KEY);
-      localStorage.removeItem(SETTINGS_KEY);
-    } catch (_) {}
+    safeStorageRemove(WORKBENCH_KEY);
+    safeStorageRemove(SETTINGS_KEY);
     setSettings(normalizeSettings(null));
     applyChromeTheme();
     applySystemBarsStyle();
@@ -1345,4 +1344,14 @@ export function initSettingsSheet(): void {
     target.style.setProperty("--fill", ((value - 1) / 4) * 100 + "%");
     previewStrength();
   });
+
+  // Release transient armed timers when the page is going away.
+  try {
+    window.addEventListener("pagehide", function () {
+      clearTimeout(closeTimer);
+      clearTimeout(resetTimer);
+      clearTimeout(modelPrefsTimer);
+      clearTimeout(uiState.historyClearTimer);
+    });
+  } catch (_) {}
 }
