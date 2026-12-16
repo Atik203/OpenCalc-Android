@@ -1,5 +1,5 @@
 // Generates optimized website assets (screenshots, icons) and Fastlane phone
-// screenshots. The hosted web edition (site/web/index.html) is built from the
+// screenshots. The hosted web edition (site/public/web/index.html) is built from the
 // updated app shell by scripts/build-web.mjs (`npm run build:web`).
 import sharp from "sharp";
 import { mkdirSync, existsSync } from "node:fs";
@@ -7,7 +7,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const siteAssets = resolve(root, "site", "assets");
+const siteAssets = resolve(root, "site", "public", "assets");
 mkdirSync(siteAssets, { recursive: true });
 
 const tmp = process.env.OC_SHOTS_DIR || "C:/Users/atiku/AppData/Local/Temp/opencode";

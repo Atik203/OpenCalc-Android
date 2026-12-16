@@ -1,0 +1,75 @@
+name: Site CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "scripts/build-web.mjs"
+      - "scripts/site-assets.mjs"
+      - ".github/workflows/site-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "scripts/build-web.mjs"
+      - "scripts/site-assets.mjs"
+      - ".github/workflows/site-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: site-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Typecheck, lint & static export
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install site dependencies
+        working-directory: site
+        run: npm ci
+
+      - name: Typecheck
+        working-directory: site
+        run: npm run typecheck
+
+      - name: Lint
+        working-directory: site
+        run: npm run lint
+
+      - name: Build static export
+        working-directory: site
+        run: npm run build
+
+      - name: Verify static export output
+        working-directory: site
+        run: |
+          set -euo pipefail
+          test -f out/index.html
+          test -f out/web/index.html
+          test -f out/robots.txt
+          test -f out/sitemap.xml
+          grep -q 'data-latest-version' out/index.html
+          grep -q 'data-download-apk' out/index.html
+          grep -q 'data-apk-size' out/index.html
+          grep -q 'oc-settings-btn' out/web/index.html
+          grep -q '__OC_APP_VERSION__' out/web/index.html
+          for img in shot-ex shot-cw shot-es shot-ms feature-history feature-share feature-themes feature-quick feature-backup feature-widget feature-updates feature-whatsnew; do
+            test -f "out/assets/${img}.webp"
+          done
+          test -f out/assets/favicon.png
+          test -f out/assets/icon-180.png
+          echo "Static export verified."
