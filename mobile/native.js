@@ -62,7 +62,7 @@
   const STRENGTH_LABELS = ["", "Light", "Gentle", "Standard", "Strong", "Max"];
 
   function normalizeSettings(raw) {
-    const src = raw && typeof raw === "object" ? raw : {};
+    const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
     const bool = function (value, fallback) {
       return typeof value === "boolean" ? value : fallback;
     };
@@ -71,7 +71,13 @@
       src.themes && typeof src.themes === "object" && !Array.isArray(src.themes)
         ? Object.assign({}, src.themes)
         : {};
-    return {
+    const lastCheck =
+      typeof src.lastUpdateCheck === "number" && isFinite(src.lastUpdateCheck) && src.lastUpdateCheck > 0
+        ? Math.floor(src.lastUpdateCheck)
+        : 0;
+    const skipped =
+      typeof src.skippedVersion === "string" ? src.skippedVersion.trim().replace(/^v/i, "").slice(0, 40) : "";
+    const normalized = {
       haptics: bool(src.haptics, true),
       hapticStrength: isFinite(num) ? Math.max(1, Math.min(5, num)) : 3,
       hapticKeyboard: bool(src.hapticKeyboard, true),
@@ -81,7 +87,13 @@
       rememberHistory: bool(src.rememberHistory, true),
       model: typeof src.model === "string" ? src.model : "fx-991ex",
       themes: themes,
+      // v1.8.0 update experience
+      autoUpdateCheck: bool(src.autoUpdateCheck, true),
+      lastUpdateCheck: lastCheck,
+      skippedVersion: skipped,
     };
+    // Keep unknown/future settings keys (other releases, backup restore) intact.
+    return Object.assign({}, src, normalized);
   }
 
   function loadSettings() {
@@ -431,6 +443,11 @@
     '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.1 2"/>' +
     "</svg>";
 
+  const CHECK_SVG =
+    '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="m5 12.5 4.5 4.5L19 7.5"/>' +
+    "</svg>";
+
   function el(tag, cls, text) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -472,6 +489,9 @@
       const wrappedSync = function () {
         const result = originalSync.apply(this, arguments);
         mountBrandGear();
+        try {
+          syncUpdateIndicators();
+        } catch (_) {}
         return result;
       };
       wrappedSync.__ocWrapped = true;
@@ -520,6 +540,8 @@
   let historyQuery = "";
   let historyArmedClearUntil = 0;
   let historyClearTimer = 0;
+  // What's new release-notes sub-view (v1.8.0)
+  let whatsNewView = false;
 
   gearBtn.addEventListener("click", function (event) {
     event.stopPropagation();
@@ -541,6 +563,7 @@
     if (settingsOpen) return;
     settingsOpen = true;
     historyView = false;
+    whatsNewView = false;
     historyQuery = "";
     historyArmedClearUntil = 0;
     clearTimeout(closeTimer);
@@ -556,8 +579,8 @@
         sheet.focus({ preventScroll: true });
       } catch (_) {}
     });
-    // Quietly look for a newer GitHub release (max once every 10 minutes).
-    if (Date.now() - lastUpdateCheckAt > 10 * 60 * 1000 && !updateBusy()) checkForUpdates(false);
+    // Quietly look for a newer GitHub release (respects the auto-check toggle and 24 h cache).
+    maybeAutoCheckUpdates();
   }
 
   function closeSettings() {
@@ -579,9 +602,10 @@
   }
 
   function exitHistoryView() {
-    if (!historyView) return;
+    if (!historyView && !whatsNewView) return;
     blurSheetInputs();
     historyView = false;
+    whatsNewView = false;
     historyQuery = "";
     historyArmedClearUntil = 0;
     clearTimeout(historyClearTimer);
@@ -591,6 +615,7 @@
   function leaveHistoryForCalculator() {
     blurSheetInputs();
     historyView = false;
+    whatsNewView = false;
     historyQuery = "";
     historyArmedClearUntil = 0;
     clearTimeout(historyClearTimer);
@@ -608,15 +633,24 @@
   };
   const updateState = {
     status: "idle", // idle | checking | uptodate | available | error | downloading | installer
-    latest: null, // { tag, version, notes, apkUrl, apkName, apkSize, publishedAt }
+    latest: null, // { tag, version, notes, body, apkUrl, apkName, apkSize, publishedAt, sha256, releaseUrl }
     message: "",
     progress: 0,
     needPermission: false,
+    verified: false, // true only after the native plugin matched the SHA-256 digest
   };
-  let lastUpdateCheckAt = 0;
+  const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+  // In-memory only: "Remind me later" hides the update dot until the next cold launch.
+  let updateSnoozeVersion = "";
 
   function updateBusy() {
     return updateState.status === "checking" || updateState.status === "downloading";
+  }
+
+  function errorText(err, fallback) {
+    if (err && typeof err === "object" && err.message) return String(err.message);
+    if (err === undefined || err === null || err === "") return fallback || "Update failed";
+    return String(err);
   }
 
   function parseVersion(value) {
@@ -659,12 +693,115 @@
     return text.length > 190 ? text.slice(0, 187).trim() + "…" : text;
   }
 
+  // GitHub Releases assets publish `digest: "sha256:<64 hex>"` (v1.2.0+).
+  function normalizeSha256(value) {
+    const raw = String(value || "").trim().toLowerCase();
+    const prefixed = /^sha256:([0-9a-f]{64})$/.exec(raw);
+    if (prefixed) return prefixed[1];
+    return /^[0-9a-f]{64}$/.test(raw) ? raw : "";
+  }
+
+  function isValidSha256(value) {
+    return /^[0-9a-f]{64}$/.test(String(value || ""));
+  }
+
+  function findApkAsset(assets, version) {
+    const stable = ("OpenCalc-" + version + "-release.apk").toLowerCase();
+    return (
+      assets.find(function (a) {
+        return String((a && a.name) || "").toLowerCase() === stable;
+      }) ||
+      assets.find(function (a) {
+        return /release.*\.apk$/i.test((a && a.name) || "");
+      }) ||
+      assets.find(function (a) {
+        return /\.apk$/i.test((a && a.name) || "") && !/debug/i.test((a && a.name) || "");
+      })
+    );
+  }
+
+  function isVersionSkipped(version) {
+    return !!(settings.skippedVersion && version && compareVersions(version, settings.skippedVersion) === 0);
+  }
+
+  function isVersionSnoozed(version) {
+    return !!(updateSnoozeVersion && version && compareVersions(version, updateSnoozeVersion) === 0);
+  }
+
+  // True only when a newer, non-skipped, non-snoozed update is ready to show.
+  function hasUpdateToShow() {
+    const latest = updateState.latest;
+    if (!latest || !latest.version) return false;
+    if (
+      updateState.status !== "available" &&
+      updateState.status !== "downloading" &&
+      updateState.status !== "installer"
+    ) {
+      return false;
+    }
+    if (compareVersions(latest.version, appInfo.versionName) <= 0) return false;
+    if (isVersionSkipped(latest.version) || isVersionSnoozed(latest.version)) return false;
+    return true;
+  }
+
+  // Keeps the tiny gear dot and the Settings → Updates heading dot in sync.
+  function syncUpdateIndicators() {
+    const show = hasUpdateToShow();
+    try {
+      gearBtn.classList.toggle("oc-has-update", show);
+    } catch (_) {}
+    try {
+      const headingDot = document.getElementById("oc-updates-dot");
+      if (headingDot) headingDot.hidden = !show;
+    } catch (_) {}
+  }
+
+  function formatLastChecked(ms) {
+    const value = Number(ms) || 0;
+    if (!value) return "Never";
+    const diff = Date.now() - value;
+    if (diff >= 0 && diff < 45 * 1000) return "Just now";
+    if (diff >= 0 && diff < 60 * 60 * 1000) {
+      return Math.max(1, Math.round(diff / 60000)) + " min ago";
+    }
+    if (diff >= 0 && diff < 24 * 60 * 60 * 1000) {
+      return Math.max(1, Math.round(diff / 3600000)) + " hr ago";
+    }
+    try {
+      return new Date(value).toLocaleString();
+    } catch (_) {
+      return new Date(value).toISOString();
+    }
+  }
+
+  // Persist every completed attempt (including network failures) so a broken
+  // connection cannot trigger an automatic request on every launch or sheet open.
+  function markUpdateCheckCompleted() {
+    settings.lastUpdateCheck = Date.now();
+    saveSettings();
+  }
+
+  function maybeAutoCheckUpdates() {
+    if (!settings.autoUpdateCheck) return;
+    if (updateBusy()) return;
+    const last = Number(settings.lastUpdateCheck) || 0;
+    const elapsed = Date.now() - last;
+    // Respect the 24 h cache; if the clock moved backwards, allow a fresh check.
+    if (last > 0 && elapsed >= 0 && elapsed < UPDATE_CHECK_INTERVAL_MS) return;
+    checkForUpdates(false);
+  }
+
   function checkForUpdates(manual) {
     if (updateBusy()) return;
+    const quiet = !manual;
+    const previousStatus = updateState.status;
+    const previousMessage = updateState.message;
     updateState.status = "checking";
     updateState.needPermission = false;
+    updateState.verified = false;
+    updateState.message = "";
+    syncUpdateIndicators();
     if (settingsOpen) renderSettings();
-    lastUpdateCheckAt = Date.now();
 
     fetch("https://api.github.com/repos/" + UPDATE_REPO + "/releases/latest", {
       headers: { Accept: "application/vnd.github+json" },
@@ -677,35 +814,52 @@
       .then(function (release) {
         const tag = String((release && release.tag_name) || "");
         if (!tag) throw new Error("No release tag");
+        const version = tag.replace(/^v/i, "");
         const assets = Array.isArray(release.assets) ? release.assets : [];
-        const apk =
-          assets.find(function (a) {
-            return /release.*\.apk$/i.test(a.name || "");
-          }) ||
-          assets.find(function (a) {
-            return /\.apk$/i.test(a.name || "") && !/debug/i.test(a.name || "");
-          });
+        const apk = findApkAsset(assets, version);
         if (compareVersions(tag, appInfo.versionName) > 0 && apk) {
+          const digest = normalizeSha256(apk.digest);
           updateState.status = "available";
           updateState.latest = {
             tag: tag,
-            version: tag.replace(/^v/i, ""),
+            version: version,
             notes: releaseNotesExcerpt(release.body),
+            body: String((release && release.body) || ""),
             apkUrl: apk.browser_download_url,
             apkName: apk.name,
             apkSize: formatMB(apk.size),
             publishedAt: release.published_at || "",
+            // Empty when the asset has no valid digest: install stays blocked.
+            sha256: digest,
+            releaseUrl:
+              typeof release.html_url === "string" && /^https:\/\//i.test(release.html_url)
+                ? release.html_url
+                : "",
           };
         } else {
           updateState.status = "uptodate";
           updateState.latest = null;
         }
-        if (manual) lastHapticAt = -1e9;
+        updateState.message = "";
+        markUpdateCheckCompleted();
+        if (manual) {
+          lastHapticAt = -1e9;
+          showToast(updateState.status === "available" ? "Update available: " + tag : "You're up to date");
+        }
+        syncUpdateIndicators();
         if (settingsOpen) renderSettings();
       })
       .catch(function (err) {
-        updateState.status = "error";
-        updateState.message = String((err && err.message) || err || "");
+        markUpdateCheckCompleted();
+        if (quiet) {
+          // Background auto-check: swallow offline/network errors with no error row.
+          updateState.status = previousStatus === "checking" ? "idle" : previousStatus;
+          updateState.message = previousMessage;
+        } else {
+          updateState.status = "error";
+          updateState.message = errorText(err, "Update check failed");
+        }
+        syncUpdateIndicators();
         if (settingsOpen) renderSettings();
       });
   }
@@ -713,6 +867,12 @@
   function installUpdate() {
     const latest = updateState.latest;
     if (!latest || !latest.apkUrl || updateBusy()) return;
+    if (!isValidSha256(latest.sha256)) {
+      updateState.status = "available";
+      updateState.message = "This release has no valid SHA-256 digest, so the update cannot be verified.";
+      if (settingsOpen) renderSettings();
+      return;
+    }
     nativeCall("AppUpdater", "canInstall", {})
       .then(function (res) {
         if (!res || !res.allowed) {
@@ -725,17 +885,29 @@
         updateState.status = "downloading";
         updateState.progress = 0;
         updateState.message = "";
+        updateState.verified = false;
         if (settingsOpen) renderSettings();
-        return nativeCall("AppUpdater", "downloadAndInstall", { url: latest.apkUrl }).then(function () {
+        return nativeCall("AppUpdater", "downloadAndInstall", {
+          url: latest.apkUrl,
+          sha256: latest.sha256,
+        }).then(function (result) {
+          // Never claim a verified download unless the native digest check passed.
+          if (!result || result.verified !== true) {
+            throw new Error("Download could not be verified (checksum missing)");
+          }
           updateState.status = "installer";
+          updateState.verified = true;
           lastHapticAt = -1e9;
           haptic("confirm");
+          syncUpdateIndicators();
           if (settingsOpen) renderSettings();
         });
       })
       .catch(function (err) {
         updateState.status = "error";
-        updateState.message = String((err && err.message) || err || "Download failed");
+        updateState.verified = false;
+        updateState.message = errorText(err, "Download failed");
+        syncUpdateIndicators();
         if (settingsOpen) renderSettings();
       });
   }
@@ -816,17 +988,36 @@
     card.append(head);
 
     if (status === "installer") {
+      if (updateState.verified) {
+        const badge = el("span", "oc-update-verified");
+        badge.innerHTML = CHECK_SVG;
+        badge.append(document.createTextNode("Verified download"));
+        card.append(badge);
+      }
       card.append(
         el(
           "p",
           "oc-update-notes",
-          "Confirm the installation in the Android dialog that just opened. Your settings and history stay intact — reopen OpenCalc after it finishes."
+          updateState.verified
+            ? "SHA-256 checksum matched the GitHub release digest. Confirm the installation in the Android dialog that just opened. Your settings and history stay intact — reopen OpenCalc after it finishes."
+            : "Confirm the installation in the Android dialog that just opened. Your settings and history stay intact — reopen OpenCalc after it finishes."
         )
       );
       return card;
     }
 
     if (latest.notes) card.append(el("p", "oc-update-notes", latest.notes));
+
+    const digestOk = isValidSha256(latest.sha256);
+    if (!digestOk) {
+      card.append(
+        el(
+          "p",
+          "oc-update-hint",
+          "This release does not publish a valid SHA-256 digest, so OpenCalc blocked the download to avoid installing an unverified APK. Check again later or download from GitHub Releases."
+        )
+      );
+    }
 
     if (updateState.needPermission) {
       card.append(
@@ -838,6 +1029,16 @@
       );
     }
 
+    if (isVersionSnoozed(latest.version)) {
+      card.append(
+        el(
+          "p",
+          "oc-update-foot oc-update-snoozed",
+          "Reminder snoozed until the next launch — you can still install now."
+        )
+      );
+    }
+
     const bar = el("div", "oc-update-bar");
     const fill = el("span");
     fill.style.width = (updateState.progress || (status === "downloading" ? 2 : 0)) + "%";
@@ -845,24 +1046,265 @@
     if (status === "downloading") bar.classList.add("oc-active");
     card.append(bar);
 
-    const btn = el(
-      "button",
-      "oc-btn oc-btn-primary oc-update-btn",
-      status === "downloading"
+    const actions = el("div", "oc-update-actions");
+    const installLabel = !digestOk
+      ? "Install blocked"
+      : status === "downloading"
         ? "Downloading… " + Math.round(updateState.progress || 0) + "%"
         : status === "error" && updateState.message
           ? "Install update (retry)"
-          : "Install update"
-    );
+          : "Install update";
+    const btn = el("button", "oc-btn oc-btn-primary oc-update-btn", installLabel);
     btn.type = "button";
     btn.dataset.ocAction = "install-update";
     btn.dataset.ocHaptic = "click";
-    btn.disabled = status === "downloading";
-    card.append(btn);
+    btn.disabled = status === "downloading" || !digestOk;
+    actions.append(btn);
+
+    const secondary = el("div", "oc-update-secondary");
+    const whatsNewBtn = el("button", "oc-btn", "What's new");
+    whatsNewBtn.type = "button";
+    whatsNewBtn.dataset.ocAction = "whats-new";
+    whatsNewBtn.dataset.ocHaptic = "tick";
+    const remindBtn = el("button", "oc-btn", "Remind me later");
+    remindBtn.type = "button";
+    remindBtn.dataset.ocAction = "remind-later";
+    remindBtn.dataset.ocHaptic = "tick";
+    remindBtn.disabled = status === "downloading";
+    const skipBtn = el("button", "oc-btn", "Skip this version");
+    skipBtn.type = "button";
+    skipBtn.dataset.ocAction = "skip-version";
+    skipBtn.dataset.ocHaptic = "tick";
+    skipBtn.disabled = status === "downloading";
+    secondary.append(whatsNewBtn, remindBtn, skipBtn);
+    actions.append(secondary);
+    card.append(actions);
+
     card.append(
-      el("p", "oc-update-foot", "Downloads the signed APK from GitHub Releases, then Android asks you to confirm the install.")
+      el(
+        "p",
+        "oc-update-foot",
+        "Downloads the signed APK from GitHub Releases and verifies its SHA-256 digest before Android asks you to confirm the install."
+      )
     );
     return card;
+  }
+
+  /* ================================================================== *
+   * What's new — safe markdown-ish release notes renderer (v1.8.0)
+   * Builds DOM nodes only (never assigns raw HTML), so release notes
+   * cannot inject markup or scripts.
+   * ================================================================== */
+
+  function appendInlineMarkdown(parent, text) {
+    const src = String(text || "");
+    const re =
+      /`([^`\n]+)`|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|(^|[^\w])_([^_\n]+)_(?=$|[^\w])/g;
+    let last = 0;
+    let match;
+    while ((match = re.exec(src))) {
+      if (match.index > last) parent.append(document.createTextNode(src.slice(last, match.index)));
+      if (match[1] !== undefined) {
+        parent.append(el("code", "oc-md-code", match[1]));
+      } else if (match[2] !== undefined) {
+        let safe = false;
+        try {
+          const parsed = new URL(match[3]);
+          safe = parsed.protocol === "https:" || parsed.protocol === "http:";
+        } catch (_) {}
+        if (safe) {
+          const link = el("a", "oc-md-link", match[2]);
+          link.href = match[3];
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          parent.append(link);
+        } else {
+          parent.append(document.createTextNode(match[0]));
+        }
+      } else if (match[4] !== undefined) {
+        parent.append(el("strong", "", match[4]));
+      } else if (match[5] !== undefined) {
+        parent.append(el("strong", "", match[5]));
+      } else if (match[6] !== undefined) {
+        parent.append(el("em", "", match[6]));
+      } else if (match[8] !== undefined) {
+        if (match[7]) parent.append(document.createTextNode(match[7]));
+        parent.append(el("em", "", match[8]));
+      }
+      last = re.lastIndex;
+    }
+    if (last < src.length) parent.append(document.createTextNode(src.slice(last)));
+  }
+
+  function renderMarkdownBlocks(container, markdown) {
+    const src = String(markdown || "")
+      .replace(/\r\n?/g, "\n")
+      .slice(0, 20000);
+    const lines = src.split("\n");
+    let i = 0;
+    let paragraph = [];
+    let listEl = null;
+    let listType = "";
+
+    function flushParagraph() {
+      if (!paragraph.length) return;
+      const p = el("p", "oc-md-p");
+      paragraph.forEach(function (line, idx) {
+        const hardBreak = / {2,}$|\\$/.test(line);
+        const content = line.replace(/ {2,}$/, "").replace(/\\$/, "");
+        appendInlineMarkdown(p, content);
+        if (idx < paragraph.length - 1) {
+          if (hardBreak) p.append(el("br"));
+          else p.append(document.createTextNode(" "));
+        }
+      });
+      container.append(p);
+      paragraph = [];
+    }
+
+    function closeList() {
+      listEl = null;
+      listType = "";
+    }
+
+    while (i < lines.length) {
+      const line = lines[i];
+
+      if (/^\s*```/.test(line)) {
+        flushParagraph();
+        closeList();
+        const codeLines = [];
+        i++;
+        while (i < lines.length && !/^\s*```/.test(lines[i])) {
+          codeLines.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length) i++;
+        const pre = el("pre", "oc-md-pre");
+        pre.append(el("code", "", codeLines.join("\n")));
+        container.append(pre);
+        continue;
+      }
+
+      if (!line.trim()) {
+        flushParagraph();
+        closeList();
+        i++;
+        continue;
+      }
+
+      const heading = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
+      if (heading) {
+        flushParagraph();
+        closeList();
+        const level = heading[1].length;
+        const tag = level === 1 ? "h3" : level === 2 ? "h4" : "h5";
+        const h = el(tag, "oc-md-h oc-md-h" + Math.min(level, 4));
+        appendInlineMarkdown(h, heading[2]);
+        container.append(h);
+        i++;
+        continue;
+      }
+
+      if (/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(line)) {
+        flushParagraph();
+        closeList();
+        container.append(el("hr", "oc-md-hr"));
+        i++;
+        continue;
+      }
+
+      if (/^\s{0,3}>\s?/.test(line)) {
+        flushParagraph();
+        closeList();
+        const quoteLines = [];
+        while (i < lines.length && /^\s{0,3}>\s?/.test(lines[i])) {
+          quoteLines.push(lines[i].replace(/^\s{0,3}>\s?/, ""));
+          i++;
+        }
+        const quote = el("blockquote", "oc-md-quote");
+        const qp = el("p", "oc-md-p");
+        quoteLines.forEach(function (ql, idx) {
+          if (idx) qp.append(el("br"));
+          appendInlineMarkdown(qp, ql);
+        });
+        quote.append(qp);
+        container.append(quote);
+        continue;
+      }
+
+      const ul = /^\s{0,3}[-*•]\s+(.*)$/.exec(line);
+      if (ul) {
+        flushParagraph();
+        if (!listEl || listType !== "ul") {
+          listEl = el("ul", "oc-md-list");
+          listType = "ul";
+          container.append(listEl);
+        }
+        const li = el("li");
+        appendInlineMarkdown(li, ul[1]);
+        listEl.append(li);
+        i++;
+        continue;
+      }
+
+      const ol = /^\s{0,3}\d+[.)]\s+(.*)$/.exec(line);
+      if (ol) {
+        flushParagraph();
+        if (!listEl || listType !== "ol") {
+          listEl = el("ol", "oc-md-list oc-md-ol");
+          listType = "ol";
+          container.append(listEl);
+        }
+        const li = el("li");
+        appendInlineMarkdown(li, ol[1]);
+        listEl.append(li);
+        i++;
+        continue;
+      }
+
+      closeList();
+      paragraph.push(line);
+      i++;
+    }
+    flushParagraph();
+  }
+
+  function renderWhatsNewView() {
+    sheetBody.dataset.view = "whatsnew";
+    const latest = updateState.latest;
+    const version = latest && latest.version ? latest.version : appInfo.versionName;
+    const titleEl = document.getElementById("oc-sheet-title");
+    const subEl = document.getElementById("oc-sheet-sub");
+    const backBtn = document.getElementById("oc-history-back");
+    if (titleEl) titleEl.textContent = "What's new";
+    if (subEl) subEl.textContent = "OpenCalc v" + version;
+    if (backBtn) backBtn.hidden = false;
+
+    const frag = document.createDocumentFragment();
+    const wrap = el("div", "oc-whatsnew");
+    const md = el("div", "oc-md");
+    const bodyText = latest ? String(latest.body || "").trim() : "";
+    if (bodyText) {
+      renderMarkdownBlocks(md, bodyText);
+    } else if (latest && latest.notes) {
+      md.append(el("p", "oc-md-p", latest.notes));
+    } else {
+      md.append(el("p", "oc-md-p", "No release notes were published for this version."));
+    }
+    wrap.append(md);
+    if (latest && latest.releaseUrl && /^https:\/\//i.test(latest.releaseUrl)) {
+      const foot = el("p", "oc-whatsnew-foot");
+      const link = el("a", "oc-md-link", "View release on GitHub");
+      link.href = latest.releaseUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      foot.append(link);
+      wrap.append(foot);
+    }
+    frag.append(wrap);
+    sheetBody.replaceChildren(frag);
+    sheetBody.scrollTop = 0;
   }
 
   /* ================================================================== *
@@ -1227,10 +1669,16 @@
   }
 
   function renderSettings() {
-    // Header switches between Settings and the History browser (v1.2.0).
+    syncUpdateIndicators();
+    // Header switches between Settings and the History browser (v1.2.0) /
+    // What's new release notes (v1.8.0).
     const titleEl = document.getElementById("oc-sheet-title");
     const subEl = document.getElementById("oc-sheet-sub");
     const backBtn = document.getElementById("oc-history-back");
+    if (whatsNewView) {
+      renderWhatsNewView();
+      return;
+    }
     if (historyView) {
       if (sheetBody.dataset.view === "history" && document.getElementById("oc-history-list")) {
         updateHistoryHeader();
@@ -1389,7 +1837,12 @@
     frag.append(dGroup);
 
     /* ---- Updates ---- */
-    frag.append(el("h3", "oc-sec-title", "Updates"));
+    const updatesTitle = el("h3", "oc-sec-title oc-sec-title-update", "Updates");
+    const updatesDot = el("span", "oc-sec-dot");
+    updatesDot.id = "oc-updates-dot";
+    updatesDot.hidden = !hasUpdateToShow();
+    updatesTitle.append(updatesDot);
+    frag.append(updatesTitle);
     const uGroup = el("div", "oc-group");
     const busy = updateBusy();
     const versionText =
@@ -1399,7 +1852,7 @@
     const uText = el("div", "oc-row-text");
     uText.append(
       el("span", "oc-row-label", "Installed version"),
-      el("span", "oc-row-desc", versionText + " · checks GitHub Releases for a newer build")
+      el("span", "oc-row-desc", versionText + " · Channel: GitHub latest")
     );
     const checkBtn = el(
       "button",
@@ -1412,6 +1865,27 @@
     checkBtn.disabled = busy || updateState.status === "downloading";
     uRow.append(uText, checkBtn);
     uGroup.append(uRow);
+
+    uGroup.append(
+      buildSwitchRow(
+        "autoUpdateCheck",
+        "Check for updates automatically",
+        "Once a day in the background; manual checks still work",
+        "tick"
+      )
+    );
+
+    const lastRow = el("div", "oc-row");
+    const lastText = el("div", "oc-row-text");
+    lastText.append(
+      el("span", "oc-row-label", "Last checked"),
+      el("span", "oc-row-desc", formatLastChecked(settings.lastUpdateCheck))
+    );
+    lastRow.append(lastText);
+    uGroup.append(lastRow);
+
+    const latest = updateState.latest;
+    const latestSkipped = !!(latest && latest.version && isVersionSkipped(latest.version));
 
     if (updateState.status === "uptodate" || updateState.status === "checking") {
       const row = el("div", "oc-row");
@@ -1432,11 +1906,26 @@
       );
       row.append(t);
       uGroup.append(row);
-    } else if (updateState.status === "error" && updateState.latest) {
+    } else if (latestSkipped && latest) {
       const row = el("div", "oc-row");
       const t = el("div", "oc-row-text");
       t.append(
-        el("span", "oc-row-label", "Update download failed"),
+        el("span", "oc-row-label", "v" + latest.version + " skipped"),
+        el("span", "oc-row-desc", "This version won't be offered automatically.")
+      );
+      const showBtn = el("button", "oc-btn", "Unskip");
+      showBtn.type = "button";
+      showBtn.dataset.ocAction = "unskip-version";
+      showBtn.dataset.ocHaptic = "click";
+      showBtn.setAttribute("aria-label", "Unskip v" + latest.version);
+      row.append(t, showBtn);
+      uGroup.append(row);
+    } else if (updateState.status === "error" && updateState.latest) {
+      const row = el("div", "oc-row");
+      const t = el("div", "oc-row-text");
+      const verifyFailed = /checksum|verif|digest/i.test(updateState.message || "");
+      t.append(
+        el("span", "oc-row-label", verifyFailed ? "Update verification failed" : "Update download failed"),
         el("span", "oc-row-desc", (updateState.message || "Check your connection and try again.") + " Tap “Install update” to retry.")
       );
       row.append(t);
@@ -1495,6 +1984,8 @@
       haptic("click");
     }
     renderSettings();
+    // Turning auto-check back on may run a background check if the 24 h cache expired.
+    if (key === "autoUpdateCheck" && next) maybeAutoCheckUpdates();
   }
 
   function selectModel(id) {
@@ -1583,6 +2074,7 @@
         break;
       case "browse-history":
         historyView = true;
+        whatsNewView = false;
         historyQuery = "";
         historyArmedClearUntil = 0;
         sheetBody.dataset.view = "";
@@ -1650,6 +2142,39 @@
       case "install-update":
         installUpdate();
         break;
+      case "whats-new":
+        whatsNewView = true;
+        historyView = false;
+        sheetBody.dataset.view = "";
+        renderSettings();
+        break;
+      case "remind-later": {
+        const latest = updateState.latest;
+        if (!latest) break;
+        updateSnoozeVersion = latest.version;
+        syncUpdateIndicators();
+        renderSettings();
+        showToast("We'll remind you next launch");
+        break;
+      }
+      case "skip-version": {
+        const latest = updateState.latest;
+        if (!latest) break;
+        settings.skippedVersion = latest.version;
+        saveSettings();
+        syncUpdateIndicators();
+        renderSettings();
+        showToast("Skipped v" + latest.version);
+        break;
+      }
+      case "unskip-version": {
+        settings.skippedVersion = "";
+        saveSettings();
+        syncUpdateIndicators();
+        renderSettings();
+        showToast("Update restored");
+        break;
+      }
       default:
         break;
     }
@@ -1722,7 +2247,7 @@
         } catch (_) {}
         return true;
       }
-      if (historyView) exitHistoryView();
+      if (historyView || whatsNewView) exitHistoryView();
       else closeSettings();
       return true;
     }
@@ -1806,7 +2331,7 @@
           } catch (_) {}
           return;
         }
-        if (historyView) exitHistoryView();
+        if (historyView || whatsNewView) exitHistoryView();
         else closeSettings();
         return;
       }
@@ -1868,7 +2393,12 @@
           if (settingsOpen) renderSettings();
         }
       })
-      .catch(function () {});
+      .catch(function () {})
+      .then(function () {
+        syncUpdateIndicators();
+        // Background check only after the installed version is known (silent, offline-safe).
+        maybeAutoCheckUpdates();
+      });
 
     if (settings.rememberCalc) {
       const st = getState();
@@ -1915,6 +2445,7 @@
       const observer = new MutationObserver(function () {
         // Safety net: if anything rewrote #brand-text, put the gear back as the "O".
         mountBrandGear();
+        syncUpdateIndicators();
         if (!settings.rememberCalc) return;
         const st = getState();
         if (!st) return;

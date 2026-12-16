@@ -161,6 +161,29 @@ Working on the web layer: edit `OpenCalc 991-EX.html` (or `mobile/native.css` /
 Because release and debug builds use different signing keys, switching between them requires
 uninstalling the previous build first (this clears the saved settings).
 
+### Install with Obtainium
+
+[Obtainium](https://obtainium.imranr.dev/) ([ImranR98/Obtainium](https://github.com/ImranR98/Obtainium))
+installs and updates apps directly from GitHub Releases. To add OpenCalc, install Obtainium, tap
+**Add App**, and paste the repository URL <https://github.com/Atik203/OpenCalc-Android>. Obtainium
+tracks the latest release and picks the stable asset `OpenCalc-<version>-release.apk` (debug builds
+are named `OpenCalc-<version>-debug.apk` and are ignored).
+
+APK updates from the in-app updater are verified against the SHA-256 `digest` published by the
+GitHub Releases API before Android's installer opens; a download whose checksum does not match is
+rejected and deleted, and releases without a valid digest are never installed.
+
+### Release metadata for catalogues
+
+Release directories include Fastlane-compatible metadata under
+`fastlane/metadata/android/en-US/` — `title.txt`, `short_description.txt`, `full_description.txt`,
+per-`versionCode` notes in `changelogs/` and four 1080 px phone screenshots (`01.png`–`04.png`) —
+so the project is ready for F-Droid-style catalogues. This is metadata completeness only and does
+not claim F-Droid inclusion. `npm run site:assets` regenerates the Fastlane phone screenshots from
+`site/assets/shot-*.webp`, and `node scripts/bump-version.mjs <x.y.z>` updates all version fields
+consistently, adds the next Fastlane changelog stub and prints the release checklist (`--dry-run`
+previews the changes without writing).
+
 ## Tuning haptics
 
 - Which key triggers which haptic: `TICK_KEYS`, `HEAVY_KEYS` and the `haptic("…")` calls in

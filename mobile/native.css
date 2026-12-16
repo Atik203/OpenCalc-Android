@@ -1366,3 +1366,233 @@ body[data-model="fx-991cw"] .legend.cw-shift-leg::after {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* ==========================================================================
+   9. Distribution & update polish (v1.8.0)
+   - tiny gold update dot on the CASI⚙ gear (never touches the SVG / brand colour)
+   - Settings → Updates heading dot, verified badge, action layout
+   - What's new markdown release-notes view
+   ========================================================================== */
+
+/* Tiny gold dot in the corner of the CASI⚙ gear. The button already uses ::before
+   for its touch target, so the dot lives on ::after and only appears when
+   syncUpdateIndicators() adds .oc-has-update. */
+.device-brand .oc-settings-btn.oc-has-update::after {
+  content: "";
+  position: absolute;
+  top: 0.15cqw;
+  right: -0.3cqw;
+  width: max(4px, 1.45cqw);
+  height: max(4px, 1.45cqw);
+  border-radius: 50%;
+  background: #f5c451;
+  box-shadow: 0 0 0 0.22cqw rgba(10, 14, 22, 0.55), 0 0 0.9cqw rgba(245, 196, 81, 0.5);
+  pointer-events: none;
+}
+
+body[data-model="fx-991es-plus"][data-theme="classic"] .device-brand .oc-settings-btn.oc-has-update::after {
+  top: 0;
+  right: -0.2cqw;
+}
+
+/* Settings → Updates heading dot */
+.oc-sec-title-update {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.oc-sec-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f5c451;
+  box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.16);
+}
+
+.oc-sec-dot[hidden] {
+  display: none;
+}
+
+/* Verified download badge + update-card actions */
+.oc-update-verified {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(111, 227, 161, 0.32);
+  background: rgba(111, 227, 161, 0.12);
+  color: #a8f0c8;
+  font-size: 10.5px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.oc-update-verified svg {
+  flex: none;
+}
+
+.oc-update-snoozed {
+  color: #a9b8ce;
+}
+
+.oc-update-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.oc-update-actions .oc-update-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 100%;
+}
+
+.oc-update-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.oc-update-secondary .oc-btn {
+  padding: 8px 11px;
+  font-size: 11.5px;
+  border-radius: 10px;
+}
+
+/* What's new release-notes view */
+.oc-whatsnew {
+  padding: 12px 4px 4px;
+}
+
+.oc-md {
+  color: #ccd7e8;
+  font-size: 12.5px;
+  line-height: 1.58;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.oc-md > :first-child {
+  margin-top: 0;
+}
+
+.oc-md > :last-child {
+  margin-bottom: 0;
+}
+
+.oc-md-h {
+  margin: 18px 0 7px;
+  color: #f4f8ff;
+  font-weight: 750;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+}
+
+.oc-md-h1 {
+  font-size: 16px;
+}
+
+.oc-md-h2 {
+  font-size: 14px;
+}
+
+.oc-md-h3 {
+  font-size: 12.5px;
+}
+
+.oc-md-h4 {
+  font-size: 12px;
+}
+
+.oc-md-p {
+  margin: 0 0 10px;
+}
+
+.oc-md-list {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
+.oc-md-list li {
+  margin: 0 0 4px;
+  padding-left: 2px;
+}
+
+.oc-md-list li::marker {
+  color: #7fb0ff;
+}
+
+.oc-md-quote {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-left: 2px solid rgba(122, 172, 255, 0.5);
+  border-radius: 0 10px 10px 0;
+  background: rgba(255, 255, 255, 0.035);
+  color: #a9b8ce;
+}
+
+.oc-md-quote .oc-md-p {
+  margin: 0;
+}
+
+.oc-md-hr {
+  height: 1px;
+  margin: 14px 0;
+  border: 0;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.oc-md-code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #dbe8fb;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+}
+
+.oc-md-pre {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.3);
+  color: #dbe8fb;
+  font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  word-break: normal;
+  -webkit-overflow-scrolling: touch;
+}
+
+.oc-md-pre code {
+  font: inherit;
+  background: none;
+  padding: 0;
+}
+
+.oc-md-link {
+  color: #a8c7ff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: rgba(168, 199, 255, 0.45);
+}
+
+.oc-md-link:active {
+  color: #cfe0ff;
+}
+
+.oc-whatsnew-foot {
+  margin: 16px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 11.5px;
+  font-weight: 650;
+}

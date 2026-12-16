@@ -1,0 +1,5 @@
+OpenCalc 1.2.0 (versionCode 3)
+
+- New History Browser (Settings > Storage > Browse): search expressions and results, tap an entry to replay it on the calculator, insert a result as Ans, copy or delete entries, and clear all with a two-tap confirmation.
+- The system keyboard appears only while the history search field is focused.
+- Settings and history stay stored locally on your device.

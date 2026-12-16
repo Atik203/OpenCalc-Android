@@ -20,14 +20,16 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
 
 /**
  * OpenCalc in-app updater.
  *
- * The JS layer checks the GitHub Releases API for a newer version; this plugin
- * downloads the release APK into the app cache and hands it to Android's package
- * installer (the user confirms the install in the system dialog, as required by
- * Android for sideloaded updates).
+ * The JS layer checks the GitHub Releases API for a newer version and passes the
+ * release asset's SHA-256 digest; this plugin downloads the release APK into the
+ * app cache, verifies the download against that digest and only then hands it to
+ * Android's package installer (the user confirms the install in the system dialog,
+ * as required by Android for sideloaded updates).
  */
 @CapacitorPlugin(name = "AppUpdater")
 public class AppUpdaterPlugin extends Plugin {
@@ -76,6 +78,24 @@ public class AppUpdaterPlugin extends Plugin {
         }
     }
 
+    private static boolean isHex64(String value) {
+        if (value == null || value.length() != 64) return false;
+        for (int i = 0; i < 64; i++) {
+            char c = value.charAt(i);
+            boolean hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+            if (!hex) return false;
+        }
+        return true;
+    }
+
+    private static byte[] hexToBytes(String hex) {
+        byte[] out = new byte[hex.length() / 2];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
+        }
+        return out;
+    }
+
     @PluginMethod
     public void downloadAndInstall(PluginCall call) {
         final String url = call.getString("url");
@@ -83,18 +103,27 @@ public class AppUpdaterPlugin extends Plugin {
             call.reject("Unsupported update URL");
             return;
         }
+        final String sha256 = call.getString("sha256");
+        if (!isHex64(sha256)) {
+            call.reject("Missing or invalid SHA-256 digest");
+            return;
+        }
+        final byte[] expectedDigest = hexToBytes(sha256);
 
         new Thread(() -> {
             HttpURLConnection conn = null;
+            File tmpFile = null;
             try {
                 File dir = new File(getContext().getCacheDir(), "updates");
                 if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("Cannot create update folder");
                 File apk = new File(dir, "update.apk");
                 File tmp = new File(dir, "update.apk.part");
+                tmpFile = tmp;
                 if (tmp.exists()) //noinspection ResultOfMethodCallIgnored
                     tmp.delete();
 
                 URL current = new URL(url);
+                boolean connected = false;
                 for (int redirects = 0; redirects < 6; redirects++) {
                     conn = (HttpURLConnection) current.openConnection();
                     conn.setConnectTimeout(20000);
@@ -116,18 +145,21 @@ public class AppUpdaterPlugin extends Plugin {
                         continue;
                     }
                     if (code != 200) throw new IllegalStateException("Download failed (HTTP " + code + ")");
+                    connected = true;
                     break;
                 }
-                if (conn == null) throw new IllegalStateException("Download failed");
+                if (!connected || conn == null) throw new IllegalStateException("Download failed");
 
                 long total = conn.getContentLengthLong();
                 long done = 0;
                 long lastPercent = -5;
                 byte[] buffer = new byte[16384];
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
                 try (InputStream in = conn.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) {
                     int read;
                     while ((read = in.read(buffer)) != -1) {
                         out.write(buffer, 0, read);
+                        digest.update(buffer, 0, read);
                         done += read;
                         if (total > 0) {
                             long percent = done * 100 / total;
@@ -144,12 +176,26 @@ public class AppUpdaterPlugin extends Plugin {
                     conn.disconnect();
                 }
                 if (done <= 0) throw new IllegalStateException("Empty download");
+
+                byte[] actualDigest = digest.digest();
+                if (!MessageDigest.isEqual(expectedDigest, actualDigest)) {
+                    // Never keep an unverified payload around, and remove any older cached APK too.
+                    //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+                    //noinspection ResultOfMethodCallIgnored
+                    if (apk.exists()) apk.delete();
+                    throw new IllegalStateException(
+                            "Checksum mismatch: downloaded APK failed SHA-256 verification");
+                }
+
                 if (apk.exists() && !apk.delete()) throw new IllegalStateException("Cannot replace old update");
                 if (!tmp.renameTo(apk)) throw new IllegalStateException("Cannot store update");
+                tmpFile = null;
 
                 JSObject result = new JSObject();
                 result.put("ok", true);
                 result.put("bytes", done);
+                result.put("verified", true);
 
                 if (getActivity() != null) {
                     getActivity().runOnUiThread(() -> {
@@ -165,6 +211,8 @@ public class AppUpdaterPlugin extends Plugin {
                 }
             } catch (Exception e) {
                 if (conn != null) conn.disconnect();
+                if (tmpFile != null && tmpFile.exists()) //noinspection ResultOfMethodCallIgnored
+                    tmpFile.delete();
                 call.reject(e.getMessage() == null ? "Download failed" : e.getMessage(), e);
             }
         }, "OpenCalcUpdate").start();
