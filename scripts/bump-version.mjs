@@ -9,7 +9,7 @@
 //   package.json                    version
 //   package-lock.json               root version + packages[""].version
 //   android/app/build.gradle        versionCode (+1) and versionName
-//   mobile/native.js                appInfo fallback version string
+//   mobile/src/shell/updates.ts     appInfo fallback version string
 //   fastlane/metadata/android/en-US/changelogs/<newVersionCode>.txt
 //                                   (one-line stub, created only if absent)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -82,7 +82,7 @@ function replaceOnce(src, re, replacer, label) {
 const pkgPath = resolve(root, "package.json");
 const lockPath = resolve(root, "package-lock.json");
 const gradlePath = resolve(root, "android", "app", "build.gradle");
-const nativePath = resolve(root, "mobile", "native.js");
+const fallbackPath = resolve(root, "mobile", "src", "shell", "updates.ts");
 const changelogDir = resolve(root, "fastlane", "metadata", "android", "en-US", "changelogs");
 
 /* ---- package.json ---- */
@@ -172,18 +172,18 @@ gradleNext = replaceOnce(
   "android/app/build.gradle versionName"
 );
 
-/* ---- mobile/native.js fallback version ---- */
-const nativeSrc = readText(nativePath, "mobile/native.js");
+/* ---- mobile/src/shell/updates.ts fallback version ---- */
+const fallbackSrc = readText(fallbackPath, "mobile/src/shell/updates.ts");
 const fallbackRe = /(versionName:[ \t]*[^\n]*?\|\|[ \t]*")([^"]+)(")/;
-const fallbackMatch = fallbackRe.exec(nativeSrc);
-if (!fallbackMatch) fail("Could not find the appInfo versionName fallback in mobile/native.js");
-const nativeNext = replaceOnce(
-  nativeSrc,
+const fallbackMatch = fallbackRe.exec(fallbackSrc);
+if (!fallbackMatch) fail("Could not find the appInfo versionName fallback in mobile/src/shell/updates.ts");
+const fallbackNext = replaceOnce(
+  fallbackSrc,
   fallbackRe,
   function (_m, a, _old, c) {
     return a + bumpVersion + c;
   },
-  "mobile/native.js fallback version"
+  "mobile/src/shell/updates.ts fallback version"
 );
 
 /* ---- Fastlane changelog stub ---- */
@@ -222,7 +222,7 @@ console.log(
     " -> " +
     bumpVersion
 );
-console.log("  " + rel(nativePath) + ": fallback version " + fallbackMatch[2] + " -> " + bumpVersion);
+console.log("  " + rel(fallbackPath) + ": fallback version " + fallbackMatch[2] + " -> " + bumpVersion);
 console.log(
   "  " +
     rel(changelogPath) +
@@ -234,7 +234,7 @@ if (!dryRun) {
   writeFileSync(pkgPath, pkgNext, "utf8");
   writeFileSync(lockPath, lockNext, "utf8");
   writeFileSync(gradlePath, gradleNext, "utf8");
-  writeFileSync(nativePath, nativeNext, "utf8");
+  writeFileSync(fallbackPath, fallbackNext, "utf8");
   if (!changelogExists) {
     mkdirSync(changelogDir, { recursive: true });
     writeFileSync(changelogPath, changelogStub, "utf8");

@@ -1,5 +1,6 @@
 // Assembles the app's web layer in ./www without touching the original web app.
-//   OpenCalc 991-EX.html  +  mobile/native.css  +  mobile/native.js  ->  www/
+//   OpenCalc 991-EX.html  +  mobile/dist/native.css  +  mobile/dist/native.js  ->  www/
+// (the shell bundle in mobile/dist is built by scripts/build-shell.mjs)
 // It also builds the standalone hosted web edition at site/web/index.html
 // (same sources, CSS + JS inlined) so the website demo runs our updated shell.
 // The original single-file web app stays fully self-contained and unchanged.
@@ -17,8 +18,8 @@ const siteWebDir = resolve(root, "site", "web");
 mkdirSync(outDir, { recursive: true });
 mkdirSync(siteWebDir, { recursive: true });
 
-const css = readFileSync(resolve(mobileDir, "native.css"));
-const js = readFileSync(resolve(mobileDir, "native.js"));
+const css = readFileSync(resolve(mobileDir, "dist", "native.css"));
+const js = readFileSync(resolve(mobileDir, "dist", "native.js"));
 const shortHash = (buf) => createHash("sha1").update(buf).digest("hex").slice(0, 8);
 const cssVersion = shortHash(css);
 const jsVersion = shortHash(js);
