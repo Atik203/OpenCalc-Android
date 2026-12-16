@@ -10,26 +10,30 @@
  *  - Android back gesture/button: closes sheet/overlays/menus/dialogs, then minimizes.
  *  - Touch polish (long-press menu suppressed on controls).
  *
- * No-op when the page is opened as a normal web page (window.Capacitor absent).
+ * The same shell also powers the hosted web edition (site/web/index.html).
+ * When window.Capacitor is absent it runs in web mode: settings, themes,
+ * history browser, quick switcher, per-model memory, share/copy and
+ * backup/restore work with browser APIs (navigator.share / clipboard /
+ * Blob download / file input / Wake Lock); native-only plugins (haptics
+ * engine, system bars, widget, APK installer) degrade gracefully.
  */
 (function () {
   "use strict";
 
-  const Cap = window.Capacitor;
-  if (
-    !Cap ||
-    typeof Cap.isNativePlatform !== "function" ||
-    !Cap.isNativePlatform() ||
-    typeof Cap.nativePromise !== "function"
-  ) {
-    return;
-  }
+  const Cap = window.Capacitor || null;
+  const NATIVE = !!(
+    Cap &&
+    typeof Cap.isNativePlatform === "function" &&
+    Cap.isNativePlatform() &&
+    typeof Cap.nativePromise === "function"
+  );
 
   /* ================================================================== *
    * Native bridge helpers
    * ================================================================== */
 
   function callNative(plugin, method, options) {
+    if (!NATIVE) return null;
     try {
       const result = Cap.nativePromise(plugin, method, options || {});
       if (result && typeof result.catch === "function") result.catch(function () {});
@@ -42,6 +46,10 @@
   // Promise-returning wrapper for calls whose result we need in JS.
   function nativeCall(plugin, method, options) {
     return new Promise(function (resolve, reject) {
+      if (!NATIVE) {
+        reject(new Error("Native bridge unavailable on the web"));
+        return;
+      }
       try {
         const result = Cap.nativePromise(plugin, method, options || {});
         if (result && typeof result.then === "function") result.then(resolve, reject);
@@ -305,8 +313,58 @@
     callNative("SystemBars", "setStyle", { style: systemBarStyle() });
   }
 
+  // Web fallback for Keep screen awake: Screen Wake Lock API (supported in
+  // Chromium/Android browsers over HTTPS; silently unavailable elsewhere).
+  let webWakeLock = null;
+  let webWakeLockPending = false;
+
+  function releaseWebWakeLock() {
+    webWakeLockPending = false;
+    try {
+      if (webWakeLock && typeof webWakeLock.release === "function") webWakeLock.release();
+    } catch (_) {}
+    webWakeLock = null;
+  }
+
+  function requestWebWakeLock() {
+    if (NATIVE || !settings.keepAwake) return;
+    if (document.visibilityState !== "visible") return;
+    if (!navigator.wakeLock || typeof navigator.wakeLock.request !== "function") return;
+    if (webWakeLock || webWakeLockPending) return;
+    webWakeLockPending = true;
+    try {
+      navigator.wakeLock
+        .request("screen")
+        .then(function (sentinel) {
+          webWakeLockPending = false;
+          if (!settings.keepAwake) {
+            try {
+              sentinel.release();
+            } catch (_) {}
+            return;
+          }
+          webWakeLock = sentinel;
+          try {
+            sentinel.addEventListener("release", function () {
+              if (webWakeLock === sentinel) webWakeLock = null;
+            });
+          } catch (_) {}
+        })
+        .catch(function () {
+          webWakeLockPending = false;
+        });
+    } catch (_) {
+      webWakeLockPending = false;
+    }
+  }
+
   function applyKeepAwake() {
-    callNative("Chrome", "setKeepAwake", { enabled: !!settings.keepAwake });
+    if (NATIVE) {
+      callNative("Chrome", "setKeepAwake", { enabled: !!settings.keepAwake });
+      return;
+    }
+    if (settings.keepAwake) requestWebWakeLock();
+    else releaseWebWakeLock();
   }
 
   function selectChromeTheme(id) {
@@ -337,6 +395,7 @@
   }
 
   function syncWidgetTheme(nextTheme) {
+    if (!NATIVE) return;
     try {
       const theme = normalizeWidgetTheme(
         typeof nextTheme === "string" && nextTheme ? nextTheme : settings.chromeTheme || "midnight"
@@ -494,6 +553,18 @@
   let lastHapticAt = -1e9;
 
   function rawHaptic(kind) {
+    if (!NATIVE) {
+      // Web best-effort fallback: Vibration API where supported (Android Chrome).
+      try {
+        if (typeof navigator.vibrate === "function") {
+          const t = (settings.hapticStrength - 1) / 4;
+          const ms =
+            kind === "heavy" ? 24 + 14 * t : kind === "tick" ? 8 + 7 * t : 15 + 12 * t;
+          navigator.vibrate(Math.max(1, Math.round(ms)));
+        }
+      } catch (_) {}
+      return;
+    }
     callNative("HapticEngine", "play", { kind: kind, strength: settings.hapticStrength });
   }
 
@@ -1170,6 +1241,19 @@
       if (settingsOpen) renderSettings();
       return;
     }
+    if (!NATIVE) {
+      // Web edition: open the GitHub release / APK download instead of the native installer.
+      const target = latest.releaseUrl || latest.apkUrl;
+      try {
+        window.open(target, "_blank", "noopener");
+      } catch (_) {
+        try {
+          window.location.href = target;
+        } catch (_) {}
+      }
+      showToast("Opening GitHub release…");
+      return;
+    }
     nativeCall("AppUpdater", "canInstall", {})
       .then(function (res) {
         if (!res || !res.allowed) {
@@ -1211,7 +1295,7 @@
 
   // Download progress events from the native updater plugin.
   try {
-    if (typeof Cap.addListener === "function") {
+    if (Cap && typeof Cap.addListener === "function") {
       Cap.addListener("AppUpdater", "downloadProgress", function (data) {
         const percent = Math.max(0, Math.min(100, Math.round((data && data.percent) || 0)));
         updateState.progress = percent;
@@ -1381,7 +1465,13 @@
         : status === "error" && updateState.message
           ? "Install update (retry)"
           : "Install update";
-    const btn = el("button", "oc-btn oc-btn-primary oc-update-btn", installLabel);
+    let finalInstallLabel = installLabel;
+    if (!NATIVE && digestOk) {
+      finalInstallLabel = installLabel
+        .replace("Install update", "Download APK")
+        .replace("Install blocked", "Download blocked");
+    }
+    const btn = el("button", "oc-btn oc-btn-primary oc-update-btn", finalInstallLabel);
     btn.type = "button";
     btn.dataset.ocAction = "install-update";
     btn.dataset.ocHaptic = "click";
@@ -1411,7 +1501,9 @@
       el(
         "p",
         "oc-update-foot",
-        "Downloads the signed APK from GitHub Releases and verifies its SHA-256 digest before Android asks you to confirm the install."
+        NATIVE
+          ? "Downloads the signed APK from GitHub Releases and verifies its SHA-256 digest before Android asks you to confirm the install."
+          : "Opens the GitHub Release page to download the signed APK for Android."
       )
     );
     return card;
@@ -1682,6 +1774,7 @@
     // Last-resort native clipboard (SharePlugin.copyText) when both the async
     // Clipboard API and execCommand fallback are unavailable.
     const viaNative = function () {
+      if (!NATIVE) return Promise.reject(new Error("Copy failed"));
       return nativeCall("Share", "copyText", { text: value }).then(function (res) {
         if (res && res.ok === false) throw new Error("Copy failed");
         return res;
@@ -2093,6 +2186,31 @@
   function shareTextNative(text, title) {
     const value = String(text == null ? "" : text);
     if (!value) return Promise.reject(new Error("Nothing to share"));
+    if (!NATIVE) {
+      const shareTitle = title || "OpenCalc result";
+      const copyFallback = function () {
+        return copyToClipboard(value).then(function () {
+          showToast("Copied “" + value.slice(0, 42) + "”");
+          lastHapticAt = -1e9;
+          haptic("confirm");
+          return { ok: true, copied: true };
+        });
+      };
+      if (typeof navigator.share === "function") {
+        return Promise.resolve()
+          .then(function () {
+            return navigator.share({ text: value, title: shareTitle });
+          })
+          .then(function () {
+            return { ok: true, shared: true };
+          })
+          .catch(function (err) {
+            if (err && err.name === "AbortError") return { ok: true, canceled: true };
+            return copyFallback();
+          });
+      }
+      return copyFallback();
+    }
     return nativeCall("Share", "shareText", {
       text: value,
       title: title || "OpenCalc result",
@@ -3576,7 +3694,7 @@
     return false;
   }
 
-  if (typeof Cap.addListener === "function") {
+  if (Cap && typeof Cap.addListener === "function") {
     try {
       Cap.addListener("App", "backButton", function () {
         if (handleBack()) return;
@@ -3870,6 +3988,93 @@
 
   /* ---------------- Backup actions ---------------- */
 
+  // Web-edition fallbacks (no native SAF picker): Blob download + file input.
+  function webExportBackupFile(filename, content) {
+    return new Promise(function (resolve, reject) {
+      try {
+        const blob = new Blob([content], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename || backupFilename();
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          try {
+            a.remove();
+            URL.revokeObjectURL(url);
+          } catch (_) {}
+        }, 1500);
+        resolve({ ok: true, uri: "download:" + a.download });
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  function webImportBackupFile() {
+    return new Promise(function (resolve) {
+      try {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".json,application/json,text/plain";
+        input.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+        document.body.appendChild(input);
+        let settled = false;
+        let focusTimer = 0;
+        const finish = function (value) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(focusTimer);
+          try {
+            window.removeEventListener("focus", onFocus);
+          } catch (_) {}
+          setTimeout(function () {
+            try {
+              input.remove();
+            } catch (_) {}
+          }, 100);
+          resolve(value);
+        };
+        const onFocus = function () {
+          clearTimeout(focusTimer);
+          focusTimer = setTimeout(function () {
+            if (!settled && (!input.files || !input.files.length)) finish({ ok: true, canceled: true });
+          }, 700);
+        };
+        input.addEventListener("change", function () {
+          const file = input.files && input.files[0];
+          if (!file) {
+            finish({ ok: true, canceled: true });
+            return;
+          }
+          if (file.size > MAX_BACKUP_BYTES) {
+            finish({ ok: false, error: "File is larger than 2 MB" });
+            return;
+          }
+          const reader = new FileReader();
+          reader.onerror = function () {
+            finish({ ok: false, error: "Couldn't read backup file" });
+          };
+          reader.onload = function () {
+            finish({ ok: true, content: String(reader.result || ""), name: file.name || "" });
+          };
+          reader.readAsText(file);
+        });
+        input.addEventListener("cancel", function () {
+          finish({ ok: true, canceled: true });
+        });
+        try {
+          window.addEventListener("focus", onFocus);
+        } catch (_) {}
+        input.click();
+      } catch (_) {
+        resolve({ ok: false, error: "Couldn't open file picker" });
+      }
+    });
+  }
+
   function handleBackupExport() {
     if (backupExportBusy) return;
     let json;
@@ -3880,7 +4085,10 @@
       return;
     }
     backupExportBusy = true;
-    nativeCall("Backup", "exportJson", { filename: backupFilename(), content: json })
+    (NATIVE
+      ? nativeCall("Backup", "exportJson", { filename: backupFilename(), content: json })
+      : webExportBackupFile(backupFilename(), json)
+    )
       .then(function (res) {
         backupExportBusy = false;
         if (res && res.ok && res.canceled) {
@@ -3923,7 +4131,7 @@
   function handleBackupImport() {
     if (backupImportBusy) return;
     backupImportBusy = true;
-    nativeCall("Backup", "importJson", {})
+    (NATIVE ? nativeCall("Backup", "importJson", {}) : webImportBackupFile())
       .then(function (res) {
         backupImportBusy = false;
         if (res && res.ok && res.canceled) {
@@ -4633,6 +4841,7 @@
 
   document.addEventListener("visibilitychange", function () {
     if (document.hidden && !settings.rememberHistory) clearHistory();
+    else if (!document.hidden) requestWebWakeLock();
   });
 
   boot();

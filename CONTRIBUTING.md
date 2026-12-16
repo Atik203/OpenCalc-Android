@@ -11,13 +11,15 @@ follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 | Path | What it is |
 | --- | --- |
 | `OpenCalc 991-EX.html` | Original single-file web app by Azizul Haque Nafis (source of truth, kept unmodified) |
-| `mobile/native.css` | Native layout, CASI⚙ wordmark gear, typography & per-model sizing, settings sheet styles |
-| `mobile/native.js` | Raw Capacitor bridge: haptics, settings, persistence, updater UI, back handling |
-| `scripts/build-web.mjs` | Copies the HTML into `www/` and injects versioned `native.css` / `native.js` hooks |
-| `scripts/site-assets.mjs` | Generates optimized website screenshots/icons and copies the web app |
+| `mobile/native.css` | Shared shell styles: layout, CASI⚙ wordmark gear, typography & per-model sizing, themes, settings/history/quick-sheet/result-bar chrome |
+| `mobile/native.js` | Shared shell: raw Capacitor bridge + web-mode fallbacks (settings, history, share/copy, themes, quick switch, per-model memory, backup/restore, updater UI, back handling) |
+| `scripts/build-web.mjs` | Builds `www/` (hashed `native.css` / `native.js` hooks) and the standalone hosted `site/web/index.html` with inline shell assets |
+| `scripts/site-assets.mjs` | Generates optimized website screenshots/icons and Fastlane phone screenshots (`sharp`); does not overwrite `site/web` |
 | `android/` | Native Android project (Gradle 9.8.2, AGP 9.4.1, SDK 37 / Android 17) |
-| `android/app/src/main/java/app/opencalc/calculator/` | `MainActivity`, `HapticEnginePlugin`, `AppUpdaterPlugin` |
-| `site/` | Static landing page deployed on Vercel (<https://opencalc-android.vercel.app>) |
+| `android/app/src/main/java/app/opencalc/calculator/` | `MainActivity`, `HapticEnginePlugin`, `AppUpdaterPlugin`, `SharePlugin`, `ChromePlugin`, `BackupPlugin`, `OpenCalcWidget*` / `Widget*` |
+| `site/` | Vercel landing page + feature tour (`site/index.html`, `site/assets/feature-*.webp`) and the updated hosted web calculator (`site/web/index.html`) |
+| `fastlane/` | Fastlane metadata tree (title, descriptions, changelogs for versionCodes 3–9, 1080 px phone screenshots) |
+| `scripts/bump-version.mjs` | Updates version fields consistently, adds the next Fastlane changelog stub and prints the release checklist |
 | `assets/logo.svg` | App icon / splash source for `@capacitor/assets` |
 
 ## Development setup
@@ -27,7 +29,7 @@ Requirements: Node.js 24+, JDK 21, Android SDK with `platforms/android-37.0` and
 
 ```powershell
 npm install
-npm run build:web        # OpenCalc 991-EX.html + mobile/* -> www/
+npm run build:web        # OpenCalc 991-EX.html + mobile/* -> www/ and standalone site/web/index.html
 npx cap sync android
 cd android
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-21'

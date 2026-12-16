@@ -321,6 +321,20 @@ catalogs.
 
 ---
 
+## Post-roadmap polish — Website tour & updated web edition (shipped 2026-12-16)
+
+- **Landing page feature tour**: eight real-screenshot cards (`site/assets/feature-*.webp`) for
+  v1.2.0–v1.8.0 features, refreshed hero/feature grid/meta, updated "web app" copy. Widget card uses
+  an illustrative home-screen mock built from the real widget palette and monochrome icon vector.
+- **Hosted web calculator now uses our updated shell**: `site/web/index.html` is built by
+  `npm run build:web` from the unmodified source plus `mobile/native.css` + `mobile/native.js`
+  (inlined). Web-mode fallbacks cover share/clipboard, Blob download + file input restore, Screen
+  Wake Lock, Vibration API and GitHub release links; native-only plugins degrade gracefully. The
+  Android build path is unchanged.
+- Docs refreshed: README, CONTRIBUTING, SECURITY, NOTICE, CHANGELOG, Fastlane descriptions.
+
+---
+
 ## Backlog (explicitly not in 1.2.0 – 1.8.0)
 
 - **#7 Localization (Bengali first) + haptic pattern presets** — deferred; revisit after v1.8.0.

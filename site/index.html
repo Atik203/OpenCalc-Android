@@ -6,13 +6,13 @@
     <title>OpenCalc for Android — Native offline Casio-style scientific calculator</title>
     <meta
       name="description"
-      content="OpenCalc 991-EX as a native offline Android app: native haptic engine, in-app settings inside the CASIO wordmark, full-screen edge-to-edge layout, per-model typography and built-in GitHub updates. Free APK download; web version included."
+      content="OpenCalc 991-EX as a native offline Android app: haptic engine, CASI⚙ settings, history browser, share & copy, OLED/Light themes, quick model switch, per-model memory, JSON backup, home-screen widget, themed icon and SHA-256 verified updates. Free APK download; updated web calculator included."
     />
     <meta name="theme-color" content="#05070c" />
     <meta property="og:title" content="OpenCalc for Android — native offline scientific calculator" />
     <meta
       property="og:description"
-      content="Native haptics, CASI⚙ settings, full-screen Android app with 4 Casio models and 11 editions. Download the APK or use the web version."
+      content="Native haptics, history browser, themes, share, backup, home-screen widget and verified updates — 4 Casio models, 11 finishes, fully offline. Download the v1.8.0 APK or try the updated web calculator."
     />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/png" href="assets/favicon.png" />
@@ -317,6 +317,7 @@
       /* ---------- Hero ---------- */
       .hero {
         padding: 64px 0 8px;
+        overflow-x: clip;
       }
 
       .hero-grid {
@@ -555,6 +556,157 @@
         margin-top: 3px;
         font-size: 11.5px;
         color: var(--muted);
+      }
+
+      /* ---------- Feature tour (v1.2 - v1.8) ---------- */
+      .tour-head {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px 24px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+      }
+
+      .tour-head .sec-head {
+        margin-bottom: 0;
+      }
+
+      .tour-hint {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--dim);
+        font-size: 12.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        padding-bottom: 4px;
+      }
+
+      .tour-hint svg {
+        color: #9dc0ff;
+      }
+
+      .tour-rail {
+        display: flex;
+        gap: 16px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-padding-left: 2px;
+        padding: 4px 2px 18px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(122, 172, 255, 0.34) transparent;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .tour-rail::-webkit-scrollbar {
+        height: 8px;
+      }
+
+      .tour-rail::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.04);
+        border-radius: 99px;
+      }
+
+      .tour-rail::-webkit-scrollbar-thumb {
+        background: rgba(122, 172, 255, 0.32);
+        border-radius: 99px;
+      }
+
+      .tour-card {
+        flex: 0 0 272px;
+        scroll-snap-align: start;
+        display: flex;
+        flex-direction: column;
+        padding: 12px 12px 16px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+        transition: transform 0.18s ease, border-color 0.18s ease;
+      }
+
+      .tour-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(122, 172, 255, 0.38);
+      }
+
+      .tour-shot {
+        display: block;
+        width: 100%;
+        aspect-ratio: 520 / 1156;
+        border-radius: 15px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: #0c1018;
+      }
+
+      .tour-shot img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .tour-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 13px 2px 0;
+      }
+
+      .tour-ver {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(122, 172, 255, 0.3);
+        background: rgba(74, 140, 240, 0.14);
+        color: #b8d4ff;
+        font-size: 10px;
+        line-height: 1.2;
+        font-weight: 750;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .tour-card.gold .tour-ver {
+        border-color: rgba(235, 208, 115, 0.34);
+        background: rgba(235, 208, 115, 0.12);
+        color: var(--gold);
+      }
+
+      .tour-card h3 {
+        margin: 9px 2px 6px;
+        font-size: 16px;
+        line-height: 1.2;
+        font-weight: 750;
+        letter-spacing: -0.01em;
+      }
+
+      .tour-card p {
+        margin: 0 2px;
+        font-size: 12.8px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+
+      .tour-where {
+        display: block;
+        margin: 9px 2px 0;
+        font-size: 11.5px;
+        line-height: 1.45;
+        color: var(--dim);
+        font-weight: 600;
+      }
+
+      @media (max-width: 560px) {
+        .tour-card {
+          flex-basis: min(76vw, 272px);
+        }
+
+        .tour-hint {
+          display: none;
+        }
       }
 
       /* ---------- Features ---------- */
@@ -1109,6 +1261,7 @@
         </a>
         <nav class="nav-links" id="nav-links" aria-label="Primary">
           <a href="#screens">Screenshots</a>
+          <a href="#tour">What's new</a>
           <a href="#features">Features</a>
           <a href="#improved">Why native</a>
           <a href="#web">Web app</a>
@@ -1148,14 +1301,16 @@
       <section class="hero" style="padding-top: 46px">
         <div class="wrap hero-grid">
           <div>
-            <span class="eyebrow"><span class="dot"></span> Native Android app · <span data-latest-version>v1.1.0</span></span>
+            <span class="eyebrow"><span class="dot"></span> Native Android app · <span data-latest-version>v1.8.0</span></span>
             <h1>
               Your Casio scientific calculator, rebuilt as a <span class="grad">modern Android app.</span>
             </h1>
             <p class="hero-lead">
               OpenCalc 991-EX brings four Casio models and eleven colour editions to your phone as a real,
               offline native app — with a custom haptic engine, settings tucked inside the
-              <strong>CASI⚙</strong> wordmark, edge-to-edge full-screen fit and typography tuned per model.
+              <strong>CASI⚙</strong> wordmark, a searchable history browser, share &amp; copy, OLED and
+              Light themes, a home-screen calculator widget, JSON backup/restore and SHA-256 verified
+              in-app updates.
             </p>
             <div class="hero-cta">
               <a class="btn btn-primary" href="https://github.com/Atik203/OpenCalc-Android/releases/latest" data-download-apk>
@@ -1197,6 +1352,10 @@
               <span>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
                 100% offline · no Google services
+              </span>
+              <span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                All 7 feature releases shipped · v1.2 → v1.8
               </span>
             </div>
             <div class="stat-row">
@@ -1264,6 +1423,97 @@
               <b>CASIO fx-100MS</b>
               <span>2nd Ed · S-V.P.A.M.</span>
             </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- FEATURE TOUR -->
+      <section id="tour">
+        <div class="wrap">
+          <div class="tour-head">
+            <div class="sec-head">
+              <span class="eyebrow"><span class="dot"></span> Feature tour · v1.2.0 → v1.8.0</span>
+              <h2>Seven releases. Every new screen, up close.</h2>
+              <p>Real screens from the latest app — from the searchable history browser and long-press sharing to OLED/Light themes, backup &amp; restore, the home-screen widget and SHA-256 verified updates.</p>
+            </div>
+            <span class="tour-hint" aria-hidden="true">
+              Scroll or swipe to explore
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m0 0-5-5m5 5-5 5" /></svg>
+            </span>
+          </div>
+          <div class="tour-rail" role="list" aria-label="Feature tour screenshots" tabindex="0">
+            <article class="tour-card" role="listitem">
+              <a class="tour-shot" href="assets/feature-history.webp" target="_blank" rel="noopener" aria-label="Open full History Browser screenshot">
+                <img src="assets/feature-history.webp" width="520" height="1156" loading="lazy" alt="OpenCalc History Browser showing saved calculations with search, DEG and RAD chips, and Ans, copy, share and delete buttons" />
+              </a>
+              <div class="tour-meta"><span class="tour-ver">v1.2.0 · History</span></div>
+              <h3>Searchable history browser</h3>
+              <p>Every calculation is saved newest-first with expression, formatted result and angle/base chips. Search live, tap to replay exactly like ▲, insert as Ans, copy, share or delete single entries, and clear all with a two-tap confirmation.</p>
+              <span class="tour-where">Settings → Storage → Browse</span>
+            </article>
+            <article class="tour-card" role="listitem">
+              <a class="tour-shot" href="assets/feature-share.webp" target="_blank" rel="noopener" aria-label="Open full Share and Copy Result screenshot">
+                <img src="assets/feature-share.webp" width="520" height="1156" loading="lazy" alt="OpenCalc Result actions bar over the LCD showing Copy result, Copy expression and Share result for 1÷3 = 1/3" />
+              </a>
+              <div class="tour-meta"><span class="tour-ver">v1.3.0 · Share &amp; copy</span></div>
+              <h3>Long-press the LCD to share</h3>
+              <p>Copy result, Copy expression or Share result in one gesture. Values are read from the exact on-screen display — natural fractions like 1/3, complex numbers, roots, scientific notation and base-N results — with a toast, confirm haptic and Android's plain-text share sheet.</p>
+              <span class="tour-where">Long-press the LCD · history rows have Share too</span>
+            </article>
+            <article class="tour-card gold" role="listitem">
+              <a class="tour-shot" href="assets/feature-themes.webp" target="_blank" rel="noopener" aria-label="Open full Light theme screenshot">
+                <img src="assets/feature-themes.webp" width="520" height="1156" loading="lazy" alt="OpenCalc Light theme settings showing Midnight, OLED Black and Light appearance swatches plus Keep screen awake" />
+              </a>
+              <div class="tour-meta"><span class="tour-ver">v1.4.0 · Themes</span></div>
+              <h3>Midnight, OLED Black &amp; Light</h3>
+              <p>Swap the app chrome with live preview swatches — pure-black OLED saves AMOLED power while Light switches the sheet, history, result bar and toasts to a daylight palette. Calculator hardware colours stay authentic, system bars follow the theme, and Keep screen awake stops the display timing out.</p>
+              <span class="tour-where">Settings → Display → Appearance</span>
+            </article>
+            <article class="tour-card" role="listitem">
+              <a class="tour-shot" href="assets/feature-quick.webp" target="_blank" rel="noopener" aria-label="Open full Quick Switch screenshot">
+                <img src="assets/feature-quick.webp" width="520" height="1156" loading="lazy" alt="OpenCalc Quick switch mini-sheet in OLED Black with four model chips and edition colour dots" />
+              </a>
+              <div class="tour-meta"><span class="tour-ver">v1.5.0 · Quick switch</span></div>
+              <h3>Long-press CASI⚙ to switch models</h3>
+              <p>A compact mini-sheet with 2×2 model chips and edition swatches switches calculator model and colour instantly behind a translucent backdrop, staying open for rapid A/B comparison. Normal tap on the gear still opens full Settings, and every change persists.</p>
+              <span class="tour-where">Long-press the CASI⚙ gear</span>
+            </article>
+            <article class="tour-card" role="listitem">
+              <a class="tour-shot" href="assets/feature-backup.webp" target="_blank" rel="noopener" aria-label="Open full Backup, Restore and Per-model memory screenshot">
+                <img src="assets/feature-backup.webp" width="520" height="1156" loading="lazy" alt="OpenCalc Storage settings with Back up settings, Restore settings, Calculation history and Per-model preferences rows" />
+              </a>
+              <div class="tour-meta"><span class="tour-ver">v1.6.0 · Backup &amp; per-model</span></div>
+              <h3>Backup, restore &amp; per-model memory</h3>
+              <p>Save a complete <code>opencalc-backup-v1</code> JSON backup through Android's document picker (or copy it as text) and restore with strict validation plus Replace or Merge. Each calculator model also remembers its own angle, format, contrast and display preferences.</p>
+              <span class="tour-where">Settings → Storage &amp; Calculator</span>
+            </article>
+            <article class="tour-card gold" role="listitem">
+              <a class="tour-shot" href="assets/feature-widget.webp" target="_blank" rel="noopener" aria-label="Open full Home-screen widget and themed icon illustration">
+                <img src="assets/feature-widget.webp" width="520" height="1156" loading="lazy" alt="OpenCalc 4×2 home-screen calculator widget showing 12 + 7 = 19 with a 5×4 keypad, plus the Material You themed OpenCalc app icon" />
+              </a>
+              <div class="tour-meta"><span class="tour-ver">v1.7.0 · Widget &amp; icon</span></div>
+              <h3>Home-screen widget &amp; themed icon</h3>
+              <p>A resizable 4×2 widget (down to 3×2) with right-aligned expression/result and a 20-key keypad for chained arithmetic, percent and sign — state survives rotation, restart and process death, and the widget follows the app theme. Android 13+ themed (monochrome) launcher icons tint OpenCalc to match your wallpaper.</p>
+              <span class="tour-where">Launcher widget picker · themed home screen</span>
+            </article>
+            <article class="tour-card" role="listitem">
+              <a class="tour-shot" href="assets/feature-updates.webp" target="_blank" rel="noopener" aria-label="Open full Verified Updates screenshot">
+                <img src="assets/feature-updates.webp" width="520" height="1156" loading="lazy" alt="OpenCalc Updates settings showing Check for updates automatically, Last checked, Installer opened and a Verified download SHA-256 badge" />
+              </a>
+              <div class="tour-meta"><span class="tour-ver">v1.8.0 · Verified updates</span></div>
+              <h3>SHA-256 verified updates</h3>
+              <p>Daily automatic checks (or manual), Last checked time, GitHub latest channel info and a subtle gold dot on the gear when a newer release exists. Downloads are hashed natively while streaming and only handed to Android's installer when the SHA-256 matches the GitHub release digest.</p>
+              <span class="tour-where">Settings → Updates</span>
+            </article>
+            <article class="tour-card" role="listitem">
+              <a class="tour-shot" href="assets/feature-whatsnew.webp" target="_blank" rel="noopener" aria-label="Open full What's New release notes screenshot">
+                <img src="assets/feature-whatsnew.webp" width="520" height="1156" loading="lazy" alt="OpenCalc What's new view rendering OpenCalc 1.8.0 release notes with headings, bullets and a quote" />
+              </a>
+              <div class="tour-meta"><span class="tour-ver">v1.8.0 · What's new</span></div>
+              <h3>What's new, skip &amp; remind me later</h3>
+              <p>Read full release notes in a safe in-app What's new view, skip a specific version until you want it, or hide the update dot for the current session with Remind me later. Missing or mismatched digests are blocked with a clear explanation instead of installing an unverified APK.</p>
+              <span class="tour-where">Settings → Updates → What's new</span>
+            </article>
           </div>
         </div>
       </section>
@@ -1365,7 +1615,7 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M5 12l5-5M5 12l5 5"/><path d="M19 5v14"/></svg>
               </div>
               <h3>Modern Android details</h3>
-              <p>Back gesture closes Settings, pop-ups and LCD dialogs step by step then minimizes the app. Adaptive icon, dark splash screen, immersive mode toggle, local persistence for model, edition, settings and history — and a two-tap data reset.</p>
+              <p>Back gesture closes Settings, pop-ups and LCD dialogs step by step then minimizes the app. Adaptive + monochrome themed icon, dark splash screen, immersive mode, keep-screen-awake, local persistence for model, edition, per-model preferences and history — plus a two-tap data reset.</p>
             </article>
           </div>
         </div>
@@ -1428,11 +1678,13 @@
         <div class="wrap">
           <div class="web-band">
             <div>
-              <h2>Try it right now — no install needed.</h2>
+              <h2>Try our updated web calculator - no install needed.</h2>
               <p>
-                The complete original OpenCalc web calculator runs right here in your browser, offline-capable as a
-                single HTML file. Prefer it as an app? Grab the Android APK above for haptics, settings and the
-                full-screen native experience. Original web design &amp; implementation by
+                The hosted web edition runs the same updated OpenCalc shell as the app — full-screen layout tuned per
+                model, <strong>CASI⚙</strong> settings, searchable history, share &amp; copy, Midnight/OLED/Light themes,
+                quick model switch, per-model memory and JSON backup/restore — in one self-contained HTML file. Native
+                Android adds haptics, the home-screen widget and verified in-app updates. Original web design &amp;
+                implementation by
                 <a href="https://nafis.is-a.dev/projects/opencalc/" target="_blank" rel="noopener">Azizul Haque Nafis</a>.
               </p>
             </div>

@@ -1,10 +1,12 @@
 # OpenCalc — native Android app
 
 The **OpenCalc 991-EX** scientific calculator packaged as a true offline Android app with
-[Capacitor 9](https://capacitorjs.com), plus a small native layer that makes it feel like a modern
-system app. The original single-file web app (`OpenCalc 991-EX.html`) is left untouched and still
-works on its own — original web design by
-[Azizul Haque Nafis](https://github.com/azizulhaquenafis) (see [Credits](#credits--attribution)).
+[Capacitor 9](https://capacitorjs.com), plus a shell layer that makes it feel like a modern
+system app. The original single-file web app (`OpenCalc 991-EX.html`) is left untouched — original
+web design by [Azizul Haque Nafis](https://github.com/azizulhaquenafis) (see
+[Credits](#credits--attribution)). The same shell also powers the hosted web edition at
+<https://opencalc-android.vercel.app/web/index.html> (built into a standalone HTML file with
+web-mode fallbacks for sharing, clipboard, backup files and Keep awake).
 
 > **Website & downloads:** <https://opencalc-android.vercel.app> · **Latest APK:**
 > [GitHub Releases](https://github.com/Atik203/OpenCalc-Android/releases/latest) ·
@@ -105,9 +107,11 @@ works on its own — original web design by
   - **LCD glass** widened/enlarged on every model (e.g. fx-100MS ~ +9 % height) and LCD type
     raised ~4 % (`#expression` 6.05 cqw, `#answer` 6.1 cqw), filling the small gaps at the top
     and bottom of the chassis.
-- **No system keyboard** — the calculator is entirely on-screen. The activity uses
-  `windowSoftInputMode="stateAlwaysHidden|adjustNothing"` and hides the IME on start/resume/focus,
-  so the keyboard never pops up or resizes the layout.
+- **No system keyboard (except history search)** — every calculator key is on-screen. The activity
+  uses `windowSoftInputMode="stateAlwaysHidden|adjustNothing"` and hides the IME on start/resume/
+  focus, so the keyboard never pops up or resizes the layout on the calculator. The only exception is
+  the dedicated History search field (`#oc-history-search`), where the IME may appear as an overlay
+  while focused and is hidden again on blur/back/close.
 - **App icon & splash** — generated from `assets/logo.svg` for all densities (light/dark splash,
   Android 12+ system splash, adaptive icon).
 - **100 % offline, no Google services** — works on China ROMs (OriginOS, HyperOS, ColorOS…) with no
@@ -121,20 +125,29 @@ works on its own — original web design by
 
 ```
 OpenCalc 991-EX.html        original single-file web app (untouched source of truth)
-mobile/native.css           native layout, wordmark gear, typography & settings-sheet styles
-mobile/native.js            raw Capacitor bridge: haptics, settings, persistence, back, IME-safe UI
-scripts/build-web.mjs       copies the HTML into www/ and injects native.css + native.js (hashed)
+mobile/native.css           shell layout, wordmark gear, typography, themes & sheet styles
+mobile/native.js            shared shell: native Capacitor bridge + web-mode fallbacks for the hosted web edition
+scripts/build-web.mjs       builds www/ (hashed assets) and standalone site/web/index.html from the shared shell
+scripts/site-assets.mjs     generates website screenshots/icons, feature WebPs & Fastlane phone screenshots (sharp)
 assets/logo.svg             app icon + splash source
 capacitor.config.json       Capacitor config (app id, SystemBars, SplashScreen)
 android/                    native Android project (Gradle 9.8.2, AGP 9.4.1, SDK 37 / Android 17)
   app/src/main/java/app/opencalc/calculator/
-    MainActivity.java       WebView font-size / IME / edge-to-edge setup
+    MainActivity.java       WebView font-size / IME / edge-to-edge setup + plugin registration
     HapticEnginePlugin.java native haptic engine (strength-scaled waveforms + CONFIRM/REJECT)
+    AppUpdaterPlugin.java   verified in-app updater (SHA-256 digest check + installer)
+    SharePlugin.java        share sheet / clipboard fallback (v1.3)
+    ChromePlugin.java       keep screen awake + chrome helpers (v1.4)
+    BackupPlugin.java       SAF JSON backup / restore (v1.6)
+    OpenCalcWidget*.java    home-screen widget provider/plugin/engine/theme (v1.7)
+site/                       Vercel landing page (site/index.html) + hosted updated web calculator (site/web/index.html)
+fastlane/                   Fastlane metadata tree (title, descriptions, changelogs 3-9, 1080 px screenshots)
 www/                        generated web bundle for the app (git-ignored)
 dist/                       ready-to-install APKs (git-ignored; attach to GitHub Releases)
 ```
 
-The original web app still works on its own; `npm run build:web` only writes to `www/`.
+The original web app file stays unmodified and self-contained. `npm run build:web` writes the
+Capacitor bundle to `www/` and the inlined, standalone updated web edition to `site/web/index.html`.
 
 ## Requirements
 
@@ -148,7 +161,7 @@ The original web app still works on its own; `npm run build:web` only writes to 
 
 ```powershell
 npm install
-npm run build:web        # OpenCalc 991-EX.html + mobile/* -> www/ (versioned asset URLs)
+npm run build:web        # OpenCalc 991-EX.html + mobile/* -> www/ and site/web/index.html
 npx cap sync android     # copies www/ and plugins into the Android project
 
 # debug APK (no signing setup needed)
@@ -230,19 +243,30 @@ previews the changes without writing).
 
 The public download page lives in `site/` and is deployed on Vercel: **https://opencalc-android.vercel.app**
 
-- Hero, screenshot gallery, feature grid, web-vs-native comparison, install steps, credits and CASIO
-  disclaimer — single static `site/index.html` with no external assets.
-- Download buttons call the GitHub Releases API at runtime and always point to the newest
-  `*-release.apk` (falling back to `/releases/latest`).
-- `site/web/index.html` hosts the original single-file web calculator so visitors can use it right in
-  the browser.
-- Regenerate optimized screenshots/icons with `npm run site:assets` (source screenshots are placed in
-  `OC_SHOTS_DIR` or the default temp folder).
-- Redeploy: `cd site && vercel deploy --prod --yes --scope atikurrahaman0304gmailcoms-projects`.
+- Hero, 4-model screenshot gallery, **feature tour with real screenshots of every v1.2→v1.8 feature**
+  (`site/assets/feature-*.webp`: history browser, result actions/share, Light settings/themes, OLED
+  quick switch, backup & per-model storage, home-screen widget + themed icon illustration, verified
+  updates, What's new), refreshed feature grid, web-vs-native comparison, install steps (including
+  Obtainium), credits and CASIO disclaimer — single static `site/index.html`.
+- Download buttons and the version label call the GitHub Releases API at runtime and always point to
+  the newest `*-release.apk` (falling back to `/releases/latest`).
+- `site/web/index.html` is the **updated OpenCalc shell** (same CSS/JS as the app, inlined by
+  `npm run build:web`): full-screen layout, CASI⚙ settings, history browser, share/copy,
+  Midnight/OLED/Light themes, quick switch, per-model memory and JSON backup/restore work in the
+  browser; web-mode fallbacks cover `navigator.share`/clipboard, Blob download + file input upload and
+  Screen Wake Lock, while native-only features degrade gracefully.
+- Regenerate optimized screenshots/icons and Fastlane phone screenshots with `npm run site:assets`
+  (source device screenshots are placed in `OC_SHOTS_DIR` or the default temp folder; `sharp` is a
+  dev dependency). `site/web/index.html` is intentionally not overwritten by that script.
+- Redeploy: push to `main` (Vercel Git integration, Root Directory `site`) or run
+  `cd site && vercel deploy --prod --yes --scope atikurrahaman0304gmailcoms-projects`.
+- Feature tour screenshots are generated at 360×800 @2x from the real app UI (Playwright) and resized
+  to 520×1156 WebP; `feature-widget.webp` is an illustrative home-screen mock built from the actual
+  widget palette/layout and monochrome vector.
 
 ## Repository docs
 
-- [ROADMAP.md](ROADMAP.md) — planned releases v1.2.0 → v1.8.0 (7 features)
+- [ROADMAP.md](ROADMAP.md) — delivered releases v1.2.0 → v1.8.0 (all 7 features shipped)
 - [CHANGELOG.md](CHANGELOG.md) — release history
 - [CONTRIBUTING.md](CONTRIBUTING.md) — setup, guidelines and the 11-model test checklist
 - [SECURITY.md](SECURITY.md) — security model, updater hardening, how to verify a release APK

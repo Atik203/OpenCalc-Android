@@ -12,8 +12,10 @@ others — full credit and thanks to everyone below.
 - Source file: `OpenCalc 991-EX.html` (included unmodified)
 
 All credit for the web calculator design, Casio-style rendering, math engine integration and web UI
-concept belongs to him. The MIT license in this repository covers the native Android additions made
-on top of that file, not the original web app itself.
+concept belongs to him. The MIT license in this repository covers the native Android additions and
+the shared shell overlays (`mobile/native.css`, `mobile/native.js`) made on top of that file — and
+used by the hosted web edition — not the original web app itself. `OpenCalc 991-EX.html` itself is
+kept unmodified.
 
 ## Product design & reference
 

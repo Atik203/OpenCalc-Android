@@ -6,8 +6,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
-No features are currently planned for the next minor release. The v1.2.0 – v1.8.0 roadmap is complete;
-see the backlog in [ROADMAP.md](ROADMAP.md) (localization / haptic pattern presets, iOS, etc.).
+### Added
+
+- **Website feature tour with real screenshots** (`site/index.html`, `site/assets/feature-*.webp`):
+  eight scroll-snap cards with real 520×1156 WebP screenshots covering every release — History
+  Browser (v1.2), Share & Copy Result (v1.3), Midnight/OLED Black/Light themes + Keep awake (v1.4),
+  Quick switch mini-sheet (v1.5), Backup/Restore + per-model storage (v1.6), home-screen widget +
+  themed icon illustration (v1.7), SHA-256 verified updates and What's new/skip controls (v1.8).
+- Refreshed hero copy/meta description, feature cards, "What's new" nav link and updated web-app
+  section on the landing page.
+- **Updated hosted web calculator** at `site/web/index.html`: no longer a copy of the original web
+  app — it is compiled by `npm run build:web` from `OpenCalc 991-EX.html` + `mobile/native.css` +
+  `mobile/native.js` into one standalone HTML file, so the hosted page runs our updated full-screen
+  shell with CASI⚙ settings, history browser, share/copy, themes, quick switch, per-model memory
+  and JSON backup/restore.
+
+### Changed
+
+- `mobile/native.js` now runs in **web mode** when the Capacitor bridge is absent (the Android path
+  is unchanged): `navigator.share` with clipboard fallback, Blob download + file-input backup
+  restore, Screen Wake Lock for Keep awake, `navigator.vibrate` best-effort haptics, GitHub release
+  page link instead of the native installer, and no-op native-only plugins.
+- `scripts/build-web.mjs` emits both `www/` and the inline `site/web/index.html`; original
+  `OpenCalc 991-EX.html` stays untouched. `scripts/site-assets.mjs` no longer overwrites
+  `site/web/index.html` with the old single-file copy; `sharp` is declared as a dev dependency.
+- README, CONTRIBUTING, SECURITY, ROADMAP and NOTICE updated for v1.2–v1.8 features, verified
+  updates, web-mode shell, feature screenshots and the updated hosted web edition.
+
+The v1.2.0 – v1.8.0 roadmap is complete; see the backlog in [ROADMAP.md](ROADMAP.md) (localization /
+haptic pattern presets, iOS, etc.). No app version bump is needed for these website/docs changes.
 
 ## [1.8.0] - 2026-12-16
 
