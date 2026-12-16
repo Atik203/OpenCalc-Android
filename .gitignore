@@ -4,6 +4,9 @@ node_modules/
 # generated web bundle (npm run build:web)
 www/
 
+# generated app shell bundle (npm run build:shell)
+mobile/dist/
+
 # android build output & local machine files
 android/.gradle/
 android/build/

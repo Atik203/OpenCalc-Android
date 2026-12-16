@@ -4,7 +4,10 @@
   "private": true,
   "description": "OpenCalc 991-EX as a native offline Android app (Capacitor 9) with native haptics, in-app settings, GitHub updater and per-model typography",
   "scripts": {
-    "build:web": "node scripts/build-web.mjs",
+    "build:shell": "node scripts/build-shell.mjs",
+    "build:web": "node scripts/build-shell.mjs && node scripts/build-web.mjs",
+    "typecheck:shell": "tsc -p mobile/tsconfig.json --noEmit",
+    "test:shell": "vitest run",
     "sync": "npm run build:web && cap sync android",
     "assets": "capacitor-assets generate --android --iconBackgroundColor #0c1018 --iconBackgroundColorDark #0c1018 --splashBackgroundColor #0c1018 --splashBackgroundColorDark #0c1018 --logoSplashScale 0.34",
     "android": "npm run sync && cap open android",
@@ -21,7 +24,11 @@
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^9.2.0",
-    "sharp": "^0.35.6"
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "sharp": "^0.35.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "license": "MIT",
   "author": {
