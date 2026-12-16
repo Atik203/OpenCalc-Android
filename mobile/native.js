@@ -426,6 +426,17 @@
     '<path d="M4.5 7h15M9.5 7V4.8h5V7M7 7l.8 12.2h8.4L17 7M10.2 11v4.5M13.8 11v4.5"/>' +
     "</svg>";
 
+  const SHARE_SVG =
+    '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/>' +
+    '<path d="m8.3 10.7 7.4-4.3M8.3 13.3l7.4 4.3"/>' +
+    "</svg>";
+
+  const EXPR_SVG =
+    '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+    '<path d="M5 7h14M5 12h9M5 17h11"/>' +
+    "</svg>";
+
   const CLOCK_SVG =
     '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.1 2"/>' +
@@ -539,6 +550,7 @@
 
   function openSettings() {
     if (settingsOpen) return;
+    closeResultBar(false);
     settingsOpen = true;
     historyView = false;
     historyQuery = "";
@@ -603,7 +615,7 @@
 
   const UPDATE_REPO = (typeof window.__OC_UPDATE_REPO__ === "string" && window.__OC_UPDATE_REPO__) || "Atik203/OpenCalc-Android";
   const appInfo = {
-    versionName: (typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__) || "1.2.0",
+    versionName: (typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__) || "1.3.0",
     versionCode: 0,
   };
   const updateState = {
@@ -910,12 +922,21 @@
   function copyToClipboard(text) {
     const value = String(text == null ? "" : text);
     if (!value) return Promise.reject(new Error("Nothing to copy"));
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-      return navigator.clipboard.writeText(value).catch(function () {
-        return legacyCopy(value);
+    // Last-resort native clipboard (SharePlugin.copyText) when both the async
+    // Clipboard API and execCommand fallback are unavailable.
+    const viaNative = function () {
+      return nativeCall("Share", "copyText", { text: value }).then(function (res) {
+        if (res && res.ok === false) throw new Error("Copy failed");
+        return res;
       });
+    };
+    const viaLegacy = function () {
+      return legacyCopy(value).catch(viaNative);
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      return navigator.clipboard.writeText(value).catch(viaLegacy);
     }
-    return legacyCopy(value);
+    return viaLegacy();
   }
 
   function getHistoryEntries() {
@@ -1113,6 +1134,15 @@
       copyBtn.dataset.ocHaptic = "tick";
       copyBtn.innerHTML = COPY_SVG;
 
+      const shareBtn = el("button", "oc-hist-act oc-hist-share");
+      shareBtn.type = "button";
+      shareBtn.title = "Share result";
+      shareBtn.setAttribute("aria-label", "Share result");
+      shareBtn.dataset.ocAction = "history-share";
+      shareBtn.dataset.index = String(item.index);
+      shareBtn.dataset.ocHaptic = "click";
+      shareBtn.innerHTML = SHARE_SVG;
+
       const delBtn = el("button", "oc-hist-act oc-hist-del");
       delBtn.type = "button";
       delBtn.title = "Delete entry";
@@ -1122,7 +1152,7 @@
       delBtn.dataset.ocHaptic = "tick";
       delBtn.innerHTML = TRASH_SVG;
 
-      side.append(ansBtn, copyBtn, delBtn);
+      side.append(ansBtn, copyBtn, shareBtn, delBtn);
       row.append(main, side);
       list.append(row);
     });
@@ -1225,6 +1255,405 @@
       if (settingsOpen && historyView) renderHistoryList();
     }, 3300);
   }
+
+  /* ================================================================== *
+   * Share / Copy Result (v1.3.0)
+   * ================================================================== */
+
+  // Converts the app's internal entry notation into readable plain text for
+  // copying/sharing: sqrt⟪9⟫ -> sqrt(9), ⟪1⟫/⟪2⟫ -> 1/2.
+  function prettyExpression(raw) {
+    let text = String(raw == null ? "" : raw).trim();
+    if (!text) return "";
+    try {
+      if (
+        typeof entryNotation === "function" &&
+        !(typeof isMathLive === "function" && isMathLive())
+      ) {
+        text = String(entryNotation(text));
+      }
+    } catch (_) {}
+    return text
+      .replace(/\b(sqrt|cbrt|abs|Abs)⟪□⟫/g, "$1(")
+      // Natural fraction template ⟪1⟫/⟪2⟫ reads best as 1/2.
+      .replace(
+        /⟪(-?\d+(?:\.\d+)?)⟫\s*\/\s*⟪(-?\d+(?:\.\d+)?)⟫/g,
+        "$1/$2"
+      )
+      .replace(/⟪/g, "(")
+      .replace(/⟫/g, ")")
+      .replace(/□/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  // Exact on-screen result. Math-typed answers put the plain string in
+  // aria-label/title (their textContent can miss fraction bars), plain answers
+  // use title/textContent.
+  function currentResultText() {
+    try {
+      const answerEl = document.getElementById("answer");
+      if (!answerEl) return "";
+      const aria = answerEl.getAttribute("aria-label");
+      if (aria && aria.trim()) return aria.trim();
+      const title = answerEl.title;
+      if (title && title.trim()) return title.trim();
+      return String(answerEl.textContent || "").trim();
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function currentExpressionText() {
+    let raw = "";
+    try {
+      const exprEl = document.getElementById("expression");
+      raw = exprEl ? String(exprEl.value || "") : "";
+    } catch (_) {
+      raw = "";
+    }
+    if (raw.trim()) return prettyExpression(raw);
+    // After "=" some flows clear the input; fall back to the history entry
+    // that produced the result currently on screen.
+    try {
+      if (typeof done !== "undefined" && done) {
+        const st = getState();
+        const entries = st && Array.isArray(st.history) ? st.history : [];
+        const latest = entries[0];
+        const curResult = currentResultText();
+        if (latest && curResult && String(latest.text) === curResult) {
+          return prettyExpression(latest.label || latest.replay || "");
+        }
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  function shareResultText() {
+    return currentResultText() || currentExpressionText();
+  }
+
+  function shareTextNative(text, title) {
+    const value = String(text == null ? "" : text);
+    if (!value) return Promise.reject(new Error("Nothing to share"));
+    return nativeCall("Share", "shareText", {
+      text: value,
+      title: title || "OpenCalc result",
+    }).then(function (res) {
+      if (res && res.ok === false) throw new Error(res.error || "Share failed");
+      return res;
+    });
+  }
+
+  function copyWithFeedback(text) {
+    const value = String(text == null ? "" : text);
+    if (!value) {
+      showToast("Nothing to copy");
+      return Promise.resolve(false);
+    }
+    return copyToClipboard(value)
+      .then(function () {
+        showToast("Copied “" + value.slice(0, 42) + "”");
+        lastHapticAt = -1e9;
+        haptic("confirm");
+        return true;
+      })
+      .catch(function () {
+        showToast("Couldn't copy to clipboard");
+        return false;
+      });
+  }
+
+  let resultBarOpen = false;
+  let resultBarCloseTimer = 0;
+
+  const resultBackdrop = el("div", "oc-result-backdrop");
+  resultBackdrop.id = "oc-result-backdrop";
+  resultBackdrop.hidden = true;
+
+  const resultBar = el("section", "oc-result-bar");
+  resultBar.id = "oc-result-bar";
+  resultBar.hidden = true;
+  resultBar.tabIndex = -1;
+  resultBar.setAttribute("role", "dialog");
+  resultBar.setAttribute("aria-modal", "true");
+  resultBar.setAttribute("aria-label", "Result actions");
+  resultBar.innerHTML =
+    '<div class="oc-result-grip" aria-hidden="true"></div>' +
+    '<div class="oc-result-head">' +
+    '<span class="oc-result-title">Result actions</span>' +
+    '<button type="button" class="oc-icon-btn oc-result-close" aria-label="Close result actions" data-result-action="close" data-oc-haptic="tick">' +
+    CLOSE_SVG +
+    "</button>" +
+    "</div>" +
+    '<p class="oc-result-preview" id="oc-result-preview"></p>' +
+    '<div class="oc-result-actions">' +
+    '<button type="button" class="oc-result-action" id="oc-result-copy" data-result-action="copy-result" data-oc-haptic="click">' +
+    COPY_SVG +
+    "<span>Copy result</span></button>" +
+    '<button type="button" class="oc-result-action" id="oc-result-copy-expr" data-result-action="copy-expression" data-oc-haptic="click">' +
+    EXPR_SVG +
+    "<span>Copy expression</span></button>" +
+    '<button type="button" class="oc-result-action oc-result-action-primary" id="oc-result-share" data-result-action="share-result" data-oc-haptic="click">' +
+    SHARE_SVG +
+    "<span>Share result</span></button>" +
+    "</div>";
+  document.body.append(resultBackdrop, resultBar);
+
+  function updateResultBarContent() {
+    const resultText = currentResultText();
+    const exprText = currentExpressionText();
+    const preview = document.getElementById("oc-result-preview");
+    const copyResultBtn = document.getElementById("oc-result-copy");
+    const copyExprBtn = document.getElementById("oc-result-copy-expr");
+    const shareBtn = document.getElementById("oc-result-share");
+    const previewText =
+      exprText && resultText && exprText !== resultText
+        ? exprText + " = " + resultText
+        : resultText || exprText || "Nothing on the display yet";
+    if (preview) {
+      preview.textContent = previewText;
+      preview.title = previewText;
+    }
+    if (copyResultBtn) copyResultBtn.disabled = !resultText;
+    if (copyExprBtn) copyExprBtn.disabled = !exprText;
+    if (shareBtn) shareBtn.disabled = !(resultText || exprText);
+  }
+
+  function openResultBar() {
+    if (settingsOpen || resultBarOpen) return false;
+    updateResultBarContent();
+    if (!currentResultText() && !currentExpressionText()) return false;
+    clearTimeout(resultBarCloseTimer);
+    resultBarOpen = true;
+    resultBackdrop.hidden = false;
+    resultBar.hidden = false;
+    requestAnimationFrame(function () {
+      if (!resultBarOpen) return;
+      resultBackdrop.classList.add("oc-show");
+      resultBar.classList.add("oc-show");
+      try {
+        resultBar.focus({ preventScroll: true });
+      } catch (_) {}
+    });
+    return true;
+  }
+
+  function closeResultBar(restoreFocus) {
+    if (!resultBarOpen) return;
+    resultBarOpen = false;
+    resultBackdrop.classList.remove("oc-show");
+    resultBar.classList.remove("oc-show");
+    clearTimeout(resultBarCloseTimer);
+    resultBarCloseTimer = setTimeout(function () {
+      if (resultBarOpen) return;
+      resultBackdrop.hidden = true;
+      resultBar.hidden = true;
+    }, 200);
+    if (restoreFocus) {
+      try {
+        gearBtn.focus({ preventScroll: true });
+      } catch (_) {}
+    }
+  }
+
+  function handleResultAction(action) {
+    switch (action) {
+      case "close":
+        closeResultBar(true);
+        break;
+      case "copy-result": {
+        const text = currentResultText();
+        if (!text) {
+          showToast("No result to copy yet");
+          break;
+        }
+        copyWithFeedback(text).then(function (ok) {
+          if (ok) closeResultBar(true);
+        });
+        break;
+      }
+      case "copy-expression": {
+        const text = currentExpressionText();
+        if (!text) {
+          showToast("No expression to copy yet");
+          break;
+        }
+        copyWithFeedback(text).then(function (ok) {
+          if (ok) closeResultBar(true);
+        });
+        break;
+      }
+      case "share-result": {
+        const text = shareResultText();
+        if (!text) {
+          showToast("Nothing to share yet");
+          break;
+        }
+        closeResultBar(true);
+        shareTextNative(text, "OpenCalc result").catch(function () {
+          showToast("Couldn't open share sheet");
+        });
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  resultBackdrop.addEventListener("click", function () {
+    closeResultBar(true);
+  });
+
+  resultBar.addEventListener(
+    "pointerdown",
+    function (event) {
+      if (event.button !== undefined && event.button !== 0) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const control = target.closest("[data-oc-haptic]");
+      if (!control || control.disabled) return;
+      lastHapticAt = -1e9;
+      haptic(control.dataset.ocHaptic || "tick");
+    },
+    true
+  );
+
+  resultBar.addEventListener("click", function (event) {
+    const target = event.target instanceof Element ? event.target : null;
+    const actionEl = target ? target.closest("[data-result-action]") : null;
+    if (!actionEl || actionEl.disabled) return;
+    if (event.detail === 0) {
+      lastHapticAt = -1e9;
+      haptic(actionEl.dataset.ocHaptic || "tick");
+    }
+    handleResultAction(actionEl.dataset.resultAction);
+  });
+
+  // Long-press on the LCD (the calculator itself is pointer-events:none, so the
+  // press lands on .screen-bezel). ≈450 ms with movement cancel; never fires
+  // over the LCD dialog, solar key, settings sheet or while powered off.
+  const LONG_PRESS_MS = 450;
+  const LONG_PRESS_MOVE_TOLERANCE = 12;
+  let lcdPressTimer = 0;
+  let lcdPressPointerId = null;
+  let lcdPressStartX = 0;
+  let lcdPressStartY = 0;
+
+  function cancelLcdLongPress() {
+    if (lcdPressTimer) {
+      clearTimeout(lcdPressTimer);
+      lcdPressTimer = 0;
+    }
+    lcdPressPointerId = null;
+  }
+
+  function lcdLongPressAllowed() {
+    if (settingsOpen || resultBarOpen) return false;
+    const lcd = document.getElementById("lcd");
+    if (!lcd || lcd.classList.contains("off")) return false;
+    const dlg = document.getElementById("dialog");
+    if (dlg && dlg.open) return false;
+    if (document.querySelector("dialog[open]")) return false;
+    return true;
+  }
+
+  const screenBezel = document.querySelector(".screen-bezel");
+  if (screenBezel) {
+    screenBezel.addEventListener("pointerdown", function (event) {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (event.isPrimary === false) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target && target.closest("#dialog, .solar, .solar-wrap, #oc-sheet, #oc-result-bar")) return;
+      if (!lcdLongPressAllowed()) return;
+      cancelLcdLongPress();
+      const pointerId = event.pointerId;
+      lcdPressPointerId = pointerId;
+      lcdPressStartX = event.clientX;
+      lcdPressStartY = event.clientY;
+      try {
+        event.preventDefault();
+      } catch (_) {}
+      lcdPressTimer = setTimeout(function () {
+        lcdPressTimer = 0;
+        if (lcdPressPointerId !== pointerId) return;
+        lcdPressPointerId = null;
+        if (!lcdLongPressAllowed()) return;
+        if (openResultBar()) {
+          lastHapticAt = -1e9;
+          haptic("heavy");
+        }
+      }, LONG_PRESS_MS);
+    });
+  }
+
+  window.addEventListener(
+    "pointermove",
+    function (event) {
+      if (lcdPressPointerId === null || event.pointerId !== lcdPressPointerId) return;
+      const dx = event.clientX - lcdPressStartX;
+      const dy = event.clientY - lcdPressStartY;
+      if (dx * dx + dy * dy > LONG_PRESS_MOVE_TOLERANCE * LONG_PRESS_MOVE_TOLERANCE) {
+        cancelLcdLongPress();
+      }
+    },
+    true
+  );
+  window.addEventListener(
+    "pointerup",
+    function (event) {
+      if (lcdPressPointerId !== null && event.pointerId === lcdPressPointerId) cancelLcdLongPress();
+    },
+    true
+  );
+  window.addEventListener(
+    "pointercancel",
+    function (event) {
+      if (lcdPressPointerId !== null && event.pointerId === lcdPressPointerId) cancelLcdLongPress();
+    },
+    true
+  );
+  window.addEventListener("blur", cancelLcdLongPress);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) cancelLcdLongPress();
+  });
+
+  // While the result action bar is open it behaves like a modal: Esc / back
+  // dismisses it, calculator shortcuts behind it are blocked, Tab stays inside.
+  window.addEventListener(
+    "keydown",
+    function (event) {
+      if (!resultBarOpen) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closeResultBar(true);
+        return;
+      }
+      if (event.key === "Tab") {
+        const items = Array.prototype.slice.call(resultBar.querySelectorAll("button:not([disabled])"));
+        if (items.length) {
+          const active = document.activeElement;
+          const idx = items.indexOf(active);
+          if (event.shiftKey) {
+            if (idx <= 0) {
+              event.preventDefault();
+              items[items.length - 1].focus();
+            }
+          } else if (idx === -1 || idx === items.length - 1) {
+            event.preventDefault();
+            items[0].focus();
+          }
+        }
+        event.stopImmediatePropagation();
+        return;
+      }
+      const isButtonKey = event.key === "Enter" || event.key === " " || event.key === "Spacebar";
+      if (!isButtonKey) event.preventDefault();
+      event.stopImmediatePropagation();
+    },
+    true
+  );
 
   function renderSettings() {
     // Header switches between Settings and the History browser (v1.2.0).
@@ -1609,15 +2038,18 @@
         const entries = getHistoryEntries();
         const h = entries[idx];
         if (h) {
-          copyToClipboard(h.text)
-            .then(function () {
-              showToast("Copied “" + String(h.text).slice(0, 42) + "”");
-              lastHapticAt = -1e9;
-              haptic("confirm");
-            })
-            .catch(function () {
-              showToast("Couldn't copy to clipboard");
-            });
+          copyWithFeedback(h.text);
+        }
+        break;
+      }
+      case "history-share": {
+        const idx = parseInt(actionEl.dataset.index, 10);
+        const entries = getHistoryEntries();
+        const h = entries[idx];
+        if (h) {
+          shareTextNative(h.text, "OpenCalc result").catch(function () {
+            showToast("Couldn't open share sheet");
+          });
         }
         break;
       }
@@ -1713,6 +2145,10 @@
   }
 
   function handleBack() {
+    if (resultBarOpen) {
+      closeResultBar(true);
+      return true;
+    }
     if (settingsOpen) {
       // First back hides the search keyboard (scoped IME) without leaving History.
       const active = document.activeElement;
@@ -1840,7 +2276,12 @@
 
   document.addEventListener("contextmenu", function (event) {
     const target = event.target instanceof Element ? event.target : null;
-    if (target && target.closest("#keypad, .studio-bar, #dialog, #oc-sheet, #oc-settings-btn")) {
+    if (
+      target &&
+      target.closest(
+        "#keypad, .studio-bar, .screen-bezel, #lcd, .lcd, #dialog, #oc-sheet, #oc-result-bar, #oc-result-backdrop, #oc-settings-btn"
+      )
+    ) {
       event.preventDefault();
     }
   });

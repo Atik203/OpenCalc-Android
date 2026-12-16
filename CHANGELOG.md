@@ -8,7 +8,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Planned - see [ROADMAP.md](ROADMAP.md)
 
-- **v1.3.0** - Share / Copy result (native share sheet + long-press LCD)
 - **v1.4.0** — App themes (OLED Black, Light) + Keep screen awake
 - **v1.5.0** — Long-press CASI⚙ quick model switcher
 - **v1.6.0** — Settings backup / restore + per-model memory
@@ -16,6 +15,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **v1.8.0** — Distribution & update polish (Fastlane/Obtainium metadata, SHA-256 verified updates, update badge, auto-check option)
 
 > Localization / haptic pattern presets were intentionally left out of this cycle.
+
+## [1.3.0] - 2026-12-16
+
+### Added
+
+- **Share / Copy Result**:
+  - **Long-press the LCD** (~450 ms, cancels on movement, pointer cancel/leave or when a dialog /
+    settings sheet is open, powered off or on the solar key) plays the `heavy` haptic and slides up
+    a compact **Result actions** bar with the current value preview and three actions:
+    **Copy result**, **Copy expression**, **Share result**.
+  - Result text is read from the exact on-screen LCD value (`#answer` aria-label / title /
+    textContent), so natural fractions (`1/3`), complex numbers (`2+3i`, `i`), π / root forms,
+    scientific notation and base-N output copy and share exactly as displayed. Share falls back to
+    the current expression when no result exists yet; after `=` the expression is recovered from
+    the history entry that produced the result.
+  - Expressions are converted from the app's internal entry notation into readable plain text
+    (`sqrt⟪9⟫` → `sqrt(9)`, `⟪1⟫/⟪2⟫` → `1/2`).
+  - **Copy** shows the toast pill ("Copied “…”") with `confirm` haptic and dismisses the bar;
+    **Share result** opens Android's system share sheet with plain text only. Outside tap, close
+    button, Esc and Android back dismiss the bar; calculator keys/shortcuts are blocked while it is
+    open (Tab stays inside the bar).
+  - New native **`SharePlugin`** (`shareText` via `Intent.ACTION_SEND` + chooser, plain text only;
+    `copyText` via `ClipboardManager`). Clipboard chain: `navigator.clipboard.writeText` →
+    `execCommand("copy")` fallback → native clipboard.
+  - **History Browser rows** now include a **Share** button and reuse the shared Copy/Share actions
+    (copy feedback now goes through the same helper); context menu / callout is suppressed on the
+    LCD bezel while still allowing calculator dialogs to work.
+- Version bumped to 1.3.0 (versionCode 4).
 
 ## [1.2.0] - 2026-12-16
 

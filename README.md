@@ -43,6 +43,14 @@ works on its own — original web design by
   confirm haptic), **Delete** per row, two-tap **Clear all**, empty & no-match states. Search shows
   the system keyboard only while its field is focused (overlays the sheet without resizing; hidden
   again on back/close).
+- **Share / Copy Result (v1.3.0)** — long-press the LCD (~450 ms) for a compact action bar with
+  **Copy result**, **Copy expression** and **Share result**. Copies/shares the exact on-screen LCD
+  value (fractions, complex numbers, roots, scientific notation, base-N) with readable plain-text
+  expressions; Share result falls back to the current expression before `=`. Native `SharePlugin`
+  opens Android's share sheet (plain text only) and provides a `ClipboardManager` fallback after
+  `navigator.clipboard` / `execCommand`. Copy shows a toast pill + confirm haptic; history rows now
+  include a **Share** button and reuse the same Copy/Share actions. Dismiss by tapping outside,
+  Esc or Android back (calculator shortcuts are blocked while the bar is open).
 - **Hardware / gesture back** — closes the settings sheet, shortcuts popup, reference card,
   dropdowns and LCD dialogs first; on the home screen it minimizes the app (`@capacitor/app`).
 - **Full-screen safe-area layout** — toolbar removed; the calculator occupies the whole safe area

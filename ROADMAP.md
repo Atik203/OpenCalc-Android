@@ -11,7 +11,7 @@ v1.1.0) and the landing page, with no Play Store involved.
 | Release | versionCode | Feature | Area | Est. effort |
 | --- | --- | --- | --- | --- |
 | **v1.2.0** ✅ | 3 | History Browser - search, tap to reuse, delete entries | Native JS + sheet UI | M |
-| **v1.3.0** | 4 | Share / copy result — native share sheet + long-press LCD | Native plugin + JS | S |
+| **v1.3.0** ✅ | 4 | Share / copy result — native share sheet + long-press LCD | Native plugin + JS | S |
 | **v1.4.0** | 5 | App themes (OLED Black, Light) + Keep screen awake | CSS tokens + native flag | M |
 | **v1.5.0** | 6 | Long-press CASI⚙ quick model switcher | Native JS + mini sheet | S |
 | **v1.6.0** | 7 | Settings backup / restore + per-model memory | Native plugin + JS | M–L |
@@ -76,7 +76,12 @@ v1.1.0) and the landing page, with no Play Store involved.
 
 ---
 
-## v1.3.0 — Share / Copy Result
+## v1.3.0 — Share / Copy Result — ✅ Shipped (versionCode 4)
+
+> **Delivered:** `SharePlugin` (plain-text `shareText` + `ClipboardManager.copyText`), long-press
+> LCD action bar (Copy result / Copy expression / Share result) with exact on-screen result
+> extraction for fractions, complex, roots, scientific and base-N answers, history-row Share button
+> and shared copy feedback, native clipboard fallback chain, modal Esc/back handling.
 
 **Goal:** get a result out of the calculator quickly.
 
