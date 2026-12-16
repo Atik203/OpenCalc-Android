@@ -1,0 +1,296 @@
+/* ==========================================================================
+   OpenCalc native shell styles (Capacitor Android app)
+   Loaded AFTER the web app's own styles. The plain web page is untouched.
+   ========================================================================== */
+
+/* ---- 1. Crisp rendering + app-like touch behaviour ---------------------- */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: #0c1018;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  text-rendering: optimizeLegibility;
+}
+
+#keypad,
+.studio-bar,
+.dd-menu,
+.shortcuts-card,
+.backside-backdrop,
+#dialog,
+#oc-sheet {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#keypad button,
+.studio-bar button,
+.dd-menu button,
+.dd-menu [role="option"],
+.shortcuts-close,
+.backside-close,
+.backside-trigger,
+#dialog button {
+  touch-action: manipulation;
+}
+
+/* ---- 2. Native app chrome ------------------------------------------------
+   The web toolbar (model/colour dropdowns + help) is hidden. Settings live in
+   the brand wordmark: the final "O" of CASIO becomes a solid cog (CASI⚙) that
+   inherits the brand colour, weight and shadow of the active model + edition,
+   so it matches every calculator finish and never sits under a notch.        */
+
+.stage > .studio-bar {
+  display: none !important;
+}
+
+.device-brand {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.device-brand .oc-settings-btn {
+  position: relative;
+  top: 0.34cqw; /* optical baseline alignment with the CASIO lettering */
+  flex: none;
+  width: 7.05cqw;
+  height: 7.05cqw;
+  margin: 0 0 0 0.02cqw;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+/* Large invisible touch target around the letter-sized cog (~40 dp on a 6.7" phone). */
+.device-brand .oc-settings-btn::before {
+  content: "";
+  position: absolute;
+  inset: -1.9cqw -1.1cqw;
+  border-radius: 50%;
+}
+
+.device-brand .oc-settings-btn svg {
+  display: block;
+  width: 7.05cqw;
+  height: 7.05cqw;
+  pointer-events: none;
+  filter: drop-shadow(0 0.18cqw 0.32cqw rgba(0, 0, 0, 0.28));
+}
+
+.device-brand .oc-settings-btn:active {
+  transform: scale(0.86) rotate(30deg);
+  filter: brightness(1.18);
+}
+
+/* fx-991ES PLUS 1st edition (classic silver): smaller brand type (5.3cqw) and no
+   text shadow on the wordmark — the cog follows both. */
+body[data-model="fx-991es-plus"][data-theme="classic"] .device-brand .oc-settings-btn {
+  top: 0.2cqw;
+  width: 5.25cqw;
+  height: 5.25cqw;
+  margin-left: 0.08cqw;
+}
+
+body[data-model="fx-991es-plus"][data-theme="classic"] .device-brand .oc-settings-btn svg {
+  width: 5.25cqw;
+  height: 5.25cqw;
+  filter: none;
+}
+
+/* ---- 3. Full-screen calculator sizing ------------------------------------
+   With no separate toolbar strip, the calculator alone occupies the stage:
+   it fills the safe area edge-to-edge while keeping its 188:398 hardware
+   aspect ratio.                                                               */
+
+.stage {
+  padding: max(1px, env(safe-area-inset-top)) max(2px, env(safe-area-inset-right)) max(1px, env(safe-area-inset-bottom))
+    max(2px, env(safe-area-inset-left));
+}
+
+.device {
+  width: min(500px, calc(100vw - 4px), calc((100svh - 2px) * 188 / 398));
+  width: min(
+    500px,
+    calc(100vw - 4px),
+    calc((100dvh - 2px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 188 / 398)
+  );
+}
+
+/* Immersive full screen (Settings -> Display): the status bar is hidden and the
+   safe-area insets shrink to the camera cutout + gesture area, so the same
+   safe-area formula above automatically gives the calculator a little more room
+   while keeping its top clear of the notification / cutout zone. */
+
+/* Larger screens (tablets, foldables, desktop-class windows): the calculator is
+   drawn with container query units (cqw), so raising the cap scales every key,
+   glyph and label proportionally. */
+@media (min-width: 700px) {
+  .device {
+    width: min(680px, calc(100vw - 8px), calc((100svh - 2px) * 188 / 398));
+    width: min(
+      680px,
+      calc(100vw - 8px),
+      calc((100dvh - 2px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 188 / 398)
+    );
+  }
+}
+
+/* Models that show the reference-card tab above the calculator on phones
+   (fx-991ES PLUS, fx-100MS): leave room for that pill so nothing gets clipped. */
+@media (max-width: 620px) {
+  .device-stage:has(.backside-trigger:not([hidden])) .device {
+    width: min(500px, calc(100vw - 8px), calc((100svh - 46px) * 188 / 398));
+    width: min(
+      500px,
+      calc(100vw - 8px),
+      calc((100dvh - 46px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 188 / 398)
+    );
+  }
+}
+
+/* ---- 4. Landscape: calculator uses the full height (phones in landscape,
+   wide tablets and desktop windows); reference-card tab sits beside it. ------ */
+
+@media (orientation: landscape) and (max-height: 560px), (orientation: landscape) and (min-width: 900px) {
+  .stage {
+    flex-direction: row;
+    gap: 10px;
+    padding: max(2px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(2px, env(safe-area-inset-bottom))
+      max(4px, env(safe-area-inset-left));
+  }
+
+  .device-stage {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .device-wrap {
+    filter: drop-shadow(0 16px 30px rgba(0, 0, 0, 0.55));
+  }
+
+  .device {
+    width: min(680px, calc(100vw - 4px), calc((100svh - 2px) * 188 / 398));
+    width: min(
+      680px,
+      calc(100vw - 4px),
+      calc((100dvh - 2px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 188 / 398)
+    );
+  }
+
+  /* Reference-card tab sits beside the calculator instead of above it. */
+  .backside-trigger,
+  body[data-model="fx-991es-plus"][data-theme="classic"] .backside-trigger {
+    position: static;
+    flex: none;
+    flex-direction: column;
+    width: 40px;
+    margin: 0;
+    padding: 8px 4px;
+    gap: 3px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    transform: none;
+  }
+
+  .backside-trigger:hover,
+  body[data-model="fx-991es-plus"][data-theme="classic"] .backside-trigger:hover {
+    transform: none;
+  }
+
+  .backside-trigger-sub {
+    font-size: 8px;
+  }
+
+  .shortcuts-card {
+    max-height: calc(100dvh - 24px);
+  }
+}
+
+/* ==========================================================================
+   5. Typography clarity on phone screens
+   The web app was tuned for a wider desktop calculator; at phone width many
+   secondary legends render at 6-7 px CSS. These overrides enlarge the small
+   legends and sub-legends by ~10-17 % (all in cqw so they stay proportional
+   on tablets too) without changing the authentic key layout.
+   ========================================================================== */
+
+.legend {
+  font-size: 2.66cqw;
+}
+
+.legend sup {
+  font-size: 0.76em;
+}
+
+.navkeys .legend {
+  font-size: 2.6cqw;
+}
+
+.num-keys .legend {
+  font-size: 2.66cqw;
+}
+
+.sub-legend {
+  bottom: -3.22cqw;
+  font-size: 2.2cqw;
+}
+
+.sub-legend .leg-brk {
+  min-height: 1.95cqw;
+}
+
+.ms-2nd-tag,
+.edition-caption {
+  font-size: 2.46cqw;
+}
+
+/* CASIO fx-991CW (dense 6-column keypad: smallest legends in the web app) */
+.cw-left-grid .legend {
+  font-size: 2.6cqw;
+}
+
+.cw-util-row .legend {
+  font-size: 2.46cqw;
+}
+
+body[data-model="fx-991cw"] .sci-keys .legend,
+body[data-model="fx-991cw"] .num-keys .legend {
+  font-size: 2.6cqw;
+}
+
+/* CASIO fx-991ES PLUS 1st edition (classic silver) */
+body[data-model="fx-991es-plus"][data-theme="classic"] .navkeys .legend {
+  font-size: 2.42cqw;
+}
+
+body[data-model="fx-991es-plus"][data-theme="classic"] :is(.sci-keys, .num-keys) .legend {
+  font-size: 2.72cqw;
+}
+
+/* CASIO fx-100MS */
+body[data-model="fx-100ms"] .sci-keys .legend {
+  font-size: 2.52cqw;
+}
+
+body[data-model="fx-100ms"] .dpad-copy-lbl {
+  font-size: 2.6cqw;
+}
+
