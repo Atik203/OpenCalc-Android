@@ -4,4 +4,6 @@
     <string name="title_activity_main">OpenCalc</string>
     <string name="package_name">app.opencalc.calculator</string>
     <string name="custom_url_scheme">app.opencalc.calculator</string>
+    <string name="widget_label">OpenCalc Calculator</string>
+    <string name="widget_description">Compact calculator keypad for your home screen. Follows the app theme, keeps your calculation across restarts and opens OpenCalc when you tap the display.</string>
 </resources>

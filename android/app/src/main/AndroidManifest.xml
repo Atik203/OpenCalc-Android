@@ -28,6 +28,22 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Home-screen calculator widget (v1.7.0).
+             exported="false" is what the Android app-widget docs specify for AppWidgetProvider:
+             the system AppWidget service (and this app's own explicit key PendingIntents) can
+             still deliver broadcasts, while other apps cannot spoof key presses. -->
+        <receiver
+            android:name=".OpenCalcWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/opencalc_widget_info" />
+        </receiver>
     </application>
 
     <!-- Permissions -->

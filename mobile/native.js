@@ -248,6 +248,7 @@
     } catch (_) {
       /* storage unavailable: keep in-memory settings */
     }
+    maybeSyncWidgetTheme();
   }
 
   let settings = loadSettings();
@@ -310,6 +311,60 @@
   // Set the root attribute as early as possible (before the shell UI mounts
   // and before first paint) so the saved theme never flashes the wrong palette.
   applyChromeTheme();
+
+  /* ================================================================== *
+   * Home-screen widget theme sync (v1.7.0)
+   * Pushes the chrome theme (settings.chromeTheme || "midnight") to the
+   * native OpenCalcWidget plugin. Other features can rely on saveSettings(),
+   * dispatch `oc-theme-changed` on window/document (event.detail: theme
+   * string, { theme }, or omitted), or call window.syncWidgetTheme(theme?).
+   * ================================================================== */
+
+  let lastWidgetTheme = null;
+
+  function normalizeWidgetTheme(value) {
+    return value === "oled" || value === "light" || value === "midnight" ? value : "midnight";
+  }
+
+  function syncWidgetTheme(nextTheme) {
+    try {
+      const theme = normalizeWidgetTheme(
+        typeof nextTheme === "string" && nextTheme ? nextTheme : settings.chromeTheme || "midnight"
+      );
+      if (theme === lastWidgetTheme) return;
+      lastWidgetTheme = theme;
+      nativeCall("OpenCalcWidget", "setTheme", { theme: theme }).catch(function () {});
+    } catch (_) {}
+  }
+
+  function maybeSyncWidgetTheme() {
+    try {
+      syncWidgetTheme(settings.chromeTheme || "midnight");
+    } catch (_) {}
+  }
+
+  try {
+    window.syncWidgetTheme = syncWidgetTheme;
+  } catch (_) {}
+
+  try {
+    // Capture phase on window sees `oc-theme-changed` dispatched on window, document
+    // or any element exactly once.
+    window.addEventListener(
+      "oc-theme-changed",
+      function (event) {
+        const detail = event && event.detail;
+        const theme =
+          typeof detail === "string"
+            ? detail
+            : detail && typeof detail === "object" && typeof detail.theme === "string"
+              ? detail.theme
+              : undefined;
+        syncWidgetTheme(theme);
+      },
+      true
+    );
+  } catch (_) {}
 
   /* ================================================================== *
    * Access to the calculator app's own state (same-page globals)
@@ -4025,6 +4080,9 @@
 
     applyImmersive();
     applyKeepAwake();
+
+    // Push the saved chrome theme to the home-screen widget (defaults to midnight).
+    syncWidgetTheme();
 
     // Keep settings in sync if the model/edition changes from anywhere else.
     try {

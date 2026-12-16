@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SharePlugin.class);
         registerPlugin(ChromePlugin.class);
         registerPlugin(BackupPlugin.class);
+        registerPlugin(OpenCalcWidgetPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 
