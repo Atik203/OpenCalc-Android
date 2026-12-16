@@ -72,6 +72,7 @@ import { closeQuickSheet } from "./quick-sheet";
 import { closeResultBar } from "./result-bar";
 import { getGearButton, uiHooks, uiState } from "./state";
 import { renderWhatsNewView } from "./whats-new";
+import { openTips } from "./tips";
 
 let backdrop: HTMLDivElement;
 let sheet: HTMLElement;
@@ -762,6 +763,20 @@ export function renderSettings(): void {
   );
   aRow.append(aText);
   aGroup.append(aRow);
+
+  const tipsRow = el("div", "oc-row");
+  const tipsText = el("div", "oc-row-text");
+  tipsText.append(
+    el("span", "oc-row-label", "Tips & gestures"),
+    el("span", "oc-row-desc", "See the CASI⚙ and LCD shortcuts again")
+  );
+  const tipsBtn = el("button", "oc-btn", "Show tips");
+  tipsBtn.type = "button";
+  tipsBtn.dataset.ocAction = "tips-open";
+  tipsBtn.dataset.ocHaptic = "tick";
+  tipsBtn.setAttribute("aria-label", "Show tips & gestures");
+  tipsRow.append(tipsText, tipsBtn);
+  aGroup.append(tipsRow);
   frag.append(aGroup);
 
   sheetBody.replaceChildren(frag);
@@ -779,6 +794,7 @@ function blurSheetInputs(): void {
 
 function openSettings(): void {
   if (uiState.settingsOpen) return;
+  if (uiState.tipsOpen) return;
   closeResultBar(false);
   if (uiState.quickSheetOpen) closeQuickSheet(false);
   uiState.settingsOpen = true;
@@ -1065,6 +1081,10 @@ function handleSheetAction(actionEl: HTMLElement): void {
       sheetBody.dataset.view = "";
       renderSettings();
       break;
+    case "tips-open":
+      closeSettings();
+      openTips();
+      break;
     case "remind-later": {
       const latest = updateState.latest;
       if (!latest) break;
@@ -1164,7 +1184,7 @@ export function installTouchPolish(): void {
     if (
       target &&
       target.closest(
-        "#keypad, .studio-bar, .screen-bezel, #lcd, .lcd, #dialog, #oc-sheet, #oc-result-bar, #oc-result-backdrop, #oc-settings-btn"
+        "#keypad, .studio-bar, .screen-bezel, #lcd, .lcd, #dialog, #oc-sheet, #oc-result-bar, #oc-result-backdrop, #oc-settings-btn, #oc-tips, #oc-tips-backdrop"
       )
     ) {
       event.preventDefault();

@@ -1,0 +1,203 @@
+/* ==========================================================================
+   18. Tips & gestures (v2.1.0)
+   One-time, theme-aware modal card explaining the three shell gestures.
+   Sits above the Settings / Quick / Result overlays and below toasts.
+   ========================================================================== */
+
+.oc-tips-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--oc-backdrop-bg, rgba(4, 7, 12, 0.66));
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  backdrop-filter: blur(8px) saturate(120%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.oc-tips-backdrop.oc-show {
+  opacity: 1;
+}
+
+.oc-tips-backdrop[hidden],
+.oc-tips[hidden] {
+  display: none;
+}
+
+.oc-tips {
+  position: fixed;
+  z-index: 91;
+  left: 50%;
+  top: 50%;
+  width: min(410px, calc(100vw - 28px));
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 20px 18px;
+  color: var(--oc-sheet-text, #eef2f8);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  background: var(--oc-sheet-bg, linear-gradient(180deg, #19202d 0%, #0e131c 100%));
+  border: 1px solid var(--oc-sheet-border, rgba(255, 255, 255, 0.12));
+  border-radius: 24px;
+  box-shadow: 0 26px 64px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transform: translate(-50%, -46%) scale(0.96);
+  opacity: 0;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  outline: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.oc-tips.oc-show {
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+
+html[data-oc-theme="oled"] .oc-tips {
+  box-shadow: 0 26px 64px -18px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html[data-oc-theme="light"] .oc-tips {
+  box-shadow: 0 26px 64px -20px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.oc-tips-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.oc-tips-badge {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 1px solid var(--oc-icon-border, rgba(255, 255, 255, 0.14));
+  background: var(--oc-icon-bg, rgba(255, 255, 255, 0.07));
+  color: var(--oc-value, #7fb0ff);
+}
+
+.oc-tips-badge svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.oc-tips-head-text {
+  min-width: 0;
+}
+
+.oc-tips-head h2 {
+  margin: 0;
+  font-size: calc(19px * var(--oc-text-scale, 1));
+  line-height: 1.2;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  color: var(--oc-title, #f6f8fc);
+}
+
+.oc-tips-sub {
+  margin: 3px 0 0;
+  font-size: calc(12px * var(--oc-text-scale, 1));
+  line-height: 1.4;
+  font-weight: 550;
+  color: var(--oc-sub, #8b9ab2);
+}
+
+.oc-tips-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.oc-tips-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--oc-group-border, rgba(255, 255, 255, 0.075));
+  background: var(--oc-group-bg, rgba(255, 255, 255, 0.045));
+}
+
+.oc-tips-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--oc-icon-border, rgba(255, 255, 255, 0.14));
+  background: var(--oc-icon-bg, rgba(255, 255, 255, 0.07));
+  color: var(--oc-value, #7fb0ff);
+}
+
+.oc-tips-icon svg {
+  display: block;
+  width: 19px;
+  height: 19px;
+}
+
+.oc-tips-item-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.oc-tips-item-text strong {
+  font-size: calc(13.5px * var(--oc-text-scale, 1));
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--oc-label, #f2f5fa);
+  overflow-wrap: anywhere;
+}
+
+.oc-tips-item-text span {
+  font-size: calc(12px * var(--oc-text-scale, 1));
+  line-height: 1.45;
+  color: var(--oc-desc, #93a2b8);
+  overflow-wrap: anywhere;
+}
+
+.oc-tips-got-it {
+  align-self: stretch;
+  justify-content: center;
+  text-align: center;
+  min-height: 44px;
+  padding: 11px 18px;
+  font-size: calc(13.5px * var(--oc-text-scale, 1));
+}
+
+.oc-tips-got-it:focus-visible {
+  outline: 2px solid var(--oc-value, #7fb0ff);
+  outline-offset: 2px;
+}
+
+@media (max-width: 360px) {
+  .oc-tips {
+    padding: 16px 14px 14px;
+    gap: 13px;
+  }
+
+  .oc-tips-item {
+    padding: 10px;
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-tips,
+  .oc-tips-backdrop {
+    transition: none;
+  }
+}

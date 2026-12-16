@@ -184,7 +184,8 @@ function cancelLcdLongPress(): void {
 }
 
 function lcdLongPressAllowed(): boolean {
-  if (uiState.settingsOpen || uiState.resultBarOpen || uiState.quickSheetOpen) return false;
+  if (uiState.settingsOpen || uiState.resultBarOpen || uiState.quickSheetOpen || uiState.tipsOpen)
+    return false;
   const lcd = document.getElementById("lcd");
   if (!lcd || lcd.classList.contains("off")) return false;
   if (dialog && dialog.open) return false;

@@ -41,6 +41,7 @@ import {
   installTouchPolish,
 } from "./ui/settings-sheet";
 import { uiHooks, uiState } from "./ui/state";
+import { initTips, scheduleTipsAfterBoot } from "./ui/tips";
 
 function boot(): void {
   // Real installed version/build straight from Android's PackageManager.
@@ -171,6 +172,9 @@ function boot(): void {
     });
     observer.observe(document.body, { attributes: true, attributeFilter: ["data-model", "data-theme"] });
   } catch (_) {}
+
+  // One-time tips card ~1.3 s after boot (skips this session if another modal is open).
+  scheduleTipsAfterBoot();
 }
 
 // --- Shell initialization (preserves the original top-level boot order) ---
@@ -185,6 +189,7 @@ initSettingsSheet();
 installUpdateProgressListener();
 initResultBar();
 initQuickSheet();
+initTips();
 installNavigation();
 installSheetModalKeyboard();
 installTouchPolish();

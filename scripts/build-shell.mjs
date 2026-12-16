@@ -25,6 +25,7 @@ const CSS_PARTS = [
   "07-quick-switch.css",
   "08-backup-model-prefs.css",
   "09-updates.css",
+  "10-tips.css",
 ];
 
 // Header preserved from the original hand-written shell entry.

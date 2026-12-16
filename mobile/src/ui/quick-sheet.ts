@@ -28,7 +28,7 @@ let gearPress: GearPressState | null = null;
 let dialog: HTMLDialogElement | null = null;
 
 function isOtherModalOpen(): boolean {
-  if (uiState.resultBarOpen) return true;
+  if (uiState.resultBarOpen || uiState.tipsOpen) return true;
   if (dialog && dialog.open) return true;
   if (isShown(document.getElementById("shortcuts-modal"))) return true;
   if (isShown(document.getElementById("backside-modal"))) return true;
