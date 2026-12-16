@@ -1,0 +1,33 @@
+/* ==========================================================================
+   23. System haptics guidance (v2.4.1)
+   Shown inside Settings -> Feedback when the app's Haptic feedback toggle is
+   on but Android's Touch feedback / Vibrate on tap is off (the framework
+   discards USAGE_TOUCH feedback as ignored_for_settings in that case).
+   ========================================================================== */
+
+.oc-haptics-warning {
+  background: var(--oc-warn-bg, rgba(235, 208, 115, 0.1));
+  border-top: 1px solid var(--oc-warn-border, rgba(235, 208, 115, 0.35));
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+.oc-haptics-warning .oc-row-label {
+  color: var(--oc-warn-text, #f0dfa4);
+}
+
+.oc-haptics-warning .oc-row-desc {
+  color: var(--oc-warn-text, #f0dfa4);
+  opacity: 0.82;
+}
+
+.oc-haptics-warning .oc-btn-warn {
+  flex: none;
+  border-color: var(--oc-warn-border, rgba(235, 208, 115, 0.35));
+  color: var(--oc-warn-text, #f0dfa4);
+}
+
+html[data-oc-perf="lite"] .oc-btn-warn {
+  border-radius: 12px;
+}

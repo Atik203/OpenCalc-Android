@@ -215,4 +215,50 @@ test.describe("native shell with Capacitor mock (/www/index.html)", () => {
 
     expect(tracker.errors).toEqual([]);
   });
+
+  test("system Touch feedback off shows guidance and opens Android sound settings", async ({
+    page,
+  }) => {
+    await mockReleaseApi(page);
+    await page.addInitScript(nativeMockInit);
+    await page.addInitScript(() => {
+      const w = window as any;
+      w.__nativeResponses["Chrome.getDeviceProfile"] = {
+        performanceTier: "standard",
+        lite: false,
+        lowRam: false,
+        totalMemMb: 8192,
+        cores: 8,
+        sdkInt: 36,
+        socModel: "MT6789",
+        socManufacturer: "Mediatek",
+        hardware: "mt6789",
+        webViewMajor: 158,
+        touchFeedbackEnabled: false,
+      };
+    });
+    await seedSettings(page, { tipsSeen: true, autoUpdateCheck: false, haptics: true });
+    const tracker = trackPageErrors(page);
+    await page.goto(NATIVE_URL);
+    await expect(page.locator("#oc-settings-btn")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "standard");
+
+    await openSettings(page);
+    const warning = page.locator(".oc-haptics-warning");
+    await scrollIntoView(warning);
+    await expect(warning).toBeVisible();
+    await expect(warning).toContainText("System Touch feedback is off");
+    await expect(warning).toContainText("Vibrate on tap");
+    await warning.locator('[data-oc-action="open-sound-settings"]').click();
+    await expect
+      .poll(async () => (await callsFor(page, "Chrome", "openSoundSettings")).length)
+      .toBe(1);
+
+    // Disabling the in-app haptics toggle hides the guidance.
+    await page.locator('.oc-switch[data-key="haptics"]').scrollIntoViewIfNeeded();
+    await page.locator('.oc-switch[data-key="haptics"]').click();
+    await expect(page.locator(".oc-haptics-warning")).toHaveCount(0);
+
+    expect(tracker.errors).toEqual([]);
+  });
 });

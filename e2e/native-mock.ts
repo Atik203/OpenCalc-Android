@@ -44,7 +44,9 @@ export function nativeMockInit(): void {
       socManufacturer: "Qualcomm",
       hardware: "qcom",
       webViewMajor: 130,
+      touchFeedbackEnabled: true,
     },
+    "Chrome.openSoundSettings": { ok: true },
     "Shortcuts.getPendingAction": { action: null },
   };
   w.Capacitor = {

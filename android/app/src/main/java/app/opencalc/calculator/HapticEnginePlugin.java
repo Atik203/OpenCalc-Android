@@ -115,28 +115,10 @@ public class HapticEnginePlugin extends Plugin {
             // Use defaults.
         }
 
-        final String finalKind = kind;
-        final int finalStrength = strength;
         try {
-            Runnable task = () -> {
-                JSObject result;
-                try {
-                    result = playNow(finalKind, finalStrength);
-                } catch (Throwable t) {
-                    result = result(false, HapticPolicy.Path.NONE.id);
-                }
-                try {
-                    call.resolve(result);
-                } catch (Throwable ignored) {}
-            };
-            // View.performHapticFeedback must run on the main thread with an
-            // attached visible view; run the whole short chain there so a
-            // failed view attempt can fall through immediately.
-            if (Looper.myLooper() == Looper.getMainLooper()) {
-                task.run();
-            } else {
-                new Handler(Looper.getMainLooper()).post(task);
-            }
+            HapticPolicy.Caps caps = capabilities();
+            List<HapticPolicy.Plan> chain = HapticPolicy.chainFor(kind, strength, caps);
+            executeChain(call, chain, 0, kind, strength);
         } catch (Throwable t) {
             try {
                 call.resolve(result(false, HapticPolicy.Path.NONE.id));
@@ -144,24 +126,71 @@ public class HapticEnginePlugin extends Plugin {
         }
     }
 
-    private JSObject playNow(String kind, int strength) {
-        HapticPolicy.Caps caps = capabilities();
-        List<HapticPolicy.Plan> chain = HapticPolicy.chainFor(kind, strength, caps);
-        for (HapticPolicy.Plan plan : chain) {
-            try {
-                if (execute(plan)) {
-                    JSObject out = result(true, plan.path.id);
-                    try {
-                        out.put("kind", kind);
-                        out.put("strength", strength);
-                    } catch (Throwable ignored) {}
-                    return out;
-                }
-            } catch (Throwable ignored) {
-                // Try the next fallback path.
-            }
+    /**
+     * Runs the fallback chain in order. Direct Vibrator paths (the common key
+     * path on all tiers) execute on the calling bridge thread so the UI thread
+     * is untouched; only View.performHapticFeedback hops to the main thread
+     * (required by the framework for an attached visible view).
+     */
+    private void executeChain(
+            PluginCall call,
+            List<HapticPolicy.Plan> chain,
+            int index,
+            String kind,
+            int strength
+    ) {
+        if (chain == null || index >= chain.size()) {
+            resolvePlay(call, false, HapticPolicy.Path.NONE.id, kind, strength);
+            return;
         }
-        return result(false, HapticPolicy.Path.NONE.id);
+        HapticPolicy.Plan plan = chain.get(index);
+        if (plan.path == HapticPolicy.Path.VIEW) {
+            Runnable runView = () -> runPlanAndContinue(call, chain, index, kind, strength);
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                runView.run();
+            } else {
+                try {
+                    new Handler(Looper.getMainLooper()).post(runView);
+                } catch (Throwable t) {
+                    resolvePlay(call, false, HapticPolicy.Path.NONE.id, kind, strength);
+                }
+            }
+            return;
+        }
+        runPlanAndContinue(call, chain, index, kind, strength);
+    }
+
+    private void runPlanAndContinue(
+            PluginCall call,
+            List<HapticPolicy.Plan> chain,
+            int index,
+            String kind,
+            int strength
+    ) {
+        HapticPolicy.Plan plan = chain.get(index);
+        boolean sent = false;
+        try {
+            sent = execute(plan);
+        } catch (Throwable ignored) {
+            sent = false;
+        }
+        if (sent) {
+            resolvePlay(call, true, plan.path.id, kind, strength);
+            return;
+        }
+        executeChain(call, chain, index + 1, kind, strength);
+    }
+
+    private void resolvePlay(PluginCall call, boolean ok, String path, String kind, int strength) {
+        if (call == null) return;
+        JSObject out = result(ok, path);
+        try {
+            out.put("kind", kind);
+            out.put("strength", strength);
+        } catch (Throwable ignored) {}
+        try {
+            call.resolve(out);
+        } catch (Throwable ignored) {}
     }
 
     private boolean execute(HapticPolicy.Plan plan) {

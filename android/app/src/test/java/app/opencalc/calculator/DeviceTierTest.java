@@ -57,10 +57,13 @@ public class DeviceTierTest {
     }
 
     @Test
-    public void highRamDeviceIsNotForcedLiteByBudgetSocHint() {
+    public void eightGbHelioDeviceIsLiteButTwelveGbIsStandard() {
+        // Redmi Note 14 4G-class device: MT6789 / Helio G99 with ~7.8 GB visible RAM.
+        DeviceTier.Signals eightGb = signals(false, 7640, 256, 8, 36, 34, "MT6789", "Mediatek", "mt6789", 158);
+        assertTrue(DeviceTier.isLite(eightGb));
         // Soft SoC hints must not downgrade 12 GB devices.
-        DeviceTier.Signals s = signals(false, 11500, 512, 8, 34, 34, "Helio G99", "Mediatek", "mt6789", 130);
-        assertFalse(DeviceTier.isLite(s));
+        DeviceTier.Signals twelveGb = signals(false, 11500, 512, 8, 34, 34, "Helio G99", "Mediatek", "mt6789", 130);
+        assertFalse(DeviceTier.isLite(twelveGb));
     }
 
     @Test

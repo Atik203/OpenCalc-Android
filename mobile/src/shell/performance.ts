@@ -8,13 +8,14 @@
 // Lite mode sets html[data-oc-perf="lite"]; see 14-performance.css and
 // shell/motion.ts (which skips bounce animations in lite mode).
 
-import { NATIVE, nativeCall } from "./bridge";
+import { NATIVE, callNative, nativeCall } from "./bridge";
 import { settings } from "./store";
 
 export type EffectivePerformance = "lite" | "standard";
 
 export interface DeviceProfile {
   lite: boolean;
+  touchFeedbackEnabled: boolean;
   lowRam?: boolean;
   totalMemMb?: number;
   cores?: number;
@@ -31,6 +32,8 @@ function normalizeProfile(raw: any): DeviceProfile | null {
   const lite = raw.lite === true || raw.performanceTier === "lite";
   return {
     lite: lite,
+    // Old native mocks / web mode omit this -> assume system feedback is on.
+    touchFeedbackEnabled: raw.touchFeedbackEnabled !== false,
     lowRam: raw.lowRam === true,
     totalMemMb: typeof raw.totalMemMb === "number" ? raw.totalMemMb : undefined,
     cores: typeof raw.cores === "number" ? raw.cores : undefined,
@@ -78,11 +81,37 @@ export function getDeviceProfile(): DeviceProfile | null {
   return nativeProfile;
 }
 
-export function setDeviceProfile(raw: any): void {
+/** Returns true when an applied profile changed Lite/system-haptics state. */
+export function setDeviceProfile(raw: any): boolean {
   const normalized = normalizeProfile(raw);
-  if (!normalized) return;
+  if (!normalized) return false;
+  const changed =
+    !nativeProfile ||
+    nativeProfile.lite !== normalized.lite ||
+    nativeProfile.touchFeedbackEnabled !== normalized.touchFeedbackEnabled;
   nativeProfile = normalized;
   applyPerformanceMode();
+  return changed;
+}
+
+/**
+ * Refresh native device profile (performance tier + system touch-feedback
+ * state). Call when the app returns to foreground or Settings opens; the
+ * callback runs only when Lite/system-haptics state actually changed.
+ */
+export function refreshDeviceProfile(onChanged?: () => void): void {
+  if (!NATIVE) return;
+  try {
+    nativeCall("Chrome", "getDeviceProfile")
+      .then(function (profile: any) {
+        if (setDeviceProfile(profile) && onChanged) {
+          try {
+            onChanged();
+          } catch (_) {}
+        }
+      })
+      .catch(function () {});
+  } catch (_) {}
 }
 
 export function initPerformance(onProfileApplied?: () => void): void {
@@ -91,18 +120,19 @@ export function initPerformance(onProfileApplied?: () => void): void {
   applyPerformanceMode();
   if (!NATIVE || profileRequested) return;
   profileRequested = true;
-  try {
-    nativeCall("Chrome", "getDeviceProfile")
-      .then(function (profile: any) {
-        setDeviceProfile(profile);
-        if (onProfileApplied) {
-          try {
-            onProfileApplied();
-          } catch (_) {}
-        }
-      })
-      .catch(function () {});
-  } catch (_) {}
+  refreshDeviceProfile(onProfileApplied);
+}
+
+/** Android system Touch feedback ("Vibrate on tap"). False means the OS is
+ *  discarding USAGE_TOUCH feedback (ignored_for_settings) regardless of the
+ *  in-app haptics toggle; web/old mocks default to true. */
+export function systemTouchFeedbackEnabled(): boolean {
+  return !nativeProfile || nativeProfile.touchFeedbackEnabled !== false;
+}
+
+export function openSystemSoundSettings(): void {
+  if (!NATIVE) return;
+  callNative("Chrome", "openSoundSettings", {});
 }
 
 // Test helper: reset cached profile between unit tests (if ever imported).

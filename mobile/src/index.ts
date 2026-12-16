@@ -17,7 +17,7 @@ import {
   perModelRuntime,
 } from "./shell/model-prefs";
 import { installMotion } from "./shell/motion";
-import { initPerformance } from "./shell/performance";
+import { initPerformance, refreshDeviceProfile } from "./shell/performance";
 import { installNavigation } from "./shell/navigation";
 import { installShortcuts } from "./shell/shortcuts";
 import { saveSettings, setSettingsSavedHook, settings } from "./shell/store";
@@ -255,6 +255,13 @@ safeRun("init:visibility", function () {
         releaseWebWakeLock();
       } else {
         requestWebWakeLock();
+        // Re-read system touch-feedback / performance profile after returning
+        // from Android Settings (e.g. after enabling Vibrate on tap).
+        refreshDeviceProfile(function () {
+          try {
+            if (uiState.settingsOpen) uiHooks.renderSettings();
+          } catch (_) {}
+        });
       }
     });
   });

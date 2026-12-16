@@ -229,6 +229,14 @@ test.describe("web shell (/web/index.html)", () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^opencalc-backup-\d{8}\.json$/);
 
+    // Toast is transient (1.9 s); assert it before slower file parsing/reads.
+    const toast = page.locator("#oc-toast");
+    await expect(toast).toHaveText("Backup saved");
+    await expect(toast).toHaveClass(/oc-show/);
+    await expect(toast).toHaveAttribute("role", "status");
+    await expect(toast).toHaveAttribute("aria-live", "polite");
+    await expect(toast).toHaveAttribute("aria-atomic", "true");
+
     const filePath = await download.path();
     expect(filePath).toBeTruthy();
     const backup = JSON.parse(await readFile(filePath as string, "utf8"));
@@ -239,13 +247,6 @@ test.describe("web shell (/web/index.html)", () => {
     expect(backup.settings.uiTextSize).toBe("normal");
     expect(backup.settings.model).toBe("fx-991ex");
     expect(backup).toHaveProperty("workbench");
-
-    const toast = page.locator("#oc-toast");
-    await expect(toast).toHaveText("Backup saved");
-    await expect(toast).toHaveClass(/oc-show/);
-    await expect(toast).toHaveAttribute("role", "status");
-    await expect(toast).toHaveAttribute("aria-live", "polite");
-    await expect(toast).toHaveAttribute("aria-atomic", "true");
   });
 
   test("imports a backup fixture and shows the restore confirmation card", async ({ page }, testInfo) => {

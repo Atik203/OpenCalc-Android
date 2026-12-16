@@ -3,8 +3,10 @@ package app.opencalc.calculator;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.os.Build;
+import android.provider.Settings;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.WebView;
@@ -166,15 +168,60 @@ public class ChromePlugin extends Plugin {
             out.put("socManufacturer", socManufacturer);
             out.put("hardware", hardware);
             out.put("webViewMajor", webViewMajor);
+
+            // System "Vibrate on tap" / Touch feedback state. Android's
+            // VibratorManager ignores USAGE_TOUCH feedback while this is 0
+            // (HyperOS/ColorOS/OriginOS/One UI all gate it in the framework);
+            // the shell shows guidance + a shortcut to system sound settings
+            // instead of trying to bypass the user's policy.
+            boolean touchFeedbackEnabled = true;
+            if (context != null) {
+                try {
+                    android.content.ContentResolver resolver = context.getContentResolver();
+                    int enabled = Settings.System.getInt(resolver, "haptic_feedback_enabled", 1);
+                    int disabled = Settings.System.getInt(resolver, "haptic_feedback_disable", 0);
+                    touchFeedbackEnabled = enabled != 0 && disabled == 0;
+                } catch (Throwable ignored) {}
+            }
+            out.put("touchFeedbackEnabled", touchFeedbackEnabled);
         } catch (Throwable t) {
             try {
                 out = new JSObject();
                 out.put("performanceTier", "standard");
                 out.put("lite", false);
+                out.put("touchFeedbackEnabled", true);
                 out.put("error", "profile-unavailable");
             } catch (Throwable ignored) {}
         }
         try {
+            call.resolve(out);
+        } catch (Throwable ignored) {}
+    }
+
+    /** Opens the system Sound & vibration settings so the user can enable
+     *  "Vibrate on tap" / Touch feedback when Android is suppressing haptics. */
+    @PluginMethod
+    public void openSoundSettings(PluginCall call) {
+        if (call == null) return;
+        boolean ok = false;
+        try {
+            Intent intent = new Intent(Settings.ACTION_SOUND_SETTINGS);
+            Activity activity = getActivity();
+            if (activity != null) {
+                activity.startActivity(intent);
+                ok = true;
+            } else {
+                Context context = getContext();
+                if (context != null) {
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(intent);
+                    ok = true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        try {
+            JSObject out = new JSObject();
+            out.put("ok", ok);
             call.resolve(out);
         } catch (Throwable ignored) {}
     }

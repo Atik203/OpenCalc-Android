@@ -1,6 +1,6 @@
 {
   "name": "opencalc-mobile",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "private": true,
   "description": "OpenCalc 991-EX as a native offline Android app (Capacitor 9) with native haptics, in-app settings, GitHub updater and per-model typography",
   "scripts": {

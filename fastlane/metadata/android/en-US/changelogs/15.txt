@@ -1,0 +1,7 @@
+OpenCalc 2.4.1 (versionCode 15)
+
+- Lite mode is now a flat-render mode: gradients, conic/radial backgrounds, multi-layer shadows and extra paint layers are replaced with solid colors on the calculator, keys, LCD, device frame and shell sheets - aimed at removing WebView GPU stalls on budget phones such as Redmi 14C / Helio G99 (Full mode keeps the glossy look).
+- Faster auto-detection: 8 GB budget-SoC phones (e.g. Helio G99 / MT6789) now select Auto -> Lite; previously the budget-SoC hint stopped at 6 GB.
+- Haptic guidance: if Android's system Touch feedback / Vibrate on tap is off, Settings -> Feedback now explains that Android is blocking key vibrations and offers an Open sound settings button instead of appearing broken.
+- Direct haptics run off the UI thread (only semantic View feedback hops to main thread), reducing per-key main-thread work.
+- Version 2.4.1 (versionCode 15).

@@ -1,10 +1,11 @@
 # Roadmap — OpenCalc for Android
 
 OpenCalc ships through GitHub Releases and the in-app updater (no Play Store). Releases v1.2.0 →
-v2.4.0 are delivered: the original roadmap cycle, the Next.js website rebuild (1.9.0), the modular
+v2.4.1 are delivered: the original roadmap cycle, the Next.js website rebuild (1.9.0), the modular
 TypeScript app shell (2.0.0), polish/motion + Playwright E2E (2.1.0), launcher shortcuts +
-optimization + signing-mismatch migration (2.2.0), the installable offline web app (2.3.0), and
-universal cross-OEM/CN-ROM haptics + device-tier performance scaling (2.4.0).
+optimization + signing-mismatch migration (2.2.0), the installable offline web app (2.3.0),
+universal cross-OEM/CN-ROM haptics + device-tier performance scaling (2.4.0), and Lite Flat
+GPU-flattened rendering + system Touch-feedback guidance (2.4.1).
 Full per-release details live in [CHANGELOG.md](CHANGELOG.md).
 
 ## Shipped
@@ -24,6 +25,7 @@ Full per-release details live in [CHANGELOG.md](CHANGELOG.md).
 | **v2.2.0** | 12 | Launcher shortcuts, launch/memory/error-handling hardening, R8 resource shrinking, package-conflict / signing-mismatch migration flow |
 | **v2.3.0** | 13 | Installable offline web edition (PWA manifest + service worker + icons), feature tour to v2.3 |
 | **v2.4.0** | 14 | Universal capability-based haptics across OEM + Chinese ROMs (primitives / scaled one-shot / full-strength ERM pulse / semantic fallback), Auto/Lite/Full device-tier performance mode, WAAPI key bounce without forced layout, minified shell, shorter splash; in-app credit removed |
+| **v2.4.1** | 15 | Lite Flat GPU-flattened rendering (solid colors, no gradient/shadow layers), 8 GB budget-SoC auto-Lite threshold, system Touch-feedback-off guidance + Open sound settings, direct haptics off UI thread |
 
 ## Release rules
 

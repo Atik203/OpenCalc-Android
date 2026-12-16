@@ -74,10 +74,11 @@ final class DeviceTier {
             return true;
         }
 
-        // Entry-level SoC families with budget/mid RAM. Soft hint only: a
-        // 12 GB flagship carrying one of these strings is still "standard".
+        // Entry-level SoC families with budget/mid RAM up to 8 GB (e.g. an
+        // 8 GB Helio G99 / Redmi Note 14 4G). Soft hint only: a 12 GB flagship
+        // carrying one of these strings is still "standard".
         boolean budgetSoc = isBudgetSoc(s.socModel, s.socManufacturer, s.hardware);
-        if (budgetSoc && (s.totalMemMb == 0 || s.totalMemMb <= 6144)) return true;
+        if (budgetSoc && (s.totalMemMb == 0 || s.totalMemMb <= 8192)) return true;
 
         return false;
     }

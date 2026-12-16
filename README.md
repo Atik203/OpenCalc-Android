@@ -85,10 +85,16 @@ web-mode fallbacks for sharing, clipboard, backup files and Keep awake).
   low-RAM flag, memory, cores, API level, WebView version and soft SoC hints to the JS shell (no
   brand/region checks; global and Chinese ROMs with the same hardware classify identically).
   Auto selects Lite mode on budget/old phones, with manual Auto/Lite/Full override in Display.
-  Lite mode removes backdrop blurs, drop-shadow filters, LCD mesh overlay, extra key shadows and
+  v2.4.1 **Lite Flat** replaces gradients, conic/radial backgrounds, multi-layer shadows and
+  decorative orbs with solid flat fills across the calculator, keys, LCD and shell sheets, and
+  raises the budget-SoC Auto threshold to 8 GB (Helio G99 / MT6789-class phones auto-select Lite).
+  Lite also removes backdrop blurs, drop-shadow filters, LCD mesh overlay, extra key shadows and
   animations; all devices use Web Animations API key bounce (no forced `offsetWidth` reflow), a
   minified shell bundle (~108 KB vs 196 KB) and a shorter splash delay. Measured at 6x CPU throttle:
-  simple key sync work dropped from ~41 ms to ~9-13 ms after warmup.
+  simple key sync work dropped from ~41 ms to ~9–13 ms after warmup.
+  If Android's system Touch feedback / Vibrate on tap is off (`haptic_feedback_enabled=0`), the
+  framework discards USAGE_TOUCH haptics as `ignored_for_settings`; Settings → Feedback then shows
+  a warning card with **Open sound settings** instead of silently appearing broken.
 - **In-app attribution:** the About text lists the app features and credits are kept on the
   website, README/NOTICE and repository; the app UI no longer displays the web-design credit line.
 - **History Browser (v1.2.0)** — **Settings → Storage → Browse** opens a searchable history screen:

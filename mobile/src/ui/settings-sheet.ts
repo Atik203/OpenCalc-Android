@@ -32,7 +32,13 @@ import {
 import { safeStorageRemove } from "../shell/error-guards";
 import { haptic, previewStrength, resetHapticThrottle } from "../shell/haptics";
 import { captureActiveModelPrefs, rememberCurrentCalculator } from "../shell/model-prefs";
-import { applyPerformanceMode, effectivePerformanceTier } from "../shell/performance";
+import {
+  applyPerformanceMode,
+  effectivePerformanceTier,
+  openSystemSoundSettings,
+  refreshDeviceProfile,
+  systemTouchFeedbackEnabled,
+} from "../shell/performance";
 import { saveSettings, setSettings, settings } from "../shell/store";
 import {
   applyChromeTheme,
@@ -184,6 +190,28 @@ function performanceModeLabel(id: string): string {
     if (PERFORMANCE_MODE_OPTIONS[i].id === id) return PERFORMANCE_MODE_OPTIONS[i].label;
   }
   return "Auto";
+}
+
+function buildSystemHapticsWarning(): HTMLElement | null {
+  if (!NATIVE || systemTouchFeedbackEnabled()) return null;
+  const row = el("div", "oc-row oc-haptics-warning");
+  row.dataset.ocHapticsWarning = "system-touch-off";
+  const text = el("div", "oc-row-text");
+  text.append(
+    el("span", "oc-row-label", "System Touch feedback is off"),
+    el(
+      "span",
+      "oc-row-desc",
+      "Android is blocking key vibrations. Turn on Vibrate on tap / Touch feedback in Sound & vibration."
+    )
+  );
+  const btn = el("button", "oc-btn oc-btn-warn", "Open sound settings");
+  btn.type = "button";
+  btn.dataset.ocAction = "open-sound-settings";
+  btn.dataset.ocHaptic = "click";
+  btn.setAttribute("aria-label", "Open sound settings");
+  row.append(text, btn);
+  return row;
 }
 
 function buildPerformanceRow(): HTMLElement {
@@ -726,8 +754,17 @@ export function renderSettings(): void {
   frag.append(el("h3", "oc-sec-title", "Feedback"));
   const fbGroup = el("div", "oc-group");
   fbGroup.append(
-    buildSwitchRow("haptics", "Haptic feedback", "Vibrate when you press calculator keys", "tick")
+    buildSwitchRow(
+      "haptics",
+      "Haptic feedback",
+      "Vibrate when you press calculator keys",
+      "tick"
+    )
   );
+  if (settings.haptics) {
+    const warning = buildSystemHapticsWarning();
+    if (warning) fbGroup.append(warning);
+  }
   fbGroup.append(buildStrengthRow());
   fbGroup.append(
     buildSwitchRow(
@@ -1052,6 +1089,13 @@ function openSettingsWith(options?: OpenSettingsOptions): void {
   clearTimeout(closeTimer);
   if (wantHistory) sheetBody.dataset.view = "";
   renderSettings();
+  // Refresh system touch-feedback state (e.g. user changed Vibrate on tap in
+  // Android Settings); only rebuilds if Lite/Touch feedback actually changed.
+  refreshDeviceProfile(function () {
+    try {
+      if (uiState.settingsOpen) renderSettings();
+    } catch (_) {}
+  });
   backdrop.hidden = false;
   sheet.hidden = false;
   getGearButton().setAttribute("aria-expanded", "true");
@@ -1390,6 +1434,9 @@ function handleSheetAction(actionEl: HTMLElement): void {
     case "tips-open":
       closeSettings();
       openTips();
+      break;
+    case "open-sound-settings":
+      openSystemSoundSettings();
       break;
     case "remind-later": {
       const latest = updateState.latest;

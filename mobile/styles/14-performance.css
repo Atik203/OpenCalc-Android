@@ -135,3 +135,181 @@ html[data-oc-perf="lite"] .oc-result-backdrop.oc-show,
 html[data-oc-perf="lite"] .oc-tips-backdrop.oc-show {
   opacity: 1;
 }
+
+/* ---- Lite Flat mode (v2.4.1): flatten GPU-heavy paint work -------------
+   The original calculator art uses gradients, conic/radial backgrounds,
+   multi-layer box-shadows and clip-paths on ~50 keys. On weak GPUs (Helio
+   G99 / Mali-G57, WebView Skia Vulkan) the first frame can stall for seconds
+   compiling/rasterizing those layers. Lite mode keeps the same layout, text,
+   borders and colours but paints solid, flat fills and no shadows. Full mode
+   (or Auto on capable phones) keeps the glossy hardware look. */
+
+html[data-oc-perf="lite"] .studio-bg {
+  background: var(--studio-bg-2, #0c1018) !important;
+  transition: none !important;
+}
+
+html[data-oc-perf="lite"] .studio-orbs,
+html[data-oc-perf="lite"] .studio-vignette,
+html[data-oc-perf="lite"] .studio-blueprint {
+  display: none !important;
+}
+
+html[data-oc-perf="lite"] .device {
+  background: var(--rim-mid, #2b2f37) !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+}
+
+html[data-oc-perf="lite"] .device-face {
+  background: var(--face-base, #1c1e23) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+}
+
+html[data-oc-perf="lite"] .device-face::before {
+  display: none !important;
+}
+
+html[data-oc-perf="lite"] .screen-bezel {
+  background: var(--face-base, #1c1e23) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+html[data-oc-perf="lite"] .lcd {
+  background: var(--lcd-paper, #d0ddd0) !important;
+  box-shadow: none !important;
+}
+
+html[data-oc-perf="lite"] .solar {
+  background: #2a211d !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* Flat keys: solid fill from the existing per-model/theme colour variables. */
+html[data-oc-perf="lite"] .keypad .key,
+html[data-oc-perf="lite"] .navkeys .utility,
+html[data-oc-perf="lite"] .dpad-pills button,
+html[data-oc-perf="lite"] .dpad-disc button {
+  background-image: none !important;
+  background-color: var(--sci-mid, #24272e) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+html[data-oc-perf="lite"] .keypad .key {
+  border-color: var(--sci-edge, #111318) !important;
+}
+
+html[data-oc-perf="lite"] .num-keys .key {
+  background-color: var(--num-mid, #f3f5f8) !important;
+  border-color: var(--num-edge, var(--sci-edge, #111318)) !important;
+}
+
+html[data-oc-perf="lite"] .keypad .key.command {
+  background-color: var(--cmd-mid, #205ca8) !important;
+  border-color: var(--cmd-edge, #12335e) !important;
+  color: var(--cmd-ink, #ffffff) !important;
+}
+
+html[data-oc-perf="lite"] body[data-model="fx-991cw"] .sci-keys .key,
+html[data-oc-perf="lite"] body[data-model="fx-991cw"] .cw-util-row .key,
+html[data-oc-perf="lite"] body[data-model="fx-991cw"] .keypad .key.command,
+html[data-oc-perf="lite"] body[data-model="fx-991cw"] .keypad .key.small-key,
+html[data-oc-perf="lite"] body[data-model="fx-991cw"] .keypad .key.cw-format-key {
+  background-color: var(--cw-key-mid, #35373d) !important;
+  border-color: var(--cw-key-edge, #1c1e22) !important;
+}
+
+html[data-oc-perf="lite"] body[data-model="fx-991cw"] .num-keys .key {
+  background-color: var(--cw-num-mid, #3f4148) !important;
+  border-color: var(--cw-num-edge, #1c1e22) !important;
+}
+
+html[data-oc-perf="lite"] body[data-model="fx-991cw"] .keypad .key.cw-shift-btn {
+  background-color: #c9b071 !important;
+}
+
+html[data-oc-perf="lite"] body[data-model="fx-991cw"][data-theme="pink"] .keypad .key.cw-shift-btn {
+  background-color: #9664c2 !important;
+}
+
+html[data-oc-perf="lite"] .cw-round-btn,
+html[data-oc-perf="lite"] .cw-dpad button,
+html[data-oc-perf="lite"] .cw-pager,
+html[data-oc-perf="lite"] .cw-pager button {
+  background-image: none !important;
+  background-color: var(--cw-nav-mid, #35373d) !important;
+  border-color: var(--cw-nav-edge, #1c1e22) !important;
+  box-shadow: none !important;
+}
+
+html[data-oc-perf="lite"] .dpad-pills,
+html[data-oc-perf="lite"] .dpad-ex .dpad-petal-svg,
+html[data-oc-perf="lite"] .dpad-ex-socket-svg {
+  background-image: none !important;
+}
+
+html[data-oc-perf="lite"] .dpad-pills button,
+html[data-oc-perf="lite"] .dpad-ex button {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+/* Classic light silver ES PLUS uses layered pseudo-element caps. Keep the
+   silhouette but replace the gradient face with a flat colour. */
+html[data-oc-perf="lite"] body[data-model="fx-991es-plus"][data-theme="classic"] .keypad .key {
+  background-color: var(--num-mid, #d5d3dd) !important;
+}
+
+html[data-oc-perf="lite"] body[data-model="fx-991es-plus"][data-theme="classic"] .keypad .key::before {
+  background: var(--es-cap-edge, #aaa6ba) !important;
+}
+
+html[data-oc-perf="lite"] body[data-model="fx-991es-plus"][data-theme="classic"] .keypad .key::after {
+  background: var(--num-mid, #d5d3dd) !important;
+}
+
+/* Flatten shell sheets/cards/pills (no gradients or big shadows). */
+html[data-oc-perf="lite"] .oc-sheet,
+html[data-oc-perf="lite"] .oc-quick-sheet,
+html[data-oc-perf="lite"] .oc-result-bar,
+html[data-oc-perf="lite"] .oc-tips,
+html[data-oc-perf="lite"] .oc-shortcuts-card,
+html[data-oc-perf="lite"] .oc-backside-shell {
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+html[data-oc-perf="lite"] .oc-sheet,
+html[data-oc-perf="lite"] .oc-quick-sheet,
+html[data-oc-perf="lite"] .oc-result-bar,
+html[data-oc-perf="lite"] .oc-tips {
+  background-color: #111722 !important;
+}
+
+html[data-oc-perf="lite"][data-oc-theme="oled"] .oc-sheet,
+html[data-oc-perf="lite"][data-oc-theme="oled"] .oc-quick-sheet,
+html[data-oc-perf="lite"][data-oc-theme="oled"] .oc-result-bar,
+html[data-oc-perf="lite"][data-oc-theme="oled"] .oc-tips {
+  background-color: #000000 !important;
+}
+
+html[data-oc-perf="lite"][data-oc-theme="light"] .oc-sheet,
+html[data-oc-perf="lite"][data-oc-theme="light"] .oc-quick-sheet,
+html[data-oc-perf="lite"][data-oc-theme="light"] .oc-result-bar,
+html[data-oc-perf="lite"][data-oc-theme="light"] .oc-tips {
+  background-color: #f5f7fb !important;
+}
+
+html[data-oc-perf="lite"] .oc-switch.oc-on,
+html[data-oc-perf="lite"] .oc-btn-primary,
+html[data-oc-perf="lite"] .oc-quick-done,
+html[data-oc-perf="lite"] .oc-primary-btn {
+  background-image: none !important;
+  background-color: #3a7ade !important;
+}

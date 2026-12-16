@@ -6,6 +6,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-16
+
+### Fixed / Changed
+
+- **Lite Flat rendering (`14-performance.css`, v2.4.1):** Lite mode now replaces the calculator's
+  GPU-heavy paint with flat solid fills — gradients/conic/radial backgrounds on the device frame,
+  face, bezel, LCD, keys and shell sheets are disabled in Lite, along with key/device/solar box
+  shadows and the decorative studio orbs/vignette. Target: eliminate the WebView Skia Vulkan
+  first-frame GPU stalls measured on Redmi/Helio G99 (fresh-process `HardwareRenderer.nSyncAndDrawFrame`
+  ~2.5 s, gfxinfo p95 ~2.6 s). Full mode keeps the glossy multi-layer hardware look.
+- **DeviceTier auto-Lite threshold:** budget-SoC detection (Helio/MT67xx/MT683x, Unisoc, entry
+  Snapdragon/Exynos) now covers phones with up to **8 GB** RAM (previously capped at 6 GB), so an
+  8 GB Helio G99 / MT6789 device (Redmi Note 14 4G-class) automatically selects Auto → Lite.
+  `DeviceTierTest` updated (8 GB Helio = Lite, 12 GB = Standard).
+- **System Touch feedback guidance:** new `Chrome.getDeviceProfile.touchFeedbackEnabled` (reads
+  `haptic_feedback_enabled` / `haptic_feedback_disable`) and `Chrome.openSoundSettings`. When the
+  app's Haptic feedback toggle is on but Android Touch feedback / Vibrate on tap is off (measured on
+  the Redmi: `VibrationSettings TOUCH=OFF`, requests logged `ignored_for_settings`), Settings →
+  Feedback now shows a warning card with an **Open sound settings** button instead of silently
+  appearing broken. State refreshes on foreground/Settings open.
+- **Haptics main-thread offload:** direct `Vibrator`/`VibrationEffect` playback (the common key path)
+  now runs on the plugin thread; only `View.performHapticFeedback` hops to the main thread.
+- E2E: new native test for Touch-feedback-off guidance + sound-settings call; backup toast assertion
+  reordered to avoid the 1.9 s toast timeout race. 34 Playwright tests total.
+- Docs/version: version bump **2.4.1** (versionCode 15); `OpenCalc 991-EX.html` untouched.
+
 ## [2.4.0] - 2026-12-16
 
 ### Added
