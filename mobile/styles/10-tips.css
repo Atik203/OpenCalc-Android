@@ -169,7 +169,7 @@ html[data-oc-theme="light"] .oc-tips {
   overflow-wrap: anywhere;
 }
 
-.oc-tips-got-it {
+.oc-tips .oc-tips-got-it {
   align-self: stretch;
   justify-content: center;
   text-align: center;
@@ -178,7 +178,7 @@ html[data-oc-theme="light"] .oc-tips {
   font-size: calc(13.5px * var(--oc-text-scale, 1));
 }
 
-.oc-tips-got-it:focus-visible {
+.oc-tips .oc-tips-got-it:focus-visible {
   outline: 2px solid var(--oc-value, #7fb0ff);
   outline-offset: 2px;
 }

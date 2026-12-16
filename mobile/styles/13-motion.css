@@ -50,7 +50,7 @@
 /* ---- Shell controls: spring back on release ------------------------------ */
 
 .device-brand .oc-settings-btn {
-  transition: transform 0.24s var(--oc-spring), filter 0.14s ease;
+  transition: transform 0.22s var(--oc-spring), filter 0.14s ease;
 }
 
 .device-brand .oc-settings-btn:active {
@@ -111,7 +111,7 @@
 }
 
 .oc-quick-done {
-  transition: transform 0.24s var(--oc-spring), filter 0.14s ease;
+  transition: transform 0.22s var(--oc-spring), filter 0.14s ease;
 }
 
 .oc-quick-done:active {
