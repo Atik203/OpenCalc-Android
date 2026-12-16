@@ -782,7 +782,8 @@ test.describe("web shell (/web/index.html)", () => {
     page,
   }) => {
     await mockReleaseApi(page);
-    await seedSettings(page, { tipsSeen: true });
+    // High keeps WAAPI key bounce; Auto may resolve Balanced on low-core CI hosts.
+    await seedSettings(page, { tipsSeen: true, performanceMode: "high" });
     await page.goto(SHELL_URL);
 
     const key7 = page.locator('#keypad button[data-key="7"]');
