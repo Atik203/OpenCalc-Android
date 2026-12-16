@@ -51,16 +51,41 @@ writeFileSync(resolve(outDir, "native.js"), js);
 
 // 2) Hosted web edition: one self-contained HTML file with the same shell.
 //    native.js detects the missing Capacitor bridge and runs in web mode.
+//    PWA hooks (manifest, icons, service worker) are injected here only; the
+//    Android/`www/` bundle above must stay free of web-host assumptions.
+const PWA_HEAD_TAGS = [
+  {
+    present: /<link\b[^>]*\brel=["']manifest["']/i,
+    tag: '<link rel="manifest" href="/web/manifest.webmanifest" />',
+  },
+  {
+    present: /<meta\b[^>]*\bname=["']theme-color["']/i,
+    tag: '<meta name="theme-color" content="#05070c" />',
+  },
+  {
+    present: /<link\b[^>]*\brel=["']apple-touch-icon["']/i,
+    tag: '<link rel="apple-touch-icon" href="/web/icons/apple-touch-icon.png" />',
+  },
+];
+const SW_REGISTER_SNIPPET =
+  '<script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("/web/sw.js", { scope: "/web/" }).catch(function () {}); navigator.serviceWorker.register("/web-entry-sw.js", { scope: "/web" }).catch(function () {}); }); }</script>';
+
 const inlineCss = css.toString("utf8").replace(/<\/style/gi, "<\\/style");
 const inlineJs = js.toString("utf8").replace(/<\/script/gi, "<\\/script");
 let webHtml = sourceHtml;
+const pwaHead = PWA_HEAD_TAGS.filter(({ present }) => !present.test(webHtml))
+  .map(({ tag }) => `    ${tag}\n`)
+  .join("");
+const swRegister = /\bnavigator\.serviceWorker\b/.test(sourceHtml)
+  ? ""
+  : `    ${SW_REGISTER_SNIPPET}\n`;
 webHtml = webHtml.replace(
   "</head>",
-  `    <style>\n${inlineCss}\n    </style>\n  </head>`
+  `${pwaHead}    <style>\n${inlineCss}\n    </style>\n  </head>`
 );
 webHtml = webHtml.replace(
   "</body>",
-  `    ${GLOBALS_INJECT}\n    <script>\n${inlineJs}\n    </script>\n  </body>`
+  `    ${GLOBALS_INJECT}\n    <script>\n${inlineJs}\n    </script>\n${swRegister}  </body>`
 );
 webHtml = webHtml.replace(
   '<link rel="canonical" href="https://opencalc-eta.vercel.app/" />',

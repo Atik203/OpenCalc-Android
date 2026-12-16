@@ -6297,7 +6297,9 @@ body[data-model="fx-991es-plus"][data-theme="classic"] .backside-trigger:hover {
     
     
     
-      <style>
+      <link rel="manifest" href="/web/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/web/icons/apple-touch-icon.png" />
+    <style>
 /* ==========================================================================
    OpenCalc native shell styles (Capacitor Android app)
    Loaded AFTER the web app's own styles. The plain web page is untouched.
@@ -38785,5 +38787,6 @@ THE SOFTWARE.
 })();
 
     </script>
+    <script>if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("/web/sw.js", { scope: "/web/" }).catch(function () {}); navigator.serviceWorker.register("/web-entry-sw.js", { scope: "/web" }).catch(function () {}); }); }</script>
   </body>
 </html>
