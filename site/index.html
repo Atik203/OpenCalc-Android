@@ -764,6 +764,50 @@
         color: #dbe8fb;
       }
 
+      .install-note {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 18px;
+        margin-top: 14px;
+        padding: 16px 18px;
+        border-radius: 16px;
+        border: 1px solid var(--border);
+        background: var(--card);
+      }
+
+      .install-note > div {
+        flex: 1 1 260px;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .install-note strong {
+        font-size: 14px;
+        font-weight: 750;
+        letter-spacing: -0.005em;
+        color: #eef3fb;
+      }
+
+      .install-note span {
+        font-size: 12.8px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+
+      .install-note code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        padding: 1px 5px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #dbe8fb;
+        word-break: break-all;
+      }
+
       /* ---------- Credits ---------- */
       .credits {
         display: grid;
@@ -1133,6 +1177,13 @@
                 </svg>
                 Source on GitHub
               </a>
+              <a class="btn btn-ghost" href="https://obtainium.imranr.dev/" target="_blank" rel="noopener">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 12a8 8 0 1 1-2.3-5.7" />
+                  <path d="M20 4v5h-5" />
+                </svg>
+                Obtainium
+              </a>
             </div>
             <div class="hero-note">
               <span>
@@ -1389,9 +1440,23 @@
               <h3>Install, open &amp; personalise</h3>
               <p>
                 Tap the <strong>CASI⚙</strong> wordmark to pick a calculator, colour edition, haptic strength,
-                sound and full-screen mode. Future versions arrive via <strong>Settings → Updates</strong>.
+                sound and full-screen mode. Future versions arrive via <strong>Settings → Updates</strong>
+                (SHA-256 verified) or Obtainium.
               </p>
             </div>
+          </div>
+          <div class="install-note">
+            <div>
+              <strong>Prefer automatic updates? Use Obtainium.</strong>
+              <span>
+                Add <code>https://github.com/Atik203/OpenCalc-Android</code> to Obtainium — it tracks GitHub
+                Releases and picks the stable <code>OpenCalc-&lt;version&gt;-release.apk</code> asset for you.
+              </span>
+            </div>
+            <a class="pill-link" href="https://obtainium.imranr.dev/" target="_blank" rel="noopener">
+              Obtainium
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 13.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5.5"/></svg>
+            </a>
           </div>
           <p class="fineprint">
             Requires Android 8.0 or newer (built for Android 17 / SDK 37, tested on a vivo X300 Pro running
@@ -1468,6 +1533,7 @@
         <div class="footer-links">
           <a href="https://github.com/Atik203/OpenCalc-Android" target="_blank" rel="noopener">GitHub repository</a>
           <a href="https://github.com/Atik203/OpenCalc-Android/releases" target="_blank" rel="noopener">All releases</a>
+          <a href="https://obtainium.imranr.dev/" target="_blank" rel="noopener">Obtainium</a>
           <a href="https://github.com/Atik203/OpenCalc-Android/issues" target="_blank" rel="noopener">Report an issue</a>
           <a href="https://nafis.is-a.dev/projects/opencalc/" target="_blank" rel="noopener">Original web app</a>
         </div>
