@@ -1,10 +1,13 @@
 import {
   CHROME_THEMES,
   CHROME_THEME_OPTIONS,
+  PERFORMANCE_MODES,
+  PERFORMANCE_MODE_OPTIONS,
   SETTINGS_KEY,
   STRENGTH_LABELS,
   WORKBENCH_KEY,
   type ChromeTheme,
+  type PerformanceMode,
 } from "../lib/constants";
 import { backupSummary, formatBackupDate } from "../lib/backup";
 import { formatBytes } from "../lib/format";
@@ -29,6 +32,7 @@ import {
 import { safeStorageRemove } from "../shell/error-guards";
 import { haptic, previewStrength, resetHapticThrottle } from "../shell/haptics";
 import { captureActiveModelPrefs, rememberCurrentCalculator } from "../shell/model-prefs";
+import { applyPerformanceMode, effectivePerformanceTier } from "../shell/performance";
 import { saveSettings, setSettings, settings } from "../shell/store";
 import {
   applyChromeTheme,
@@ -172,6 +176,49 @@ function buildAppearanceRow(): HTMLElement {
     grid.append(b);
   });
   row.append(head, grid);
+  return row;
+}
+
+function performanceModeLabel(id: string): string {
+  for (let i = 0; i < PERFORMANCE_MODE_OPTIONS.length; i++) {
+    if (PERFORMANCE_MODE_OPTIONS[i].id === id) return PERFORMANCE_MODE_OPTIONS[i].label;
+  }
+  return "Auto";
+}
+
+function buildPerformanceRow(): HTMLElement {
+  const row = el("div", "oc-row oc-row-col");
+  const head = el("div", "oc-row-head");
+  const effective = effectivePerformanceTier() === "lite" ? "Lite" : "Full";
+  const valueText =
+    settings.performanceMode === "auto"
+      ? "Auto (" + effective + ")"
+      : performanceModeLabel(settings.performanceMode);
+  head.append(el("span", "oc-row-label", "Performance mode"), el("span", "oc-value", valueText));
+  const grid = el("div", "oc-perf-grid");
+  grid.setAttribute("role", "group");
+  grid.setAttribute("aria-label", "Performance mode");
+  PERFORMANCE_MODE_OPTIONS.forEach(function (opt) {
+    const selected = settings.performanceMode === opt.id;
+    const b = el("button", "oc-perf-opt" + (selected ? " oc-selected" : ""));
+    b.type = "button";
+    b.textContent = opt.label;
+    b.dataset.ocAction = "perf-mode";
+    b.dataset.id = opt.id;
+    b.dataset.ocHaptic = "click";
+    b.setAttribute("aria-pressed", String(selected));
+    b.setAttribute("aria-label", opt.label + " performance mode");
+    grid.append(b);
+  });
+  row.append(
+    head,
+    grid,
+    el(
+      "span",
+      "oc-row-desc oc-perf-desc",
+      "Auto reduces blur, shadows and animations on slower phones."
+    )
+  );
   return row;
 }
 
@@ -784,6 +831,7 @@ export function renderSettings(): void {
   frag.append(el("h3", "oc-sec-title", "Display"));
   const dGroup = el("div", "oc-group");
   dGroup.append(buildAppearanceRow());
+  dGroup.append(buildPerformanceRow());
   dGroup.append(
     buildSwitchRow(
       "uiTextSize",
@@ -938,7 +986,7 @@ export function renderSettings(): void {
     el(
       "span",
       "oc-row-desc",
-      "Four Casio models, native haptics, GitHub updates, fully offline. No ads or accounts. Original web design: Azizul Haque Nafis."
+      "Four Casio models, native haptics, GitHub updates, fully offline. No ads or accounts."
     )
   );
   aRow.append(aText);
@@ -1109,6 +1157,16 @@ function selectChromeTheme(id: string | undefined): void {
   renderSettings();
 }
 
+function selectPerformanceMode(id: string | undefined): void {
+  if (PERFORMANCE_MODES.indexOf(id as PerformanceMode) === -1 || settings.performanceMode === id) {
+    return;
+  }
+  settings.performanceMode = id as PerformanceMode;
+  saveSettings();
+  applyPerformanceMode();
+  renderSettings();
+}
+
 function toggleSetting(key: string): void {
   if (!(key in settings)) return;
   if (key === "uiTextSize") {
@@ -1217,6 +1275,9 @@ function handleSheetAction(actionEl: HTMLElement): void {
       break;
     case "chrome-theme":
       selectChromeTheme(actionEl.dataset.id);
+      break;
+    case "perf-mode":
+      selectPerformanceMode(actionEl.dataset.id);
       break;
     case "clear-history":
       clearHistory();

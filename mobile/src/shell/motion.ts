@@ -1,17 +1,18 @@
-// Bouncy press / spring release for calculator keys (v2.1.0).
-// Delegates pointer + keyboard events on #keypad button[data-key], toggling
-// transform-only animation classes (see 13-motion.css). Never prevents the
-// calculator's own click/key handling, never changes layout, and honours
-// prefers-reduced-motion at event time.
+// Bouncy press / spring release for calculator keys (v2.1.0; v2.4.0 WAAPI).
+// Delegates pointer + keyboard events on #keypad button[data-key] and plays
+// transform-only Web Animations API animations. WAAPI avoids the forced
+// synchronous layout (offsetWidth) the old CSS-class restart needed, and is
+// skipped entirely in Lite mode / prefers-reduced-motion.
 
-const PRESS_CLASS = "oc-key-press";
-const RELEASE_CLASS = "oc-key-release";
-const RELEASE_MS = 240;
+import { isLiteMode } from "./performance";
+
+const PRESS_MS = 85;
+const RELEASE_MS = 210;
 const KEY_SELECTOR = "#keypad button[data-key]";
 
 let installed = false;
 const activePointers = new Map<number, HTMLElement>();
-const releaseTimers = new WeakMap<HTMLElement, number>();
+const activeAnimations = new WeakMap<HTMLElement, Animation>();
 let keyboardPressed: HTMLElement | null = null;
 
 export function prefersReducedMotion(): boolean {
@@ -22,51 +23,76 @@ export function prefersReducedMotion(): boolean {
   }
 }
 
+function animationsDisabled(): boolean {
+  return isLiteMode() || prefersReducedMotion();
+}
+
 function keyFromEvent(target: EventTarget | null): HTMLElement | null {
   if (!(target instanceof Element)) return null;
   return target.closest(KEY_SELECTOR) as HTMLElement | null;
 }
 
-function clearReleaseTimer(key: HTMLElement): void {
-  const timer = releaseTimers.get(key);
-  if (timer) {
-    clearTimeout(timer);
-    releaseTimers.delete(key);
-  }
+function cancelAnimation(key: HTMLElement): boolean {
+  const animation = activeAnimations.get(key);
+  if (!animation) return false;
+  activeAnimations.delete(key);
+  try {
+    animation.cancel();
+  } catch (_) {}
+  return true;
+}
+
+function canAnimate(key: HTMLElement): boolean {
+  return typeof (key as any).animate === "function";
 }
 
 function pressKey(key: HTMLElement): void {
-  if (prefersReducedMotion()) return;
-  clearReleaseTimer(key);
-  key.classList.remove(RELEASE_CLASS);
-  key.classList.remove(PRESS_CLASS);
-  // Restart the CSS animation reliably on rapid repeated presses.
-  void key.offsetWidth;
-  key.classList.add(PRESS_CLASS);
+  // Cancel any running release animation so rapid presses restart cleanly.
+  cancelAnimation(key);
+  if (animationsDisabled() || !canAnimate(key)) return;
+  try {
+    const animation = key.animate(
+      [{ transform: "scale(1)" }, { transform: "scale(0.93)" }],
+      {
+        duration: PRESS_MS,
+        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        fill: "forwards",
+      }
+    );
+    activeAnimations.set(key, animation);
+  } catch (_) {}
 }
 
 function releaseKey(key: HTMLElement): void {
-  clearReleaseTimer(key);
-  const wasPressed = key.classList.contains(PRESS_CLASS);
-  key.classList.remove(PRESS_CLASS);
-  if (!wasPressed || prefersReducedMotion()) {
-    key.classList.remove(RELEASE_CLASS);
-    return;
-  }
-  key.classList.remove(RELEASE_CLASS);
-  void key.offsetWidth;
-  key.classList.add(RELEASE_CLASS);
-  const timer = window.setTimeout(function () {
-    releaseTimers.delete(key);
-    key.classList.remove(RELEASE_CLASS);
-  }, RELEASE_MS);
-  releaseTimers.set(key, timer);
+  const wasPressed = cancelAnimation(key);
+  if (!wasPressed || animationsDisabled() || !canAnimate(key)) return;
+  try {
+    const animation = key.animate(
+      [
+        { transform: "scale(0.93)", offset: 0 },
+        { transform: "scale(1.045)", offset: 0.55 },
+        { transform: "scale(0.985)", offset: 0.78 },
+        { transform: "scale(1)", offset: 1 },
+      ],
+      {
+        duration: RELEASE_MS,
+        easing: "cubic-bezier(0.3, 0.7, 0.4, 1)",
+        fill: "both",
+      }
+    );
+    activeAnimations.set(key, animation);
+    animation.addEventListener("finish", function () {
+      if (activeAnimations.get(key) !== animation) return;
+      activeAnimations.delete(key);
+      try {
+        animation.cancel();
+      } catch (_) {}
+    });
+  } catch (_) {}
 }
 
 function clearKeyNow(key: HTMLElement): void {
-  clearReleaseTimer(key);
-  key.classList.remove(PRESS_CLASS);
-  key.classList.remove(RELEASE_CLASS);
+  cancelAnimation(key);
 }
 
 function resetAll(): void {
@@ -149,15 +175,6 @@ export function installMotion(): void {
     },
     true
   );
-
-  document.addEventListener("animationend", function (event) {
-    const target = event.target instanceof HTMLElement ? event.target : null;
-    if (!target || !target.matches(KEY_SELECTOR)) return;
-    if (event.animationName === "oc-key-bounce-release") {
-      clearReleaseTimer(target);
-      target.classList.remove(RELEASE_CLASS);
-    }
-  });
 
   window.addEventListener("blur", resetAll);
   document.addEventListener("visibilitychange", function () {

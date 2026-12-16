@@ -1,10 +1,12 @@
 import {
   CHROME_THEMES,
+  PERFORMANCE_MODES,
   PER_MODEL_FIELDS,
   PER_MODEL_VALIDATORS,
   UI_TEXT_SIZES,
   type ChromeTheme,
   type PerModelField,
+  type PerformanceMode,
   type UiTextSize,
 } from "./constants";
 import { isBool, isIntInRange, isPlainObject, isUnsafeKey } from "./guards";
@@ -35,6 +37,8 @@ export interface Settings {
   // v2.1.0 polish
   tipsSeen: boolean;
   uiTextSize: UiTextSize;
+  // v2.4.0 device-tier performance scaling
+  performanceMode: PerformanceMode;
   [key: string]: any;
 }
 
@@ -117,5 +121,9 @@ export function normalizeSettings(raw: unknown): Settings {
     UI_TEXT_SIZES.indexOf(src.uiTextSize as UiTextSize) !== -1
       ? (src.uiTextSize as UiTextSize)
       : "normal";
+  out.performanceMode =
+    PERFORMANCE_MODES.indexOf(src.performanceMode as PerformanceMode) !== -1
+      ? (src.performanceMode as PerformanceMode)
+      : "auto";
   return out as Settings;
 }

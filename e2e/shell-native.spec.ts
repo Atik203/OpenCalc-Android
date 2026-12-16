@@ -7,6 +7,7 @@ import {
   longPressLcd,
   mockReleaseApi,
   openSettings,
+  pressKey,
   readStoredSettings,
   scrollIntoView,
   seedSettings,
@@ -147,6 +148,70 @@ test.describe("native shell with Capacitor mock (/www/index.html)", () => {
     const shareCall = (await callsFor(page, "Share", "shareText"))[0];
     expect(shareCall.options).toEqual({ text: "1/3", title: "OpenCalc result" });
     await expect(page.locator("#oc-result-bar")).toBeHidden();
+
+    expect(tracker.errors).toEqual([]);
+  });
+
+  test("native device profile auto-enables Lite mode, manual override persists, haptics still fire", async ({
+    page,
+  }) => {
+    await mockReleaseApi(page);
+    await page.addInitScript(nativeMockInit);
+    // Override the mocked Chrome.getDeviceProfile with a Redmi 14C-like budget device.
+    await page.addInitScript(() => {
+      const w = window as any;
+      w.__nativeResponses["Chrome.getDeviceProfile"] = {
+        performanceTier: "lite",
+        lite: true,
+        lowRam: false,
+        totalMemMb: 3700,
+        memoryClassMb: 256,
+        cores: 8,
+        sdkInt: 34,
+        mediaPerformanceClass: 33,
+        socModel: "MT6769",
+        socManufacturer: "Mediatek",
+        hardware: "mt6769",
+        webViewMajor: 130,
+      };
+    });
+    await seedSettings(page, { tipsSeen: true, autoUpdateCheck: false });
+    const tracker = trackPageErrors(page);
+    await page.goto(NATIVE_URL);
+    await expect(page.locator("#oc-settings-btn")).toBeVisible();
+
+    // Native capability query runs and flips Auto -> Lite.
+    await expect
+      .poll(async () => (await callsFor(page, "Chrome", "getDeviceProfile")).length)
+      .toBe(1);
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "lite");
+
+    // Haptics still call the native engine in Lite mode.
+    await pressKey(page, "7");
+    await expect
+      .poll(async () => (await callsFor(page, "HapticEngine", "play")).length)
+      .toBeGreaterThan(0);
+    const firstPlay = (await callsFor(page, "HapticEngine", "play"))[0];
+    expect(firstPlay.options).toEqual({ kind: "click", strength: 3 });
+
+    // Settings -> Display -> Performance mode shows Auto (Lite).
+    await openSettings(page);
+    const perfGrid = page.locator(".oc-perf-grid");
+    await scrollIntoView(perfGrid);
+    const perfRow = perfGrid.locator("xpath=..");
+    await expect(perfRow.locator(".oc-value")).toHaveText("Auto (Lite)");
+    await expect(perfGrid.locator('.oc-perf-opt[data-id="auto"]')).toHaveAttribute("aria-pressed", "true");
+
+    // Manual Full override applies immediately and persists.
+    await perfGrid.locator('.oc-perf-opt[data-id="full"]').click();
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "standard");
+    expect((await readStoredSettings(page)).performanceMode).toBe("full");
+    await perfGrid.locator('.oc-perf-opt[data-id="lite"]').click();
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "lite");
+    expect((await readStoredSettings(page)).performanceMode).toBe("lite");
+
+    // In-app About text no longer carries the design credit (kept on site/repo).
+    await expect(page.locator("#oc-sheet")).not.toContainText("Azizul");
 
     expect(tracker.errors).toEqual([]);
   });

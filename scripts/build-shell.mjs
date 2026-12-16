@@ -29,6 +29,7 @@ const CSS_PARTS = [
   "11-a11y.css",
   "12-text-size.css",
   "13-motion.css",
+  "14-performance.css",
 ];
 
 // Header preserved from the original hand-written shell entry.
@@ -61,7 +62,8 @@ await build({
   format: "iife",
   platform: "browser",
   target: ["es2020"],
-  minify: false,
+  // v2.4.0: minify the shell bundle (boot parse cost on low-end WebViews).
+  minify: true,
   charset: "utf8",
   legalComments: "inline",
   banner: { js: BANNER },

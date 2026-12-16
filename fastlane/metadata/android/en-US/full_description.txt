@@ -4,7 +4,10 @@ FOUR CALCULATOR MODELS, ELEVEN FINISHES
 Choose between CASIO-style fx-991EX, fx-991CW, fx-991ES PLUS and fx-100MS layouts across 11 colour and edition combinations - from Classic Black & White and Pastel Slate Blue to Obsidian & Gold and Classic Silver. Every key, LCD glass and SHIFT/ALPHA legend is sized per model so labels stay crisp and never overlap.
 
 NATIVE HAPTICS
-A custom Android haptic engine plays amplitude-scaled waveform pulses tuned for calculator keys. Regular keys click, ON/AC feel heavier, SHIFT/ALPHA and arrows tick, confirming a result uses Android's CONFIRM feedback and errors use REJECT. Choose from five strength levels, turn haptics off, or keep keyboard haptics for physical and Bluetooth keyboards.
+A universal Android haptic engine adapts to the device instead of the brand or ROM (global and Chinese ROMs use the same capability checks): flagship linear motors get scaled composition/one-shot haptics, budget motors get clear full-strength pulses, and semantic CONFIRM/REJECT feedback covers results and errors. Regular keys click, ON/AC feel heavier, SHIFT/ALPHA and arrows tick. Choose from five strength levels, turn haptics off, or keep keyboard haptics for physical and Bluetooth keyboards.
+
+PERFORMANCE MODE
+Auto detects low-RAM, low-core, older-Android/WebView or budget-chip phones and switches to Lite mode (no heavy blur, shadow filters or bounce animations) for responsive taps. Choose Auto, Lite or Full in Settings > Display.
 
 SETTINGS INSIDE THE WORDMARK
 The final "O" of the CASIO wordmark is a solid settings cog that inherits each model's brand colour and finish. Tap it for themes (Midnight, OLED Black, Light), keep screen awake, immersive mode, haptics, sound, per-model memory, JSON backup/restore and data reset. Long-press it for a quick model/edition switcher. Includes a one-time Tips & gestures card, larger shell text, TalkBack labels and springy key animations.

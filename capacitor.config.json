@@ -3,7 +3,7 @@
   "appName": "OpenCalc",
   "webDir": "www",
   "backgroundColor": "#0c1018",
-  "loggingBehavior": "debug",
+  "loggingBehavior": "none",
   "android": {
     "backgroundColor": "#0c1018",
     "zoomEnabled": false
@@ -16,9 +16,9 @@
       "hidden": false
     },
     "SplashScreen": {
-      "launchShowDuration": 450,
+      "launchShowDuration": 120,
       "launchAutoHide": true,
-      "launchFadeOutDuration": 180,
+      "launchFadeOutDuration": 100,
       "backgroundColor": "#0c1018",
       "androidSplashResourceName": "splash",
       "androidScaleType": "CENTER_INSIDE",

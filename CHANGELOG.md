@@ -6,6 +6,55 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-16
+
+### Added
+
+- **Universal Android haptics engine** (`HapticPolicy.java` + rewritten `HapticEnginePlugin.java`):
+  capability-driven fallback chain that works across OEM skins and **global + Chinese ROMs** without
+  brand or region checks:
+  - API 30+ devices with supported primitives use `VibrationEffect.Composition`
+    (`PRIMITIVE_CLICK` / `PRIMITIVE_TICK`) scaled by strength 1–5.
+  - Amplitude-capable motors use scaled one-shot pulses; amplitude-less ERM/budget motors (Redmi/
+    POCO/entry Samsung/OPPO/vivo/Tecno/Infinix/itel) get a full-strength, longer ERM-safe pulse
+    (22–66 ms depending on cue/strength) instead of weak 8–27 ms waveforms.
+  - `View.performHapticFeedback` semantic constants (`KEYBOARD_TAP`, `VIRTUAL_KEY`, `LONG_PRESS`,
+    `CONFIRM`/`REJECT` on API 30+) and predefined effects (`EFFECT_TICK/CLICK/HEAVY_CLICK/
+    DOUBLE_CLICK`) are ordered fallbacks; confirm/reject still lead with semantic feedback.
+  - Direct vibrations pass `VibrationAttributes.USAGE_TOUCH` on API 33+ and sonification
+    `AudioAttributes` on API 26–32; `performHapticFeedback` runs on the main thread with an attached
+    visible view. No bypass of DND, silent/mute, battery saver or system touch-feedback settings;
+    all paths catch failures and never block input. New `HapticEngine.getCapabilities()` diagnostic.
+  - Pure-JVM `HapticPolicyTest` (10 tests) covers API 26/29/30+ levels and all capability branches.
+- **Device-tier performance scaling**:
+  - `Chrome.getDeviceProfile` reports low-RAM flag, total RAM, memory class, cores, API level,
+    performance class, WebView major version and soft SoC-family hints.
+  - Pure-Java `DeviceTier` classifier (8 JUnit tests) auto-selects Lite mode on budget/old phones;
+    no brand allowlists and no region checks, so global and Chinese ROMs with identical hardware
+    classify identically.
+  - New Display → **Performance mode** setting: **Auto** (default) / **Lite** / **Full**, persisted
+    through settings + backups (`performanceMode`); web edition uses browser heuristics fallback.
+  - Lite mode (`mobile/styles/14-performance.css`) disables backdrop blurs, drop-shadow filters,
+    LCD mesh overlay, extra key shadows, text shadows and shell/key animations; all devices keep
+    full calculator functionality.
+- **E2E coverage** (33 tests total): Lite/Full switching + persistence + disabled effects,
+  native device-profile auto-Lite + haptics still firing in Lite mode.
+
+### Changed
+
+- **Motion rewrite (v2.4.0):** key press/release bounce now uses the Web Animations API
+  (`transform`-only, compositor-friendly) instead of restarting CSS animations with a forced
+  `void key.offsetWidth` synchronous layout on every press/release; skipped in Lite mode and
+  `prefers-reduced-motion`. Benchmarked at 6× CPU throttle: simple key sync work ~41 ms → ~9–13 ms
+  after warmup.
+- **Shell boot polish:** esbuild minifies `native.js` (~108 KB vs ~196 KB), splash delay reduced
+  (120 ms show / 100 ms fade), Capacitor logging set to `none`.
+- **In-app About text:** removed the web-design credit line from the Android app only (credit stays
+  on the website, README/NOTICE and repository).
+- Updated PWA service-worker cache name to `opencalc-web-v2` for the refreshed web edition shell.
+- Docs refreshed (README feature list, ROADMAP, Fastlane changelog/full description), version bump
+  **2.4.0** (versionCode 14). `OpenCalc 991-EX.html` remains untouched.
+
 ## [2.3.0] - 2026-12-16
 
 ### Added

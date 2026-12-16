@@ -803,10 +803,9 @@ test.describe("web shell (/web/index.html)", () => {
 
     await page.mouse.move(beforeBox7.x + beforeBox7.width / 2, beforeBox7.y + beforeBox7.height / 2);
     await page.mouse.down();
-    await expect(key7).toHaveClass(/oc-key-press/);
     await expect
-      .poll(() => key7.evaluate((el) => getComputedStyle(el).animationName))
-      .toBe("oc-key-bounce-press");
+      .poll(() => key7.evaluate((el) => el.getAnimations().length > 0))
+      .toBe(true);
     await expect
       .poll(async () => {
         const t = await key7.evaluate((el) => getComputedStyle(el).transform);
@@ -831,23 +830,29 @@ test.describe("web shell (/web/index.html)", () => {
     const duringBox7 = (await key7.boundingBox())!;
     expect(duringBox7.width).toBeLessThan(beforeBox7.width * 0.99);
 
-    // Record animationstart events on the key so the short release animation
-    // cannot be missed under CI load between two round-trips.
+    // Spy on the key's WAAPI calls so the short release animation cannot be
+    // missed under CI load between two round-trips.
     await key7.evaluate((el) => {
       (window as any).__ocAnim = [];
-      el.addEventListener("animationstart", (event) => {
-        (window as any).__ocAnim.push((event as AnimationEvent).animationName);
-      });
+      const target = el as HTMLElement & { animate: typeof el.animate };
+      const original = target.animate.bind(target);
+      target.animate = function (keyframes: Keyframe[] | PropertyIndexedKeyframes | null, options?: number | KeyframeAnimationOptions) {
+        const frames = Array.isArray(keyframes) ? keyframes.length : 0;
+        const duration =
+          typeof options === "number" ? options : typeof options?.duration === "number" ? options.duration : 0;
+        (window as any).__ocAnim.push({ frames, duration });
+        return original(keyframes as any, options as any);
+      };
     });
     await page.mouse.up();
     await expect
-      .poll(() => page.evaluate(() => ((window as any).__ocAnim as string[]).slice()))
-      .toContain("oc-key-bounce-release");
+      .poll(() => page.evaluate(() => ((window as any).__ocAnim as any[]).slice()))
+      .toContainEqual({ frames: 4, duration: 210 });
     expect(await layout(key7)).toEqual(beforeLayout7);
     // Normal click still reached the calculator.
     await expect(page.locator("#expression")).toHaveValue("7");
 
-    await expect(key7).not.toHaveClass(/oc-key-(press|release)/, { timeout: 3000 });
+    await expect.poll(() => key7.evaluate((el) => el.getAnimations().length), { timeout: 3000 }).toBe(0);
     expect(await key7.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
     expect(await layout(key7)).toEqual(beforeLayout7);
     const afterBox7 = (await key7.boundingBox())!;
@@ -856,13 +861,98 @@ test.describe("web shell (/web/index.html)", () => {
     expect(afterBox7.width).toBeCloseTo(beforeBox7.width, 1);
     expect(afterBox7.height).toBeCloseTo(beforeBox7.height, 1);
 
-    // Keyboard activation (Space on a focused key) uses the same press/release classes.
+    // Keyboard activation (Space on a focused key) uses the same WAAPI bounce.
     await key8.evaluate((el) => (el as HTMLElement).focus());
     await page.keyboard.down(" ");
-    await expect(key8).toHaveClass(/oc-key-press/);
+    await expect
+      .poll(() => key8.evaluate((el) => el.getAnimations().length > 0))
+      .toBe(true);
     expect(await layout(key8)).toEqual(beforeLayout8);
     await page.keyboard.up(" ");
-    await expect(key8).not.toHaveClass(/oc-key-(press|release)/, { timeout: 3000 });
+    await expect.poll(() => key8.evaluate((el) => el.getAnimations().length), { timeout: 3000 }).toBe(0);
     expect(await layout(key8)).toEqual(beforeLayout8);
+  });
+
+  test("Performance mode Lite disables heavy effects and bounce; Full restores them and persists", async ({
+    page,
+  }) => {
+    await mockReleaseApi(page);
+    await seedSettings(page, {
+      tipsSeen: true,
+      performanceMode: "full",
+      autoUpdateCheck: false,
+    });
+    const tracker = trackPageErrors(page);
+    await page.goto(SHELL_URL);
+    await expect(page.locator("#oc-settings-btn")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "standard");
+
+    // Switch to Lite from Settings -> Display -> Performance mode.
+    await openSettings(page);
+    const perfGrid = page.locator(".oc-perf-grid");
+    await scrollIntoView(perfGrid);
+    const perfRow = perfGrid.locator("xpath=..");
+    await expect(perfRow.locator(".oc-value")).toHaveText("Full");
+    await expect(perfGrid.locator('.oc-perf-opt[data-id="full"]')).toHaveAttribute("aria-pressed", "true");
+    await perfGrid.locator('.oc-perf-opt[data-id="lite"]').click();
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "lite");
+    await expect(perfGrid.locator('.oc-perf-opt[data-id="lite"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(perfRow.locator(".oc-value")).toHaveText("Lite");
+    expect((await readStoredSettings(page)).performanceMode).toBe("lite");
+
+    // Expensive visuals are off while Lite is active.
+    const liteStyles = await page.evaluate(() => {
+      const backdrop = document.querySelector(".oc-sheet-backdrop") as HTMLElement;
+      const deviceWrap = document.querySelector(".device-wrap") as HTMLElement;
+      const sheet = document.querySelector("#oc-sheet") as HTMLElement;
+      const lcd = document.querySelector(".lcd") as HTMLElement;
+      const key = document.querySelector('#keypad button[data-key="7"]') as HTMLElement;
+      return {
+        backdropFilter: getComputedStyle(backdrop).backdropFilter,
+        deviceFilter: getComputedStyle(deviceWrap).filter,
+        sheetTransition: getComputedStyle(sheet).transitionDuration,
+        lcdMesh: getComputedStyle(lcd, "::before").display,
+        keyTransition: getComputedStyle(key).transitionDuration,
+      };
+    });
+    expect(liteStyles.backdropFilter).toBe("none");
+    expect(liteStyles.deviceFilter).toBe("none");
+    expect(liteStyles.lcdMesh).toBe("none");
+    expect(liteStyles.sheetTransition.split(",").every((v) => v.trim() === "0s")).toBe(true);
+    expect(liteStyles.keyTransition.split(",").every((v) => v.trim() === "0s")).toBe(true);
+
+    // Keys still work with no WAAPI bounce in Lite mode.
+    await closeSettings(page);
+    const key7 = page.locator('#keypad button[data-key="7"]');
+    const box = (await key7.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    expect(await key7.evaluate((el) => el.getAnimations().length)).toBe(0);
+    await page.mouse.up();
+    await expect(page.locator("#expression")).toHaveValue("7");
+
+    // Lite persists across reload.
+    await page.reload();
+    await expect(page.locator("#oc-settings-btn")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "lite");
+
+    // Switching back to Full restores normal effects and WAAPI bounce.
+    await openSettings(page);
+    const perfGrid2 = page.locator(".oc-perf-grid");
+    await scrollIntoView(perfGrid2);
+    await perfGrid2.locator('.oc-perf-opt[data-id="full"]').click();
+    await expect(page.locator("html")).toHaveAttribute("data-oc-perf", "standard");
+    const fullBackdrop = await page.locator(".oc-sheet-backdrop").evaluate((el) => getComputedStyle(el).backdropFilter);
+    expect(fullBackdrop).toContain("blur");
+    await closeSettings(page);
+    const key7Again = page.locator('#keypad button[data-key="7"]');
+    const box2 = (await key7Again.boundingBox())!;
+    await page.mouse.move(box2.x + box2.width / 2, box2.y + box2.height / 2);
+    await page.mouse.down();
+    await expect.poll(() => key7Again.evaluate((el) => el.getAnimations().length > 0)).toBe(true);
+    await page.mouse.up();
+    await expect.poll(() => key7Again.evaluate((el) => el.getAnimations().length), { timeout: 3000 }).toBe(0);
+
+    expect(tracker.errors).toEqual([]);
   });
 });

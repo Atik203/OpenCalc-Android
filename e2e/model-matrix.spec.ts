@@ -229,10 +229,18 @@ for (const viewport of VIEWPORTS) {
 
           await page.mouse.move(keyBox.x + keyBox.width / 2, keyBox.y + keyBox.height / 2);
           await page.mouse.down();
-          await expect(key, `${combo}: press class`).toHaveClass(/oc-key-press/);
-          expect(await key.evaluate((el) => getComputedStyle(el).animationName)).toBe(
-            "oc-key-bounce-press"
-          );
+          await expect
+            .poll(() => key.evaluate((el) => el.getAnimations().length > 0))
+            .toBe(true);
+          await expect
+            .poll(() =>
+              key.evaluate((el) => {
+                const t = getComputedStyle(el).transform;
+                const m = /matrix\(([^,]+)/.exec(t);
+                return m ? Number(m[1]) : 1;
+              })
+            )
+            .toBeLessThan(0.99);
           expect(await keyLayout(), `${combo}: layout box while pressed`).toEqual(layoutBefore);
           expect(await page.locator(".device").boundingBox(), `${combo}: device while pressed`).toEqual(
             deviceBefore
@@ -241,10 +249,9 @@ for (const viewport of VIEWPORTS) {
             keypadBefore
           );
           await page.mouse.up();
-          await expect(key, `${combo}: release class cleared`).not.toHaveClass(
-            /oc-key-(press|release)/,
-            { timeout: 1500 }
-          );
+          await expect
+            .poll(() => key.evaluate((el) => el.getAnimations().length), { timeout: 3000 })
+            .toBe(0);
           expect(await keyLayout(), `${combo}: layout box after release`).toEqual(layoutBefore);
           expect(await page.locator(".device").boundingBox(), `${combo}: device after release`).toEqual(
             deviceBefore

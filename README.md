@@ -20,10 +20,15 @@ web-mode fallbacks for sharing, clipboard, backup files and Keep awake).
   pastel blue/pink, silver classic, gold-accent CW, 100MS…), so it looks like part of the
   hardware, never draws attention, and never sits under a notch. Tapping it opens the settings
   sheet (Android back closes the sheet).
-- **Native system haptics** — the bundled `HapticEngine` plugin
-  (`android/app/src/main/java/app/opencalc/calculator/HapticEnginePlugin.java`) plays Android
-  waveform pulses with amplitude control, scaled by the user's strength setting (1–5), and
-  Android's semantic `CONFIRM` / `REJECT` feedback on `=` results and error screens.
+- **Native system haptics (v2.4.0 universal engine)** — the bundled `HapticEngine` plugin
+  (`HapticEnginePlugin.java` + pure-Java `HapticPolicy.java`) picks an Android core haptic path from
+  runtime capabilities instead of brand checks, so global and Chinese ROMs behave the same:
+  - rich linear-motor devices with API 30+ primitives use `VibrationEffect.Composition` scaled by
+    the strength setting (1–5); amplitude-capable motors use scaled one-shots; budget ERM motors get
+    a full-strength longer one-shot pulse; `View.performHapticFeedback` semantic constants
+    (`VIRTUAL_KEY`, `KEYBOARD_TAP`, `LONG_PRESS`, `CONFIRM`, `REJECT`) and predefined effects remain
+    ordered fallbacks. Direct vibrations pass `USAGE_TOUCH` (API 33+) or sonification
+    `AudioAttributes` (API 26–32), respecting system touch-feedback / DND / battery-saver policy.
   - regular keys → `click`, `ON`/`AC` → `heavy`, `SHIFT`/`ALPHA`/arrows/`MENU`/`OPTN` → `tick`
   - `=` success → `confirm`, error screens → `reject`
   - fires on finger-down (`pointerdown`), like a physical key
@@ -45,8 +50,11 @@ web-mode fallbacks for sharing, clipboard, backup files and Keep awake).
   - **Per-model memory (v1.6.0)** — **Remember settings per calculator** (default on): each model
     keeps its own angle, contrast, small font, format/digits, output, polar/engineering/group digits
     and decimal comma preferences, restored on model switch (Settings, quick switcher or boot).
-  - **Display** — **Appearance** (Midnight, OLED Black, Light live preview swatches; only app
-    chrome changes, calculator hardware colours stay authentic), Immersive full screen (hides the
+  - **Display** - **Appearance** (Midnight, OLED Black, Light live preview swatches; only app
+    chrome changes, calculator hardware colours stay authentic), **Performance mode (v2.4.0)**
+    (Auto / Lite / Full: auto detects low-RAM, low-core, old-API/WebView or budget-SoC devices from
+    capability signals and strips heavy blurs, shadows, LCD mesh and bounce animations on slower
+    phones), Immersive full screen (hides the
     status bar; calculator fills the safe area without letting the notification/cutout zone cover
     it) and **Keep screen awake** (`FLAG_KEEP_SCREEN_ON` via `ChromePlugin`). System bar icon style
     follows the theme (`SystemBars` LIGHT/DARK).
@@ -70,9 +78,19 @@ web-mode fallbacks for sharing, clipboard, backup files and Keep awake).
 - **Launcher app shortcuts (v2.2.0)** — long-press the OpenCalc launcher icon for **History**,
   **Quick switch** and **Check for updates**. Cold and warm starts are routed through
   `ShortcutsPlugin` to the same History view, quick switcher and manual update check.
-- **App optimization (v2.2.0)** — deferred non-critical boot work, guarded storage/JSON access,
+- **App optimization (v2.2.0)** - deferred non-critical boot work, guarded storage/JSON access,
   isolated boot stages, timer/listener cleanup on pause/exit, defensive native plugins that never
   throw into JS, and R8 resource shrinking (~1.94 MB release APK).
+- **Device-tier performance & motion optimization (v2.4.0)** - `Chrome.getDeviceProfile` reports
+  low-RAM flag, memory, cores, API level, WebView version and soft SoC hints to the JS shell (no
+  brand/region checks; global and Chinese ROMs with the same hardware classify identically).
+  Auto selects Lite mode on budget/old phones, with manual Auto/Lite/Full override in Display.
+  Lite mode removes backdrop blurs, drop-shadow filters, LCD mesh overlay, extra key shadows and
+  animations; all devices use Web Animations API key bounce (no forced `offsetWidth` reflow), a
+  minified shell bundle (~108 KB vs 196 KB) and a shorter splash delay. Measured at 6x CPU throttle:
+  simple key sync work dropped from ~41 ms to ~9-13 ms after warmup.
+- **In-app attribution:** the About text lists the app features and credits are kept on the
+  website, README/NOTICE and repository; the app UI no longer displays the web-design credit line.
 - **History Browser (v1.2.0)** — **Settings → Storage → Browse** opens a searchable history screen:
   newest-first entries with expression, formatted result, angle/base chips; tap to replay exactly
   like the built-in ▲ recall, **Ans** to insert the result as current `Ans`, **Copy** (toast +
@@ -133,7 +151,7 @@ web-mode fallbacks for sharing, clipboard, backup files and Keep awake).
 - **Modular shell (v2.0.0)** — `mobile/src/` is split into typed modules (pure logic in `lib/`,
   bridge/store/theme/updater/backup in `shell/`, sheets and overlays in `ui/`) and `mobile/styles/`
   into ordered CSS sections. esbuild bundles them into the same classic `native.js` IIFE and
-  byte-identical `native.css`; behavior and UI are unchanged. `npm run test:shell` runs 39 Vitest
+  byte-identical `native.css`; behavior and UI are unchanged. `npm run test:shell` runs 69 Vitest
   tests, and Android CI typechecks/tests the shell before building APKs.
 
 > Only Android is set up. iOS sideloading needs a Mac + Xcode and a free Apple ID re-signs every
@@ -281,8 +299,10 @@ writing).
 
 - Which key triggers which haptic: `TICK_KEYS`, `HEAVY_KEYS` and the `haptic("…")` calls in
   `mobile/src/shell/haptics.ts`; the user-facing strength slider is `Haptic strength` in the settings sheet.
-- What each kind does on the phone: `HapticEnginePlugin.pulse()` in
-  `android/app/src/main/java/app/opencalc/calculator/HapticEnginePlugin.java`.
+- What each kind does on the phone: the capability-driven fallback chain in
+  `HapticPolicy.java` executed by `HapticEnginePlugin.java` (JUnit-tested across API levels and
+  amplitude/no-amplitude devices). `HapticEngine.getCapabilities()` reports the selected path, and
+  tests use the strength slider's live preview to verify vibration on physical phones.
 
 
 ## Website

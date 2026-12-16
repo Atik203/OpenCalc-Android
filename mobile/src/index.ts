@@ -17,6 +17,7 @@ import {
   perModelRuntime,
 } from "./shell/model-prefs";
 import { installMotion } from "./shell/motion";
+import { initPerformance } from "./shell/performance";
 import { installNavigation } from "./shell/navigation";
 import { installShortcuts } from "./shell/shortcuts";
 import { saveSettings, setSettingsSavedHook, settings } from "./shell/store";
@@ -216,6 +217,13 @@ function boot(): void {
 
 installGlobalErrorGuards();
 
+safeRun("init:performance", function () {
+  initPerformance(function () {
+    try {
+      if (uiState.settingsOpen) uiHooks.renderSettings();
+    } catch (_) {}
+  });
+});
 safeRun("init:theme", applyChromeTheme);
 safeRun("init:text-size", applyUiTextSize);
 safeRun("init:widget-sync", installWidgetThemeSync);

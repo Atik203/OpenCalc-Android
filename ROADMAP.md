@@ -1,9 +1,10 @@
 # Roadmap — OpenCalc for Android
 
 OpenCalc ships through GitHub Releases and the in-app updater (no Play Store). Releases v1.2.0 →
-v2.3.0 are delivered: the original roadmap cycle, the Next.js website rebuild (1.9.0), the modular
+v2.4.0 are delivered: the original roadmap cycle, the Next.js website rebuild (1.9.0), the modular
 TypeScript app shell (2.0.0), polish/motion + Playwright E2E (2.1.0), launcher shortcuts +
-optimization + signing-mismatch migration (2.2.0) and the installable offline web app (2.3.0).
+optimization + signing-mismatch migration (2.2.0), the installable offline web app (2.3.0), and
+universal cross-OEM/CN-ROM haptics + device-tier performance scaling (2.4.0).
 Full per-release details live in [CHANGELOG.md](CHANGELOG.md).
 
 ## Shipped
@@ -22,6 +23,7 @@ Full per-release details live in [CHANGELOG.md](CHANGELOG.md).
 | **v2.1.0** | 11 | Tips & gestures, accessibility + live regions, Larger settings text, bouncy press motion, Playwright E2E + CI |
 | **v2.2.0** | 12 | Launcher shortcuts, launch/memory/error-handling hardening, R8 resource shrinking, package-conflict / signing-mismatch migration flow |
 | **v2.3.0** | 13 | Installable offline web edition (PWA manifest + service worker + icons), feature tour to v2.3 |
+| **v2.4.0** | 14 | Universal capability-based haptics across OEM + Chinese ROMs (primitives / scaled one-shot / full-strength ERM pulse / semantic fallback), Auto/Lite/Full device-tier performance mode, WAAPI key bounce without forced layout, minified shell, shorter splash; in-app credit removed |
 
 ## Release rules
 
@@ -61,4 +63,10 @@ Full per-release details live in [CHANGELOG.md](CHANGELOG.md).
 - **Website:** Next.js app under `site/`; run root `npm run build:web` after shell changes to refresh
   `site/public/web/index.html`, then `cd site && npm run build`. Bump `CACHE_NAME` in
   `site/public/web/sw.js` when changing precached PWA files.
-- **Motion:** press animations are transform-only and must honor `prefers-reduced-motion`.
+- **Motion:** press animations use Web Animations API transform-only keyframes; they must honor
+  `prefers-reduced-motion` and be skipped in Lite mode.
+- **Haptics:** all paths go through `HapticPolicy` (capability-driven, no brand/region hacks) and
+  resolve JSON objects with `USAGE_TOUCH`/sonification attributes; never bypass system policy.
+- **Performance mode:** keep `performanceMode` normalized (`auto`/`lite`/`full`) in settings and
+  backups; Lite CSS lives in `14-performance.css`; native profile comes from
+  `Chrome.getDeviceProfile` / `DeviceTier`.

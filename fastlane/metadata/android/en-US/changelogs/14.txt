@@ -1,0 +1,7 @@
+OpenCalc 2.4.0 (versionCode 14)
+
+- Universal Android haptics: one capability-driven engine adapts to flagship linear motors, amplitude-capable phones and budget vibration-only motors across OEM skins and global/Chinese ROMs. Results confirm with CONFIRM and errors with REJECT; strength 1-5 still scales where the hardware supports it.
+- Faster taps & smoother low-end phones: key bounce now uses the Web Animations API without forced layout, Lite mode strips heavy blurs, shadow filters and animations on budget/older devices, and the shell bundle is smaller with a shorter splash delay.
+- New Settings > Display > Performance mode: Auto (default), Lite or Full.
+- In-app About text no longer shows the web-design credit line (credit remains on the website and in the repository).
+- Tests: 69 Vitest, 75 JUnit, 33 Playwright E2E.

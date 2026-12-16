@@ -14,6 +14,17 @@ export const CHROME_THEMES: ChromeTheme[] = ["midnight", "oled", "light"];
 // the calculator hardware (keys, LCD, legends) is never touched.
 export type UiTextSize = "normal" | "large";
 export const UI_TEXT_SIZES: UiTextSize[] = ["normal", "large"];
+
+// Performance mode (v2.4.0). Auto turns off expensive effects on lower-end
+// devices; Lite/Full are manual overrides. Global and Chinese ROMs use the
+// same capability-based detection (no brand/region allowlists).
+export type PerformanceMode = "auto" | "lite" | "full";
+export const PERFORMANCE_MODES: PerformanceMode[] = ["auto", "lite", "full"];
+export const PERFORMANCE_MODE_OPTIONS: Array<{ id: PerformanceMode; label: string }> = [
+  { id: "auto", label: "Auto" },
+  { id: "lite", label: "Lite" },
+  { id: "full", label: "Full" },
+];
 export interface ChromeThemeOption {
   id: ChromeTheme;
   label: string;

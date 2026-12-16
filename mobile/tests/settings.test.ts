@@ -33,6 +33,7 @@ describe("normalizeSettings", () => {
       skippedVersion: "",
       tipsSeen: false,
       uiTextSize: "normal",
+      performanceMode: "auto",
     });
   });
 
@@ -57,6 +58,7 @@ describe("normalizeSettings", () => {
       skippedVersion: 123,
       tipsSeen: "yes",
       uiTextSize: "huge",
+      performanceMode: "turbo",
     });
     expect(out.haptics).toBe(true);
     expect(out.hapticStrength).toBe(5);
@@ -77,6 +79,24 @@ describe("normalizeSettings", () => {
     expect(out.skippedVersion).toBe("");
     expect(out.tipsSeen).toBe(false);
     expect(out.uiTextSize).toBe("normal");
+    expect(out.performanceMode).toBe("auto");
+  });
+
+  it("normalizes performanceMode strictly and keeps it through backups", () => {
+    expect(normalizeSettings({ performanceMode: "lite" }).performanceMode).toBe("lite");
+    expect(normalizeSettings({ performanceMode: "full" }).performanceMode).toBe("full");
+    expect(normalizeSettings({ performanceMode: "auto" }).performanceMode).toBe("auto");
+    for (const bad of ["LITE", "Full", "turbo", "", 1, true, null, {}, []]) {
+      expect(normalizeSettings({ performanceMode: bad }).performanceMode).toBe("auto");
+    }
+    const current = normalizeSettings({ performanceMode: "lite" });
+    // Old backups without performanceMode keep the current setting when merging.
+    const merged = normalizeSettings(mergeBackupSettings(current, { haptics: false }));
+    expect(merged.performanceMode).toBe("lite");
+    const incoming = normalizeSettings(
+      mergeBackupSettings(current, { performanceMode: "full" })
+    );
+    expect(incoming.performanceMode).toBe("full");
   });
 
   it("normalizes tipsSeen and uiTextSize strictly", () => {

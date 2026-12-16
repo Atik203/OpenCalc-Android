@@ -1,0 +1,137 @@
+/* ==========================================================================
+   22. Performance mode & device-tier scaling (v2.4.0)
+   - Lite mode (auto-detected on low-RAM / budget devices; manual override in
+     Settings -> Display -> Performance mode) removes expensive GPU effects and
+     motion. Works identically across OEM skins and Chinese/global ROMs.
+   ========================================================================== */
+
+/* ---- Performance mode picker (Settings -> Display) ---------------------- */
+
+.oc-perf-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.oc-perf-opt {
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--oc-option-border, rgba(255, 255, 255, 0.12));
+  background: var(--oc-option-bg, rgba(255, 255, 255, 0.06));
+  color: var(--oc-option-text, #eef2f8);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.2;
+  touch-action: manipulation;
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.oc-perf-opt:active {
+  transform: scale(0.97);
+}
+
+.oc-perf-opt.oc-selected {
+  border-color: var(--oc-select-border, rgba(122, 172, 255, 0.55));
+  background: var(--oc-select-bg, rgba(74, 140, 240, 0.2));
+  box-shadow: inset 0 0 0 1px var(--oc-select-ring, rgba(122, 172, 255, 0.35));
+}
+
+.oc-perf-desc {
+  margin-top: -2px;
+}
+
+/* ---- Lite mode: strip costly GPU filters, blurs, shadows & motion -------- */
+
+html[data-oc-perf="lite"] .oc-sheet-backdrop,
+html[data-oc-perf="lite"] .oc-quick-backdrop,
+html[data-oc-perf="lite"] .oc-result-backdrop,
+html[data-oc-perf="lite"] .oc-tips-backdrop {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(4, 7, 12, 0.84) !important;
+}
+
+html[data-oc-perf="lite"] .studio-bar,
+html[data-oc-perf="lite"] .dd-menu,
+html[data-oc-perf="lite"] .shortcuts-backdrop,
+html[data-oc-perf="lite"] .backside-backdrop {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Remove large/composited drop-shadow filters around the calculator/keypad. */
+html[data-oc-perf="lite"] .device-wrap,
+html[data-oc-perf="lite"] .device-brand .oc-settings-btn svg,
+html[data-oc-perf="lite"] .dpad-ex-socket-svg,
+html[data-oc-perf="lite"] .dpad-ex .dpad-petal-svg,
+html[data-oc-perf="lite"] .es-classic-nav-groove,
+html[data-oc-perf="lite"] .keypad .key,
+html[data-oc-perf="lite"] .keypad button {
+  filter: none !important;
+}
+
+html[data-oc-perf="lite"] .legend,
+html[data-oc-perf="lite"] .sub-legend,
+html[data-oc-perf="lite"] .keypad .key {
+  text-shadow: none !important;
+}
+
+html[data-oc-perf="lite"] .keypad .key {
+  box-shadow: inset 0 0.36cqw 0.25cqw var(--sci-light),
+    inset 0 -0.3cqw 0.35cqw rgba(0, 0, 0, 0.34), 0 0.42cqw 0 var(--sci-edge) !important;
+}
+
+/* Remove the LCD scanline overlay (frees repaint work on every LCD update). */
+html[data-oc-perf="lite"] .lcd::before {
+  display: none !important;
+}
+
+/* Instant shell/overlay transitions (no springing or backdrop fades). */
+html[data-oc-perf="lite"] .device-brand .oc-settings-btn,
+html[data-oc-perf="lite"] .oc-icon-btn,
+html[data-oc-perf="lite"] .oc-btn,
+html[data-oc-perf="lite"] .oc-switch,
+html[data-oc-perf="lite"] .oc-switch-thumb,
+html[data-oc-perf="lite"] .oc-model,
+html[data-oc-perf="lite"] .oc-edition,
+html[data-oc-perf="lite"] .oc-theme-opt,
+html[data-oc-perf="lite"] .oc-perf-opt,
+html[data-oc-perf="lite"] .oc-quick-sheet,
+html[data-oc-perf="lite"] .oc-quick-backdrop,
+html[data-oc-perf="lite"] .oc-quick-model,
+html[data-oc-perf="lite"] .oc-quick-edition,
+html[data-oc-perf="lite"] .oc-quick-done,
+html[data-oc-perf="lite"] .oc-result-bar,
+html[data-oc-perf="lite"] .oc-result-backdrop,
+html[data-oc-perf="lite"] .oc-result-action,
+html[data-oc-perf="lite"] .oc-hist-main,
+html[data-oc-perf="lite"] .oc-hist-act,
+html[data-oc-perf="lite"] .oc-history-search-clear,
+html[data-oc-perf="lite"] .oc-sheet,
+html[data-oc-perf="lite"] .oc-sheet-backdrop,
+html[data-oc-perf="lite"] .oc-toast,
+html[data-oc-perf="lite"] .oc-tips,
+html[data-oc-perf="lite"] .oc-tips-backdrop,
+html[data-oc-perf="lite"] .oc-update-bar > span,
+html[data-oc-perf="lite"] .backside-trigger,
+html[data-oc-perf="lite"] #keypad button[data-key] {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Keep the LCD cursor visible without its 2 Hz blink repaint loop. */
+html[data-oc-perf="lite"] .c-caret-bar {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+html[data-oc-perf="lite"] .oc-sheet-backdrop.oc-show,
+html[data-oc-perf="lite"] .oc-quick-backdrop.oc-show,
+html[data-oc-perf="lite"] .oc-result-backdrop.oc-show,
+html[data-oc-perf="lite"] .oc-tips-backdrop.oc-show {
+  opacity: 1;
+}

@@ -27,7 +27,7 @@ const UPDATE_REPO =
   (typeof window.__OC_UPDATE_REPO__ === "string" && window.__OC_UPDATE_REPO__) ||
   "Atik203/OpenCalc-Android";
 export const appInfo: AppInfo = {
-  versionName: (typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__) || "2.3.0",
+  versionName: (typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__) || "2.4.0",
   versionCode: 0,
   debuggable: false,
   signerSha256: "",
