@@ -1,0 +1,29 @@
+{
+  "name": "opencalc-site",
+  "version": "1.9.0",
+  "private": true,
+  "description": "OpenCalc for Android landing page — Next.js static export",
+  "scripts": {
+    "dev": "next dev",
+    "build": "node ../scripts/build-web.mjs && next build",
+    "start": "serve out",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.2",
+    "serve": "14.2.8",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3"
+  }
+}

@@ -23,6 +23,11 @@ dist/
 # vercel local link
 site/.vercel/
 
+# Next.js site build output & dependencies
+site/.next/
+site/out/
+site/node_modules/
+
 # misc
 .DS_Store
 Thumbs.db
