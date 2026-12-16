@@ -30,7 +30,7 @@ import {
   syncWidgetTheme,
 } from "./shell/theme";
 import {
-  appInfo,
+  applyNativeAppInfo,
   installUpdateProgressListener,
   markAppInfoLoaded,
   maybeAutoCheckUpdates,
@@ -84,9 +84,8 @@ function boot(): void {
     }
     versionRequest
       .then(function (info: any) {
-        if (info && info.versionName) {
-          appInfo.versionName = String(info.versionName);
-          appInfo.versionCode = info.versionCode || 0;
+        if (info && typeof info === "object") {
+          applyNativeAppInfo(info);
           if (uiState.settingsOpen) uiHooks.renderSettings();
         }
       })

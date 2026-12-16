@@ -1,4 +1,13 @@
 import {
+  APK_NOT_FOUND_CODE,
+  PACKAGE_CONFLICT_TITLE,
+  formatReleaseApkName,
+  installedSigningMismatch,
+  normalizeSha256Hex,
+  parseSignatureMismatch,
+  type SignatureMismatchDetails,
+} from "../lib/signing";
+import {
   compareVersions,
   errorText,
   findApkAsset,
@@ -7,7 +16,7 @@ import {
   normalizeSha256,
   releaseNotesExcerpt,
 } from "../lib/updates";
-import type { AppInfo, UpdateState } from "../types";
+import type { AppInfo, UpdateLatest, UpdateState } from "../types";
 import { Cap, NATIVE, callNative, nativeCall } from "./bridge";
 import { haptic, resetHapticThrottle } from "./haptics";
 import { saveSettings, settings } from "./store";
@@ -20,6 +29,8 @@ const UPDATE_REPO =
 export const appInfo: AppInfo = {
   versionName: (typeof window.__OC_APP_VERSION__ === "string" && window.__OC_APP_VERSION__) || "2.0.0",
   versionCode: 0,
+  debuggable: false,
+  signerSha256: "",
 };
 export const updateState: UpdateState = {
   status: "idle", // idle | checking | uptodate | available | error | downloading | installer
@@ -28,7 +39,33 @@ export const updateState: UpdateState = {
   progress: 0,
   needPermission: false,
   verified: false, // true only after the native plugin matched the SHA-256 digest
+  signingMismatch: false,
+  mismatchInstalledSha256: "",
+  mismatchApkSha256: "",
+  apkDownloaded: false, // verified cached APK is available to saveApkToDownloads
+  savingApk: false,
+  savedApkName: "",
+  savedApkLocation: "",
+  saveError: "",
 };
+
+// Applies getAppVersion() output from the native updater plugin. Tolerates
+// missing fields (older native builds / web mode) by keeping safe defaults.
+export function applyNativeAppInfo(info: any): void {
+  if (!info || typeof info !== "object") return;
+  if (info.versionName) {
+    appInfo.versionName = String(info.versionName);
+    appInfo.versionCode = info.versionCode || 0;
+  }
+  appInfo.debuggable = info.debuggable === true;
+  appInfo.signerSha256 = typeof info.signerSha256 === "string" ? info.signerSha256 : "";
+}
+
+// True when the Updates UI should show the package-conflict migration card
+// instead of the normal in-app installer.
+export function signingMigrationActive(): boolean {
+  return !!(updateState.latest && (updateState.signingMismatch || installedSigningMismatch(appInfo)));
+}
 const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 // In-memory only: "Remind me later" hides the update dot until the next cold launch.
 let updateSnoozeVersion = "";
@@ -68,7 +105,11 @@ export function setUpdateSnoozeVersion(version: string): void {
 }
 
 export function updateBusy(): boolean {
-  return updateState.status === "checking" || updateState.status === "downloading";
+  return (
+    updateState.status === "checking" ||
+    updateState.status === "downloading" ||
+    updateState.savingApk
+  );
 }
 
 export function isVersionSkipped(version: string): boolean {
@@ -203,9 +244,39 @@ export function checkForUpdates(manual?: boolean): void {
     });
 }
 
+function applySigningMismatch(details: SignatureMismatchDetails): void {
+  updateState.signingMismatch = true;
+  updateState.mismatchInstalledSha256 =
+    details.installedSha256 || normalizeSha256Hex(appInfo.signerSha256);
+  updateState.mismatchApkSha256 = details.apkSha256;
+  updateState.apkDownloaded = details.cached !== false;
+  updateState.status = "available";
+  updateState.verified = false;
+  updateState.needPermission = false;
+  updateState.message = "";
+  updateState.progress = 0;
+  updateState.savingApk = false;
+  updateState.saveError = "";
+  resetHapticThrottle();
+  haptic("reject");
+  syncUpdateIndicators();
+  if (uiState.settingsOpen) uiHooks.renderSettings();
+  showToast("Package conflict — save the APK and reinstall");
+}
+
 export function installUpdate(): void {
   const latest = updateState.latest;
   if (!latest || !latest.apkUrl || updateBusy()) return;
+  // Preflight: never try to install the release APK over a debug or
+  // differently-signed build; show the migration card instead.
+  if (installedSigningMismatch(appInfo)) {
+    updateState.signingMismatch = true;
+    updateState.status = "available";
+    updateState.message = "";
+    syncUpdateIndicators();
+    if (uiState.settingsOpen) uiHooks.renderSettings();
+    return;
+  }
   if (!isValidSha256(latest.sha256)) {
     updateState.status = "available";
     updateState.message = "This release has no valid SHA-256 digest, so the update cannot be verified.";
@@ -243,6 +314,16 @@ export function installUpdate(): void {
         url: latest.apkUrl,
         sha256: latest.sha256,
       }).then(function (result: any) {
+        // Native resolves a structured SIGNATURE_MISMATCH result after verifying
+        // the download when the APK key differs from the installed build.
+        const mismatch = parseSignatureMismatch(result);
+        if (mismatch) {
+          applySigningMismatch(mismatch);
+          return;
+        }
+        if (result && result.ok === false) {
+          throw new Error(String(result.error || "Download failed"));
+        }
         // Never claim a verified download unless the native digest check passed.
         if (!result || result.verified !== true) {
           throw new Error("Download could not be verified (checksum missing)");
@@ -256,9 +337,126 @@ export function installUpdate(): void {
       });
     })
     .catch(function (err) {
+      const mismatch = parseSignatureMismatch(err);
+      if (mismatch) {
+        applySigningMismatch(mismatch);
+        return;
+      }
       updateState.status = "error";
       updateState.verified = false;
       updateState.message = errorText(err, "Download failed");
+      syncUpdateIndicators();
+      if (uiState.settingsOpen) uiHooks.renderSettings();
+    });
+}
+
+function saveCachedApkToDownloads(latest: UpdateLatest): void {
+  if (updateState.savingApk) return;
+  updateState.savingApk = true;
+  updateState.saveError = "";
+  if (uiState.settingsOpen) uiHooks.renderSettings();
+  nativeCall("AppUpdater", "saveApkToDownloads", {
+    version: latest.version,
+    filename: formatReleaseApkName(latest.version),
+  })
+    .then(function (res: any) {
+      updateState.savingApk = false;
+      if (res && res.canceled) {
+        updateState.saveError = "Save canceled";
+        if (uiState.settingsOpen) uiHooks.renderSettings();
+        return;
+      }
+      if (!res || !res.ok) {
+        if (res && res.code === APK_NOT_FOUND_CODE) updateState.apkDownloaded = false;
+        updateState.saveError = String((res && res.error) || "Couldn't save update APK");
+        if (uiState.settingsOpen) uiHooks.renderSettings();
+        return;
+      }
+      const name = String(res.displayName || formatReleaseApkName(latest.version));
+      const location = String(res.location || res.uri || "Downloads");
+      updateState.savedApkName = name;
+      updateState.savedApkLocation = location;
+      updateState.saveError = "";
+      resetHapticThrottle();
+      haptic("confirm");
+      showToast("Saved " + name + " to Downloads");
+      if (uiState.settingsOpen) uiHooks.renderSettings();
+    })
+    .catch(function (err: any) {
+      updateState.savingApk = false;
+      updateState.saveError = errorText(err, "Couldn't save update APK");
+      if (uiState.settingsOpen) uiHooks.renderSettings();
+    });
+}
+
+// Migration flow (package conflict / different signing key):
+// downloads + verifies the release APK without launching the installer
+// (install:false), then copies the cached APK to Downloads.
+export function saveUpdateApk(): void {
+  const latest = updateState.latest;
+  if (!latest || !latest.apkUrl || updateState.savingApk) return;
+  if (updateState.status === "checking" || updateState.status === "downloading") return;
+  updateState.saveError = "";
+  updateState.savedApkName = "";
+  updateState.savedApkLocation = "";
+
+  if (!NATIVE) {
+    updateState.saveError = "Saving the APK is only available in the Android app.";
+    if (uiState.settingsOpen) uiHooks.renderSettings();
+    return;
+  }
+  if (updateState.apkDownloaded) {
+    saveCachedApkToDownloads(latest);
+    return;
+  }
+  if (!isValidSha256(latest.sha256)) {
+    updateState.saveError =
+      "This release has no valid SHA-256 digest, so the APK can't be verified before saving.";
+    if (uiState.settingsOpen) uiHooks.renderSettings();
+    return;
+  }
+  const restoreStatus = updateState.status;
+  updateState.savingApk = true;
+  updateState.status = "downloading";
+  updateState.progress = 0;
+  updateState.message = "";
+  syncUpdateIndicators();
+  if (uiState.settingsOpen) uiHooks.renderSettings();
+
+  nativeCall("AppUpdater", "downloadAndInstall", {
+    url: latest.apkUrl,
+    sha256: latest.sha256,
+    install: false,
+  })
+    .then(function (result: any) {
+      const mismatch = parseSignatureMismatch(result);
+      if (mismatch) {
+        applySigningMismatch(mismatch);
+        if (mismatch.cached) saveCachedApkToDownloads(latest);
+        return;
+      }
+      if (result && result.ok === false) {
+        throw new Error(String(result.error || "Download failed"));
+      }
+      if (!result || result.verified !== true) {
+        throw new Error("Download could not be verified (checksum missing)");
+      }
+      updateState.apkDownloaded = true;
+      updateState.savingApk = false;
+      updateState.status = restoreStatus;
+      syncUpdateIndicators();
+      saveCachedApkToDownloads(latest);
+    })
+    .catch(function (err: any) {
+      const mismatch = parseSignatureMismatch(err);
+      if (mismatch) {
+        applySigningMismatch(mismatch);
+        if (mismatch.cached) saveCachedApkToDownloads(latest);
+        return;
+      }
+      updateState.savingApk = false;
+      updateState.status = restoreStatus;
+      updateState.saveError = errorText(err, "Download failed");
       syncUpdateIndicators();
       if (uiState.settingsOpen) uiHooks.renderSettings();
     });
@@ -279,6 +477,8 @@ export function installUpdateProgressListener(): void {
           if (!sheet) return;
           const btn = sheet.querySelector('[data-oc-action="install-update"]') as HTMLElement | null;
           if (btn) btn.textContent = "Downloading… " + percent + "%";
+          const saveBtn = sheet.querySelector('[data-oc-action="save-apk"]') as HTMLElement | null;
+          if (saveBtn) saveBtn.textContent = "Downloading APK… " + percent + "%";
           const bar = sheet.querySelector(".oc-update-bar > span") as HTMLElement | null;
           if (bar) bar.style.width = percent + "%";
         }

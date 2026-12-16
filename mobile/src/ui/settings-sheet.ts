@@ -8,6 +8,12 @@ import {
 } from "../lib/constants";
 import { backupSummary, formatBackupDate } from "../lib/backup";
 import { formatBytes } from "../lib/format";
+import {
+  PACKAGE_CONFLICT_TITLE,
+  formatReleaseApkName,
+  installedBuildKindLabel,
+  installedSigningMismatch,
+} from "../lib/signing";
 import { formatLastChecked, isValidSha256 } from "../lib/updates";
 import { isPlainObject, normalizeSettings } from "../lib/settings";
 import { NATIVE } from "../shell/bridge";
@@ -39,6 +45,7 @@ import {
   isVersionSkipped,
   isVersionSnoozed,
   maybeAutoCheckUpdates,
+  saveUpdateApk,
   setUpdateSnoozeVersion,
   syncUpdateIndicators,
   updateBusy,
@@ -154,7 +161,151 @@ function buildAppearanceRow(): HTMLElement {
   return row;
 }
 
+// v2.2.0: shown instead of the normal update card when the installed build is
+// signed with a different key (e.g. a debug build) than the release APK.
+// Android rejects in-place updates across signing keys
+// (INSTALL_FAILED_UPDATE_INCOMPATIBLE), so guide the user through backing up,
+// saving the verified APK to Downloads, uninstalling and reinstalling.
+function buildMigrationCard(): HTMLElement {
+  const latest = updateState.latest!;
+  const card = el("div", "oc-update-card oc-migration-card");
+  card.dataset.ocMigration = "true";
+
+  const head = el("div", "oc-update-head");
+  head.append(el("strong", "", PACKAGE_CONFLICT_TITLE));
+  const metaBits: string[] = ["v" + appInfo.versionName + " → " + latest.tag];
+  if (latest.apkSize) metaBits.push(latest.apkSize);
+  head.append(el("span", "oc-update-meta", metaBits.join(" · ")));
+  card.append(head);
+
+  const isDebug = appInfo.debuggable === true;
+  card.append(
+    el(
+      "p",
+      "oc-update-notes",
+      isDebug
+        ? "Your installed OpenCalc is a debug build signed with a different key than the official release APK. Android blocks installing this update in place (INSTALL_FAILED_UPDATE_INCOMPATIBLE), so the in-app installer can't replace it. Follow these steps once to move to the release build without losing your data:"
+        : "This update is signed with a different key than your installed OpenCalc build, so Android can't install it in place. Follow these steps once to switch to the official release build without losing your data:"
+    )
+  );
+
+  const steps = el("ol", "oc-migration-steps");
+  steps.dataset.ocMigrationSteps = "true";
+  const stepTexts = [
+    "Back up your data: tap Back up settings below (or Settings → Storage → Back up settings) and save the JSON file somewhere safe. Uninstalling OpenCalc erases app data.",
+    "Tap Save APK to Downloads below. OpenCalc downloads the release APK, verifies its SHA-256 digest and saves it as " +
+      formatReleaseApkName(latest.version) +
+      ".",
+    "Uninstall OpenCalc from your home screen or system settings.",
+    "Open Files → Downloads and tap the saved APK to install " + latest.tag + ".",
+    "Open OpenCalc, then restore your backup from Settings → Storage → Restore from file.",
+  ];
+  stepTexts.forEach(function (text) {
+    steps.append(el("li", "", text));
+  });
+  card.append(steps);
+
+  if (isVersionSnoozed(latest.version)) {
+    card.append(
+      el(
+        "p",
+        "oc-update-foot oc-update-snoozed",
+        "Reminder snoozed until the next launch — you can still save the APK now."
+      )
+    );
+  }
+
+  const downloading = updateState.status === "downloading" && updateState.savingApk;
+  const bar = el("div", "oc-update-bar");
+  const fill = el("span");
+  fill.style.width = (updateState.progress || (downloading ? 2 : 0)) + "%";
+  bar.append(fill);
+  if (downloading) bar.classList.add("oc-active");
+  card.append(bar);
+
+  if (updateState.savedApkName) {
+    const saved = el("p", "oc-update-notes oc-update-saved");
+    saved.dataset.ocSaved = "true";
+    const savedIcon = el("span", "oc-update-verified");
+    savedIcon.innerHTML = CHECK_SVG;
+    saved.append(savedIcon);
+    const location = updateState.savedApkLocation;
+    const where =
+      location && location !== updateState.savedApkName
+        ? " to " + location
+        : " to Downloads";
+    saved.append(
+      document.createTextNode(
+        "Saved " +
+          updateState.savedApkName +
+          where +
+          ". After uninstalling OpenCalc, open it from Files / Downloads to install."
+      )
+    );
+    card.append(saved);
+  }
+
+  const errorMsg = updateState.saveError || updateState.message;
+  if (errorMsg) {
+    const errorEl = el("p", "oc-update-hint oc-update-error", errorMsg);
+    errorEl.setAttribute("role", "alert");
+    errorEl.dataset.ocSaveError = "true";
+    card.append(errorEl);
+  }
+
+  const actions = el("div", "oc-update-actions");
+  let saveLabel = "Save APK to Downloads";
+  if (downloading) saveLabel = "Downloading APK… " + Math.round(updateState.progress || 0) + "%";
+  else if (updateState.savingApk) saveLabel = "Saving…";
+  else if (updateState.savedApkName) saveLabel = "Save APK again";
+  const saveBtn = el("button", "oc-btn oc-btn-primary oc-update-btn", saveLabel);
+  saveBtn.type = "button";
+  saveBtn.dataset.ocAction = "save-apk";
+  saveBtn.dataset.ocHaptic = "click";
+  saveBtn.disabled =
+    updateState.savingApk ||
+    updateState.status === "downloading" ||
+    updateState.status === "checking";
+  actions.append(saveBtn);
+
+  const secondary = el("div", "oc-update-secondary");
+  const whatsNewBtn = el("button", "oc-btn", "What's new");
+  whatsNewBtn.type = "button";
+  whatsNewBtn.dataset.ocAction = "whats-new";
+  whatsNewBtn.dataset.ocHaptic = "tick";
+  const backupBtn = el("button", "oc-btn", "Back up settings");
+  backupBtn.type = "button";
+  backupBtn.dataset.ocAction = "backup-export";
+  backupBtn.dataset.ocHaptic = "click";
+  const remindBtn = el("button", "oc-btn", "Remind me later");
+  remindBtn.type = "button";
+  remindBtn.dataset.ocAction = "remind-later";
+  remindBtn.dataset.ocHaptic = "tick";
+  const skipBtn = el("button", "oc-btn", "Skip this version");
+  skipBtn.type = "button";
+  skipBtn.dataset.ocAction = "skip-version";
+  skipBtn.dataset.ocHaptic = "tick";
+  secondary.append(whatsNewBtn, backupBtn, remindBtn, skipBtn);
+  actions.append(secondary);
+  card.append(actions);
+
+  card.append(
+    el(
+      "p",
+      "oc-update-foot",
+      "Saving the APK only copies the verified download to your Downloads folder. Android still can't install an APK signed with a different key over the current app."
+    )
+  );
+  return card;
+}
+
 function buildUpdateCard(): HTMLElement {
+  if (
+    updateState.latest &&
+    (updateState.signingMismatch || installedSigningMismatch(appInfo))
+  ) {
+    return buildMigrationCard();
+  }
   const latest = updateState.latest!;
   const card = el("div", "oc-update-card");
   const status = updateState.status;
@@ -641,8 +792,12 @@ export function renderSettings(): void {
   frag.append(updatesTitle);
   const uGroup = el("div", "oc-group");
   const busy = updateBusy();
+  const buildKind = installedBuildKindLabel(appInfo);
   const versionText =
-    "v" + appInfo.versionName + (appInfo.versionCode ? " (build " + appInfo.versionCode + ")" : "");
+    "v" +
+    appInfo.versionName +
+    (appInfo.versionCode ? " (build " + appInfo.versionCode + ")" : "") +
+    (buildKind ? " · " + buildKind : "");
 
   const uRow = el("div", "oc-row");
   const uText = el("div", "oc-row-text");
@@ -1115,6 +1270,9 @@ function handleSheetAction(actionEl: HTMLElement): void {
       break;
     case "install-update":
       installUpdate();
+      break;
+    case "save-apk":
+      saveUpdateApk();
       break;
     case "whats-new":
       uiState.whatsNewView = true;
