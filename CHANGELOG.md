@@ -8,11 +8,53 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Planned - see [ROADMAP.md](ROADMAP.md)
 
-- **v1.6.0** — Settings backup / restore + per-model memory
 - **v1.7.0** — Monochrome themed icon + home-screen calculator widget
 - **v1.8.0** — Distribution & update polish (Fastlane/Obtainium metadata, SHA-256 verified updates, update badge, auto-check option)
 
 > Localization / haptic pattern presets were intentionally left out of this cycle.
+
+## [1.6.0] - 2026-12-16
+
+### Added
+
+- **Settings backup & restore** (`opencalc-backup-v1` JSON) under **Settings → Storage**:
+  - **Back up settings** — **Save file** through Android's Storage Access Framework (suggested name
+    `opencalc-backup-YYYYMMDD.json`) or **Copy** the backup JSON as text (clipboard + toast).
+  - Backup includes `format`, `exportedAt`, `appVersion`, all persisted `settings` (including
+    unknown/future keys and per-model prefs) and `workbench` (history, variables, user functions,
+    modes, settings).
+  - **Restore settings** → **Restore from file** validates strictly (format, plain objects, inner
+    types, 2 MB cap) before touching state; invalid/oversized/wrong-format files are rejected with a
+    clear message and no changes.
+  - Valid backups show a confirmation card with exported date, app version, model, history count
+    and data counts, with **Cancel**, **Replace** and **Merge**:
+    - **Replace** swaps in the backup's settings and workbench.
+    - **Merge** keeps current data and adds the backup's: backup settings/variables/functions win
+      conflicts, `themes`/`modelPrefs` merge per key, history is combined current-first then backup,
+      deduplicated and capped at 100.
+  - After restore the sheet closes and the page reloads so every state re-initialises cleanly.
+  - New native **`BackupPlugin`** (Java, registered in `MainActivity`): SAF `ACTION_CREATE_DOCUMENT`
+    / `ACTION_OPEN_DOCUMENT`, `@ActivityCallback` wiring, overlap/process-death safe, 2 MB read cap.
+- **Per-model memory** (**Remember settings per calculator**, default on):
+  - New `modelPrefs` map persists each calculator's `angle`, `contrast`, `smallFont`, `format`,
+    `digits`, `norm`, `output`, `polar`, `engineering`, `groupDigits` and `decimalComma`, validated
+    against the app's allowed values.
+  - Snapshots on every app save and when switching models (Settings, quick switcher or boot);
+    applies the incoming model's stored subset via the app's `applySetting()` so the LCD/indicators
+    update immediately. First use of a model seeds its defaults so settings never leak between
+    models.
+  - **Per-model preferences** row in Storage with two-tap **Reset** ("Tap again to clear"); app-data
+    reset clears it too.
+  - Unknown/future settings keys are now preserved across normalization, save and backup round-trips;
+    restoring the remembered calculator at launch keeps loaded history, mode, ans, variables and
+    user functions.
+  - `window.OpenCalcPerModel` helper exposed (`capture`, `captureFor`, `apply`, `hasPrefs`,
+    `switchModel`).
+
+### Changed
+
+- Restore confirmation card is fully theme-aware (Midnight, OLED Black, Light tokens).
+- Version bumped to 1.6.0 (versionCode 7).
 
 ## [1.5.0] - 2026-12-16
 

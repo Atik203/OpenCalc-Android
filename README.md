@@ -36,7 +36,13 @@ works on its own — original web design by
     chips and edition colour swatches; switches model/edition instantly and stays open until Done,
     backdrop tap, Esc or back. Normal tap still opens full Settings.
   - **Storage** — Remember calculator & edition (persisted across launches, including the edition
-    last used per model), Remember history, Clear history, app-data size and two-tap Reset.
+    last used per model), Remember history, Browse/Clear history, **Back up settings** (Save file
+    via Android's document picker or Copy as text), **Restore settings** from file with strict
+    validation and Replace / Merge confirmation, **Per-model preferences** with two-tap Reset,
+    app-data size and two-tap Reset.
+  - **Per-model memory (v1.6.0)** — **Remember settings per calculator** (default on): each model
+    keeps its own angle, contrast, small font, format/digits, output, polar/engineering/group digits
+    and decimal comma preferences, restored on model switch (Settings, quick switcher or boot).
   - **Display** — **Appearance** (Midnight, OLED Black, Light live preview swatches; only app
     chrome changes, calculator hardware colours stay authentic), Immersive full screen (hides the
     status bar; calculator fills the safe area without letting the notification/cutout zone cover

@@ -14,7 +14,7 @@ v1.1.0) and the landing page, with no Play Store involved.
 | **v1.3.0** ✅ | 4 | Share / copy result — native share sheet + long-press LCD | Native plugin + JS | S |
 | **v1.4.0** ✅ | 5 | App themes (OLED Black, Light) + Keep screen awake | CSS tokens + native flag | M |
 | **v1.5.0** ✅ | 6 | Long-press CASI⚙ quick model switcher | Native JS + mini sheet | S |
-| **v1.6.0** | 7 | Settings backup / restore + per-model memory | Native plugin + JS | M–L |
+| **v1.6.0** ✅ | 7 | Settings backup / restore + per-model memory | Native plugin + JS | M–L |
 | **v1.7.0** | 8 | Monochrome themed icon + home-screen calculator widget | Android resources + Java | L |
 | **v1.8.0** | 9 | Distribution & update polish (Fastlane/Obtainium metadata, SHA-256 verified updates, update badge, auto-check option) | Metadata + scripts + native | M |
 
@@ -178,7 +178,12 @@ authentic calculator hardware colours.
 
 ---
 
-## v1.6.0 — Settings Backup / Restore + Per-model Memory
+## v1.6.0 — Settings Backup / Restore + Per-model Memory — ✅ Shipped (versionCode 7)
+
+> **Delivered:** `BackupPlugin` (SAF export/import, 2 MB cap, `@ActivityCallback`), `opencalc-backup-v1`
+> export/copy/validate/confirm card with Replace & Merge + reload, per-model `modelPrefs` snapshot/apply
+> via wrapped `save()`/`switchModel()` (Settings, quick switcher, boot), two-tap reset, unknown-key
+> preservation, verified round-trip restore/merge and cross-reload persistence.
 
 **Goal:** never lose a setup, and let each calculator remember its own scientific preferences.
 
